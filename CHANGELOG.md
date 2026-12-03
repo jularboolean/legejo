@@ -4,6 +4,15 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## 1.50.2 (2026-12-03)
+
+- **The S3 keys can be read from files.** `AWS_ACCESS_KEY_ID`,
+  `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN` now accept the `_FILE`
+  form like every other setting, so no secret needs to be in the
+  environment. The handbook shows how to use systemd credentials.
+- **kepubify no longer sees Legejo's secrets.** It is started with a
+  bare environment.
+
 ## 1.50.1 (2026-11-24)
 
 - **Search engines are asked to leave the instance out.** Every page, the
