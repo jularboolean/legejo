@@ -2047,6 +2047,19 @@ async fn remember_kepub(state: &AppState, uuid: &str, kepub: &std::path::Path) {
     .await;
 }
 
+/// kepubify with an environment of its own: PATH, HOME and the temporary
+/// directory, none of the secrets Legejo itself may have been given.
+fn kepubify_command(bin: &std::path::Path) -> tokio::process::Command {
+    let mut cmd = tokio::process::Command::new(bin);
+    cmd.env_clear();
+    for name in ["PATH", "HOME", "TMPDIR", "LANG"] {
+        if let Some(value) = std::env::var_os(name) {
+            cmd.env(name, value);
+        }
+    }
+    cmd
+}
+
 async fn make_kepub(state: &AppState, uuid: &str) -> Option<std::path::PathBuf> {
     let out_dir = state.data_dir.join("kepub");
     let out = out_dir.join(format!("{uuid}.kepub.epub"));
@@ -2063,7 +2076,7 @@ async fn make_kepub(state: &AppState, uuid: &str) -> Option<std::path::PathBuf> 
     let src = crate::books::book_on_disk(state, uuid, crate::formats::Format::Epub).await;
     let result = tokio::time::timeout(
         KEPUB_TIMEOUT,
-        tokio::process::Command::new(bin).arg(&src).arg("-o").arg(&out_dir).kill_on_drop(true).output(),
+        kepubify_command(bin).arg(&src).arg("-o").arg(&out_dir).kill_on_drop(true).output(),
     )
     .await;
     let result = match result {
@@ -2254,6 +2267,15 @@ mod probe_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn kepubify_does_not_inherit_the_servers_secrets() {
+        std::env::set_var("LEGEJO_TEST_KEPUBIFY_SECRET", "hunter2");
+        let out = super::kepubify_command(std::path::Path::new("/usr/bin/env")).output().await.unwrap();
+        let env = String::from_utf8(out.stdout).unwrap();
+        assert!(!env.contains("LEGEJO_TEST_KEPUBIFY_SECRET"), "{env}");
+        assert!(env.contains("PATH="), "{env}");
+    }
 
     #[test]
     fn a_device_time_compares_with_the_databases_own() {

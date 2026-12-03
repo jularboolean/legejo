@@ -98,7 +98,14 @@ the database is then the one thing left in `/data`: keep that on a volume.
 Everything is configured with environment variables, and all of them are
 optional. Any variable can instead be read from a file by appending `_FILE` to
 its name (for example `LEGEJO_ADMIN_PASSWORD_FILE=/run/secrets/admin`), which
-works with Docker and Kubernetes secrets.
+works with Docker and Kubernetes secrets. This includes the S3 keys
+(`AWS_ACCESS_KEY_ID_FILE`, `AWS_SECRET_ACCESS_KEY_FILE`). Under systemd, point
+the variable at a credential:
+
+```ini
+LoadCredential=admin-pass:/etc/legejo/admin-pass
+Environment=LEGEJO_ADMIN_PASSWORD_FILE=%d/admin-pass
+```
 
 | Variable | Default | Description |
 |---|---|---|

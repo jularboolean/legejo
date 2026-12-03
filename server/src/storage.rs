@@ -13,7 +13,9 @@
 //!
 //! Credentials come from the usual AWS variables, which every S3-compatible
 //! service accepts: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION
-//! ("auto" for R2) and AWS_ENDPOINT_URL for anything but AWS itself.
+//! ("auto" for R2) and AWS_ENDPOINT_URL for anything but AWS itself. Like
+//! every secret, the keys may instead be read from files named by
+//! AWS_ACCESS_KEY_ID_FILE, AWS_SECRET_ACCESS_KEY_FILE and AWS_SESSION_TOKEN_FILE.
 
 use object_store::path::Path as Key;
 use object_store::{ObjectStore, ObjectStoreExt};
@@ -59,6 +61,17 @@ impl Storage {
         let (bucket, prefix) = rest.split_once('/').unwrap_or((rest, ""));
         anyhow::ensure!(!bucket.is_empty(), "LEGEJO_STORAGE names no bucket");
         let mut builder = object_store::aws::AmazonS3Builder::from_env().with_bucket_name(bucket);
+        // The builder reads the keys from the environment only; settings::var
+        // also takes them from a file (NAME_FILE).
+        if let Some(id) = crate::settings::var("AWS_ACCESS_KEY_ID")? {
+            builder = builder.with_access_key_id(id.trim());
+        }
+        if let Some(secret) = crate::settings::var("AWS_SECRET_ACCESS_KEY")? {
+            builder = builder.with_secret_access_key(secret.trim());
+        }
+        if let Some(token) = crate::settings::var("AWS_SESSION_TOKEN")? {
+            builder = builder.with_token(token.trim());
+        }
         // AWS_ENDPOINT_URL is what the AWS tools read; object_store reads
         // AWS_ENDPOINT. Either will do.
         if let Some(endpoint) = crate::settings::var("AWS_ENDPOINT_URL")? {

@@ -74,7 +74,10 @@ la retumilo montras la ordinaran ensaluton.</p>""",
 anstataŭe la pasvorton en la paĝo <strong>Konto</strong>. Ĉiu agordo povas esti legata el dosiero, se oni
 aldonas <code>_FILE</code> al ĝia nomo, ekzemple
 <code>LEGEJO_ADMIN_PASSWORD_FILE=/run/secrets/admin</code>, kiel la sekretoj de Docker kaj Kubernetes
-estas uzotaj.</p>"""),
+estas uzotaj. Sub systemd akreditaĵo funkcias same:
+<code>LoadCredential=admin-pass:/etc/legejo/admin-pass</code> kun
+<code>Environment=LEGEJO_ADMIN_PASSWORD_FILE=%d/admin-pass</code>, kie <code>%d</code> estas la
+dosierujo de akreditaĵoj.</p>"""),
 
  ("Uzi PostgreSQL anstataŭ SQLite",
   "<p>Vi jam funkciigas PostgreSQL kaj volas la datumojn de Legejo tie.</p>",
