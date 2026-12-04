@@ -114,7 +114,7 @@ Environment=LEGEJO_ADMIN_PASSWORD_FILE=%d/admin-pass
 | `DATABASE_URL` | SQLite in the data directory | `postgres://user:password@host/db` or `sqlite://path` |
 | `LEGEJO_DATA_DIR` | `/data` | Book files, covers and the SQLite database; with `LEGEJO_STORAGE`, a cache of the bucket |
 | `LEGEJO_STORAGE` | | `s3://bucket/prefix`: keep book files, covers, audiobooks, avatars and exports in an S3 bucket, with the `AWS_*` variables above |
-| `LEGEJO_ADDR` | `0.0.0.0:3000` | Address to listen on |
+| `LEGEJO_ADDR` | `127.0.0.1:3000` | Address to listen on. Can be of format `<ip-address>:<port>` (to listen via TCP), `/path/to/socket` (to listen at a unix socket on the provided path), `@abstract_unix_socket` (to listen on an abstract unix socket), `sd-listen` (to listen on a socket provided by socket activation), `sd-listen:name` (to listen on a named socket provided by socket activation) or `sd-listen:*` (to listen on all sockets provided by socket activation).|
 | `LEGEJO_PUBLIC_URL` | | The address the instance is reached on: `https://books.example.org`, or on a local network `http://192.168.1.10:3000`. A Kobo downloads its books from it |
 | `LEGEJO_SECURE_COOKIES` | on with an `https` public URL | Mark session cookies `Secure`. Set to `false` to serve over plain HTTP |
 | `LEGEJO_ADMIN_USER` | `admin` | Initial admin account, made at the start when the database is empty and `LEGEJO_ADMIN_PASSWORD` is set |

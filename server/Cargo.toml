@@ -58,6 +58,7 @@ stop-words = "0.10"
 fst = "0.4"
 # Already in the tree through zip; here to read kaikki.org's gzipped dumps (bin/langpack.rs).
 flate2 = "1"
+tokio-listener = { version = "0.5.2", features = ["axum08", "multi-listener"] }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
