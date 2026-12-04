@@ -127,8 +127,11 @@ use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::Router;
 use sqlx::AnyPool;
+use std::any::Any;
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::str::FromStr;
+use tokio_listener::ListenerAddress;
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
@@ -620,9 +623,20 @@ async fn main() -> anyhow::Result<()> {
         app = app.layer(axum::middleware::from_fn_with_state(state, robots::tag));
     }
 
-    let addr: SocketAddr = settings::var("LEGEJO_ADDR")?.unwrap_or_else(|| "127.0.0.1:3000".into()).parse()?;
-    tracing::info!("listening on http://{addr}");
-    let listener = tokio::net::TcpListener::bind(addr).await?;
+    let addr: ListenerAddress =
+        settings::var("LEGEJO_ADDR")?.unwrap_or_else(|| "127.0.0.1:3000".into()).parse().map_err(|e: &str| anyhow::anyhow!(e))?;
+
+    match addr {
+        ListenerAddress::Tcp(_) => tracing::info!("listening on http://{addr}"),
+        ListenerAddress::Path(_) => tracing::info!("listening on unix socket {addr}"),
+        ListenerAddress::Abstract(_) => tracing::info!("listening on abstract unix socket {addr}"),
+        ListenerAddress::FromFd(_) => tracing::info!("listening on socket provided by socket activation"),
+        ListenerAddress::FromFdNamed(_) => tracing::info!("listening on socket provided by socket activation"),
+        _ => tracing::info!("listening on {addr}"),
+    };
+
+    let listener =
+        tokio_listener::Listener::bind(&addr, &tokio_listener::SystemOptions::default(), &tokio_listener::UserOptions::default()).await?;
     axum::serve(listener, app).with_graceful_shutdown(shutdown_signal()).await?;
     Ok(())
 }
