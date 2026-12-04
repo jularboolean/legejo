@@ -129,6 +129,7 @@ use axum::Router;
 use sqlx::AnyPool;
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::str::FromStr;
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
@@ -639,11 +640,19 @@ async fn main() -> anyhow::Result<()> {
         app = app.layer(axum::middleware::from_fn_with_state(state, robots::tag));
     }
 
-    let addr: SocketAddr = settings::var("LEGEJO_ADDR")?
-        .unwrap_or_else(|| "127.0.0.1:3000".into())
-        .parse()?;
+    let addr = tokio_listener::ListenerAddress::from_str(
+        &settings::var("LEGEJO_ADDR")?.unwrap_or_else(|| "127.0.0.1:3000".into()),
+    )
+    .map_err(|e| anyhow::anyhow!(e))?;
+
     tracing::info!("listening on http://{addr}");
-    let listener = tokio::net::TcpListener::bind(addr).await?;
+
+    let listener = tokio_listener::Listener::bind(
+        &addr,
+        &tokio_listener::SystemOptions::default(),
+        &tokio_listener::UserOptions::default(),
+    )
+    .await?;
     axum::serve(listener, app).with_graceful_shutdown(shutdown_signal()).await?;
     Ok(())
 }
