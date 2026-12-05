@@ -1,0 +1,3 @@
+# Whole-server rustfmt pass; skip it in git blame:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+cf8c988a7ee220b1741c4518ba6387c1c1f7bca9
