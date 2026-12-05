@@ -20,6 +20,9 @@ jobs:
           docker compose -f docker-compose.yml config -q
           docker compose -f docker-compose.postgres.yml config -q
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --check
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: server

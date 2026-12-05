@@ -19,9 +19,9 @@ use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use reqwest::Url;
-use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use std::time::Duration;
 
 const MAX_LINKS_PER_SHELF: i64 = 20;
 const MAX_FOLLOWED: i64 = 50;
@@ -83,13 +83,12 @@ async fn own_shelf(state: &AppState, user_id: i64, shelf_id: i64) -> Result<Stri
 pub async fn list(State(state): State<AppState>, user: AuthUser, Path(shelf_id): Path<i64>) -> Result<Json<Vec<Link>>, Response> {
     require(&state).await?;
     own_shelf(&state, user.0.id, shelf_id).await?;
-    let links: Vec<Link> = sqlx::query_as(
-        "SELECT id, name, token, created_at, expires_at, last_used_at FROM shelf_links WHERE shelf_id = $1 ORDER BY id",
-    )
-    .bind(shelf_id)
-    .fetch_all(&state.db)
-    .await
-    .map_err(internal)?;
+    let links: Vec<Link> =
+        sqlx::query_as("SELECT id, name, token, created_at, expires_at, last_used_at FROM shelf_links WHERE shelf_id = $1 ORDER BY id")
+            .bind(shelf_id)
+            .fetch_all(&state.db)
+            .await
+            .map_err(internal)?;
     Ok(Json(links))
 }
 
@@ -141,12 +140,22 @@ pub async fn create(
     .fetch_one(&state.db)
     .await
     .map_err(internal)?;
-    crate::audit::log(&state, crate::audit::by(&user.0), "shelf.link_created", json!({ "shelf_id": shelf_id, "shelf": shelf, "name": name })).await;
+    crate::audit::log(
+        &state,
+        crate::audit::by(&user.0),
+        "shelf.link_created",
+        json!({ "shelf_id": shelf_id, "shelf": shelf, "name": name }),
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(Link { id, name, token, created_at: now, expires_at, last_used_at: None })))
 }
 
 /// DELETE /api/shelves/{id}/links/{link}: the address stops working at once.
-pub async fn remove(State(state): State<AppState>, user: AuthUser, Path((shelf_id, link_id)): Path<(i64, i64)>) -> Result<StatusCode, Response> {
+pub async fn remove(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path((shelf_id, link_id)): Path<(i64, i64)>,
+) -> Result<StatusCode, Response> {
     require(&state).await?;
     let shelf = own_shelf(&state, user.0.id, shelf_id).await?;
     let name: Option<String> = sqlx::query_scalar("DELETE FROM shelf_links WHERE id = $1 AND shelf_id = $2 RETURNING name")
@@ -156,7 +165,13 @@ pub async fn remove(State(state): State<AppState>, user: AuthUser, Path((shelf_i
         .await
         .map_err(internal)?;
     let name = name.ok_or_else(not_found)?;
-    crate::audit::log(&state, crate::audit::by(&user.0), "shelf.link_removed", json!({ "shelf_id": shelf_id, "shelf": shelf, "name": name })).await;
+    crate::audit::log(
+        &state,
+        crate::audit::by(&user.0),
+        "shelf.link_removed",
+        json!({ "shelf_id": shelf_id, "shelf": shelf, "name": name }),
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -300,7 +315,8 @@ pub async fn shelf_cover(State(state): State<AppState>, Path(token): Path<String
 pub async fn cover(State(state): State<AppState>, Path((token, id)): Path<(String, i64)>) -> Result<Response, Response> {
     let (uuid, cover_mime, _) = shared_book(&state, &token, id).await?;
     let mime = cover_mime.ok_or_else(|| StatusCode::NOT_FOUND.into_response())?;
-    let data = tokio::fs::read(crate::books::cover_on_disk(&state, &uuid).await).await.map_err(|_| StatusCode::NOT_FOUND.into_response())?;
+    let data =
+        tokio::fs::read(crate::books::cover_on_disk(&state, &uuid).await).await.map_err(|_| StatusCode::NOT_FOUND.into_response())?;
     Ok((crate::images::headers(&mime), [(header::CACHE_CONTROL, "private, max-age=3600")], data).into_response())
 }
 
@@ -311,8 +327,12 @@ pub async fn file(State(state): State<AppState>, Path((token, id)): Path<(String
     let (len, body) = crate::books::file_body(&path).await.map_err(internal)?;
     // For the owner's log of the shelf: which link it went through.
     if let Ok(link) = shared(&state, &token).await {
-        let name: Option<String> =
-            sqlx::query_scalar("SELECT name FROM shelf_links WHERE id = $1").bind(link.link_id).fetch_optional(&state.db).await.ok().flatten();
+        let name: Option<String> = sqlx::query_scalar("SELECT name FROM shelf_links WHERE id = $1")
+            .bind(link.link_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
         let event = crate::shelfevents::Event {
             kind: crate::shelfevents::Kind::LinkDownload,
             actor_id: None,
@@ -457,19 +477,23 @@ fn stale_cutoff() -> String {
 /// GET /api/linked-shelves
 pub async fn linked_list(State(state): State<AppState>, user: AuthUser) -> Result<Json<Vec<Linked>>, Response> {
     require(&state).await?;
-    let mut rows: Vec<Linked> = sqlx::query_as(&format!("SELECT {LINKED_COLUMNS} FROM linked_shelves WHERE user_id = $1 ORDER BY title, id"))
-        .bind(user.0.id)
-        .fetch_all(&state.db)
-        .await
-        .map_err(internal)?;
+    let mut rows: Vec<Linked> =
+        sqlx::query_as(&format!("SELECT {LINKED_COLUMNS} FROM linked_shelves WHERE user_id = $1 ORDER BY title, id"))
+            .bind(user.0.id)
+            .fetch_all(&state.db)
+            .await
+            .map_err(internal)?;
     // The list answers at once with what is known. Shelves not asked for a
     // while are asked in the background, one after the other, so that the
     // page never waits for an instance that does not answer; it finds what
     // came of it the next time it asks.
     let cutoff = crate::db::now_ts();
     let stale_before = stale_cutoff();
-    let due: Vec<(i64, String)> =
-        rows.iter().filter(|r| r.checked_at.as_deref().is_none_or(|at| at < stale_before.as_str())).map(|r| (r.id, r.url.clone())).collect();
+    let due: Vec<(i64, String)> = rows
+        .iter()
+        .filter(|r| r.checked_at.as_deref().is_none_or(|at| at < stale_before.as_str()))
+        .map(|r| (r.id, r.url.clone()))
+        .collect();
     if !due.is_empty() {
         // Marked as asked first: a second list meanwhile does not ask again.
         for (id, _) in &due {
@@ -501,7 +525,11 @@ pub struct Follow {
 
 /// POST /api/linked-shelves: the link is read first, and only one that
 /// answers as a shelf is kept.
-pub async fn follow(State(state): State<AppState>, user: AuthUser, Json(req): Json<Follow>) -> Result<(StatusCode, Json<Linked>), Response> {
+pub async fn follow(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Json(req): Json<Follow>,
+) -> Result<(StatusCode, Json<Linked>), Response> {
     require(&state).await?;
     let Some(url) = link_address(&req.url) else {
         return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "not a shelf link"));
@@ -624,7 +652,11 @@ pub struct SearchParams {
 /// other instances, apart from the search of one's own instance so that it
 /// stays quick: linked shelves are read from their instances, all at once.
 /// An instance that does not answer is left out of the answer.
-pub async fn search_elsewhere(State(state): State<AppState>, user: AuthUser, Query(params): Query<SearchParams>) -> Result<Json<Elsewhere>, Response> {
+pub async fn search_elsewhere(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(params): Query<SearchParams>,
+) -> Result<Json<Elsewhere>, Response> {
     const EACH: usize = 30;
     let words = crate::search::query_words(params.q.as_deref().unwrap_or(""));
     if words.is_empty() {
@@ -633,11 +665,13 @@ pub async fn search_elsewhere(State(state): State<AppState>, user: AuthUser, Que
     let federated = crate::fed::remote::search_followed(&state, user.0.id, &words, EACH).await?;
     let mut linked = Vec::new();
     if enabled(&state).await {
-        let mut shelves: Vec<Linked> = sqlx::query_as(&format!("SELECT {LINKED_COLUMNS} FROM linked_shelves WHERE user_id = $1 AND state != 'gone' ORDER BY title, id"))
-            .bind(user.0.id)
-            .fetch_all(&state.db)
-            .await
-            .map_err(internal)?;
+        let mut shelves: Vec<Linked> = sqlx::query_as(&format!(
+            "SELECT {LINKED_COLUMNS} FROM linked_shelves WHERE user_id = $1 AND state != 'gone' ORDER BY title, id"
+        ))
+        .bind(user.0.id)
+        .fetch_all(&state.db)
+        .await
+        .map_err(internal)?;
         for s in &mut shelves {
             s.host = host_of(&s.url);
         }
@@ -735,7 +769,12 @@ pub async fn linked_cover(State(state): State<AppState>, user: AuthUser, Path(id
 
 /// GET /api/linked-shelves/{id}/image: a cover, by way of this server, so
 /// that the browser never holds the link's address.
-pub async fn linked_image(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(params): Query<ImageParams>) -> Result<Response, Response> {
+pub async fn linked_image(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Query(params): Query<ImageParams>,
+) -> Result<Response, Response> {
     require(&state).await?;
     let shelf = followed(&state, user.0.id, id).await?;
     under(&shelf, &params.url)?;
@@ -784,12 +823,13 @@ pub async fn linked_import(
         .await
         .map_err(|e| catalogs::fetch_failed(&shelf.host, e))?;
     let sha = crate::books::sha256_hex(&got.bytes);
-    let same: Option<i64> = sqlx::query_scalar("SELECT MIN(id) FROM books WHERE owner_id = $1 AND (file_sha256 = $2 OR upload_sha256 = $2)")
-        .bind(user.0.id)
-        .bind(&sha)
-        .fetch_one(&state.db)
-        .await
-        .map_err(internal)?;
+    let same: Option<i64> =
+        sqlx::query_scalar("SELECT MIN(id) FROM books WHERE owner_id = $1 AND (file_sha256 = $2 OR upload_sha256 = $2)")
+            .bind(user.0.id)
+            .bind(&sha)
+            .fetch_one(&state.db)
+            .await
+            .map_err(internal)?;
     if let Some(book_id) = same {
         return Err((StatusCode::CONFLICT, Json(json!({ "error": "already in library", "book_id": book_id }))).into_response());
     }
@@ -799,7 +839,13 @@ pub async fn linked_import(
         Ok(book) => book,
         Err(e) => return Err(err(StatusCode::UNPROCESSABLE_ENTITY, &e)),
     };
-    crate::audit::log(&state, crate::audit::by(&user.0), "book.link_imported", json!({ "book_id": book.id, "title": book.title, "shelf": shelf.title })).await;
+    crate::audit::log(
+        &state,
+        crate::audit::by(&user.0),
+        "book.link_imported",
+        json!({ "book_id": book.id, "title": book.title, "shelf": shelf.title }),
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(book)))
 }
 

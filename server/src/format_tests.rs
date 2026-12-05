@@ -129,7 +129,8 @@ async fn pdf_and_cbz_are_kept_as_they_are() {
     }
 
     // Editing and repairing change the catalog, never the file.
-    let (status, v) = send(&app, Method::PUT, &format!("/api/books/{ear_id}"), Some(&a), Some(json!({ "title": "L'Oreille cassée" }))).await;
+    let (status, v) =
+        send(&app, Method::PUT, &format!("/api/books/{ear_id}"), Some(&a), Some(json!({ "title": "L'Oreille cassée" }))).await;
     assert_eq!((status, v["title"].as_str(), v["format"].as_str()), (StatusCode::OK, Some("L'Oreille cassée"), Some("cbz")));
     let (status, _) = send(&app, Method::POST, &format!("/api/books/{ice_id}/repair"), Some(&a), None).await;
     assert_eq!(status, StatusCode::OK);
@@ -144,7 +145,8 @@ async fn pdf_and_cbz_are_kept_as_they_are() {
     // Shared on a shelf, it is copied to another library as the same kind of file.
     let (_, shelf) = send(&app, Method::POST, "/api/shelves", Some(&a), Some(json!({ "name": "Comics" }))).await;
     let shelf = shelf["id"].as_i64().unwrap();
-    send(&app, Method::POST, "/api/books/bulk", Some(&a), Some(json!({ "ids": [ear_id], "action": "add_to_shelf", "shelf_id": shelf }))).await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&a), Some(json!({ "ids": [ear_id], "action": "add_to_shelf", "shelf_id": shelf })))
+        .await;
     send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a), Some(json!({ "name": "Comics", "visibility": "instance" }))).await;
     let (status, copy) = send(&app, Method::POST, &format!("/api/public/books/{ear_id}/import"), Some(&b), None).await;
     assert_eq!((status, copy["format"].as_str()), (StatusCode::CREATED, Some("cbz")), "{copy}");
@@ -164,7 +166,11 @@ async fn pdf_and_cbz_are_kept_as_they_are() {
         .filter_map(|item| item.get("NewEntitlement"))
         .map(|e| {
             let (meta, url) = (&e["BookMetadata"], &e["BookMetadata"]["DownloadUrls"][0]);
-            (meta["Title"].as_str().unwrap().to_string(), url["Format"].as_str().unwrap().to_string(), url["Url"].as_str().unwrap().to_string())
+            (
+                meta["Title"].as_str().unwrap().to_string(),
+                url["Format"].as_str().unwrap().to_string(),
+                url["Url"].as_str().unwrap().to_string(),
+            )
         })
         .collect();
     let mut titles: Vec<&str> = offered.iter().map(|(title, _, _)| title.as_str()).collect();
@@ -267,23 +273,35 @@ async fn koreader_and_the_web_share_the_page_of_a_pdf_or_a_comic() {
     };
 
     // KOReader names a page of a PDF by its number; the web reader opens there.
-    ko(Method::PUT, "/syncs/progress".into(), Some(json!({ "document": pdf_doc, "progress": "7", "percentage": 0.7, "device": "Kobo", "device_id": "K1" }))).await;
+    ko(
+        Method::PUT,
+        "/syncs/progress".into(),
+        Some(json!({ "document": pdf_doc, "progress": "7", "percentage": 0.7, "device": "Kobo", "device_id": "K1" })),
+    )
+    .await;
     assert_eq!(web(pdf_book).await["cfi"], "pdf:7");
 
     // Read on in the browser, and KOReader is given that page, from the web.
-    send(&app, Method::PUT, &format!("/api/books/{pdf_book}/progress"), Some(&cookie), Some(json!({ "cfi": "pdf:9", "percent": 0.8 }))).await;
+    send(&app, Method::PUT, &format!("/api/books/{pdf_book}/progress"), Some(&cookie), Some(json!({ "cfi": "pdf:9", "percent": 0.8 })))
+        .await;
     let v = ko(Method::GET, format!("/syncs/progress/{pdf_doc}"), None).await;
     assert_eq!((v["progress"].clone(), v["percentage"].clone(), v["device"].clone()), (json!("9"), json!(0.8), json!("Legejo")));
     assert_ne!(v["device_id"], "K1");
     assert!(v["timestamp"].as_i64().unwrap() > 0);
 
     // A comic read only in the browser: KOReader still finds its page.
-    send(&app, Method::PUT, &format!("/api/books/{cbz_book}/progress"), Some(&cookie), Some(json!({ "cfi": "cbz:3", "percent": 0.4 }))).await;
+    send(&app, Method::PUT, &format!("/api/books/{cbz_book}/progress"), Some(&cookie), Some(json!({ "cfi": "cbz:3", "percent": 0.4 })))
+        .await;
     assert_eq!(ko(Method::GET, format!("/syncs/progress/{cbz_doc}"), None).await["progress"], "3");
     // And KOReader's newer page goes the other way. Newer by the clock: the
     // later of two saves wins, and in a test they can fall in one millisecond.
     tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-    ko(Method::PUT, "/syncs/progress".into(), Some(json!({ "document": cbz_doc, "progress": "5", "percentage": 0.5, "device": "Kobo", "device_id": "K1" }))).await;
+    ko(
+        Method::PUT,
+        "/syncs/progress".into(),
+        Some(json!({ "document": cbz_doc, "progress": "5", "percentage": 0.5, "device": "Kobo", "device_id": "K1" })),
+    )
+    .await;
     let v = ko(Method::GET, format!("/syncs/progress/{cbz_doc}"), None).await;
     assert_eq!((v["progress"].clone(), v["device_id"].clone()), (json!("5"), json!("K1")));
     assert_eq!(web(cbz_book).await["cfi"], "cbz:5");
@@ -291,7 +309,12 @@ async fn koreader_and_the_web_share_the_page_of_a_pdf_or_a_comic() {
     // The comic made into a book for a device is read by text: no page from it.
     let copy = "0123456789abcdef0123456789abcdef";
     sqlx::query("INSERT INTO book_file_ids (md5, book_id) VALUES (?, ?)").bind(copy).bind(cbz_book).execute(&db).await.unwrap();
-    ko(Method::PUT, "/syncs/progress".into(), Some(json!({ "document": copy, "progress": "/body/DocFragment[4]/body/img", "percentage": 0.6 }))).await;
+    ko(
+        Method::PUT,
+        "/syncs/progress".into(),
+        Some(json!({ "document": copy, "progress": "/body/DocFragment[4]/body/img", "percentage": 0.6 })),
+    )
+    .await;
     let p = web(cbz_book).await;
     assert_eq!((p["cfi"].clone(), p["percent"].clone()), (serde_json::Value::Null, json!(0.6)));
     assert_eq!(ko(Method::GET, format!("/syncs/progress/{copy}"), None).await["progress"], "/body/DocFragment[4]/body/img");

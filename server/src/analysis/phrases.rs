@@ -116,7 +116,8 @@ pub(super) fn phrases(p: &Prepared, names: &HashSet<u32>) -> Vec<Phrase> {
             *triples.entry((w[0], w[1], w[2])).or_default() += 1;
         }
     }
-    let named = |ids: &[u32]| ids.iter().any(|id| names.contains(id) || (p.word(*id).chars().count() == 1 && n(*id) < total * LETTER_SHARE));
+    let named =
+        |ids: &[u32]| ids.iter().any(|id| names.contains(id) || (p.word(*id).chars().count() == 1 && n(*id) < total * LETTER_SHARE));
     // (score, words, count, pmi)
     let mut found: Vec<(f64, Vec<u32>, u32, f64)> = Vec::new();
     let mut inside: HashMap<(u32, u32), u32> = HashMap::new();
@@ -223,7 +224,11 @@ pub(super) fn people(p: &Prepared, names: &HashSet<u32>, stemmer: Option<&Stemme
         .map(|key| {
             let mut forms: Vec<(&str, u32)> = written[key].iter().map(|(w, n)| (*w, *n)).collect();
             forms.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.len().cmp(&b.0.len())).then_with(|| a.0.cmp(b.0)));
-            Name { name: forms.first().map(|(w, _)| w.to_string()).unwrap_or_default(), count: count[key], presence: std::mem::take(&mut presence[key]) }
+            Name {
+                name: forms.first().map(|(w, _)| w.to_string()).unwrap_or_default(),
+                count: count[key],
+                presence: std::mem::take(&mut presence[key]),
+            }
         })
         .filter(|n| !n.name.is_empty())
         .collect();

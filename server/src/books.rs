@@ -184,8 +184,7 @@ impl Book {
 
 // has_cover is CAST(... AS BIGINT): the portable spelling both engines
 // return as an integer the Any driver can decode (see db::DbFlag).
-pub(crate) const BOOK_COLUMNS: &str =
-    "id, uuid, title, author, language, description, publisher, published, first_published, \
+pub(crate) const BOOK_COLUMNS: &str = "id, uuid, title, author, language, description, publisher, published, first_published, \
      category, identifier, isbn, libris_id, source_uuid, series, series_index, rating, \
      license, license_source_url, author_death_year, cover_is_free, fed_source, want_to_read, wanted_at, format, file_size, health_issues, \
      CAST(CASE WHEN cover_mime IS NOT NULL THEN 1 ELSE 0 END AS BIGINT) AS has_cover, \
@@ -306,11 +305,7 @@ macro_rules! pg_tsvector {
 
 pub(crate) fn search_parts(backend: Backend) -> SearchParts {
     match backend {
-        Backend::Sqlite => SearchParts {
-            join: "JOIN books_fts f ON f.rowid = b.id",
-            condition: "books_fts MATCH $2",
-            order: "f.rank",
-        },
+        Backend::Sqlite => SearchParts { join: "JOIN books_fts f ON f.rowid = b.id", condition: "books_fts MATCH $2", order: "f.rank" },
         Backend::Postgres => SearchParts {
             join: "",
             condition: concat!(pg_tsvector!(), " @@ to_tsquery('simple', $2)"),
@@ -437,11 +432,7 @@ pub async fn list(
     Ok(Json(items))
 }
 
-pub async fn get_one(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<Json<BookDetail>, Response> {
+pub async fn get_one(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<Json<BookDetail>, Response> {
     let percent = progress::progress_percent(state.backend);
     let book: Option<Book> = sqlx::query_as(&format!(
         "SELECT {BOOK_COLUMNS_B}, {percent} AS progress_percent, {minutes} AS kobo_minutes FROM books b
@@ -563,10 +554,7 @@ fn clean(value: Option<String>) -> Option<String> {
 /// "urn:isbn:978-91-0-012345-6" or a bare "9789100123456".
 pub(crate) fn extract_isbn(identifier: &str) -> Option<String> {
     for part in identifier.split(|c: char| c == ',' || c == ';' || c == ' ') {
-        let digits: String = part
-            .chars()
-            .filter(|c| c.is_ascii_digit() || *c == 'X' || *c == 'x')
-            .collect();
+        let digits: String = part.chars().filter(|c| c.is_ascii_digit() || *c == 'X' || *c == 'x').collect();
         let valid = match digits.len() {
             13 => digits.chars().all(|c| c.is_ascii_digit()) && (digits.starts_with("978") || digits.starts_with("979")),
             10 => digits[..9].chars().all(|c| c.is_ascii_digit()),
@@ -587,15 +575,10 @@ pub async fn update(
 ) -> Result<Json<BookDetail>, Response> {
     let title = req.title.trim();
     if title.is_empty() {
-        return Err((
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Json(serde_json::json!({ "error": "title must not be empty" })),
-        )
-            .into_response());
+        return Err((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": "title must not be empty" }))).into_response());
     }
 
-    let unprocessable =
-        |msg: &str| (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": msg }))).into_response();
+    let unprocessable = |msg: &str| (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": msg }))).into_response();
     // This edition's date, normalized; anything unreadable is refused.
     let published = match clean(req.published.clone()) {
         None => None,
@@ -609,9 +592,7 @@ pub async fn update(
 
     let license = match req.license.map(check_license).transpose() {
         Ok(l) => l,
-        Err(msg) => {
-            return Err((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": msg }))).into_response())
-        }
+        Err(msg) => return Err((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": msg }))).into_response()),
     };
 
     let mut tx = state.db.begin().await.map_err(|e| internal(e.into()))?;
@@ -684,11 +665,7 @@ pub async fn update(
     let mut book = book.ok_or_else(not_found)?;
 
     if let Some(tags) = &req.tags {
-        sqlx::query("DELETE FROM book_tags WHERE book_id = $1")
-            .bind(book.id)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| internal(e.into()))?;
+        sqlx::query("DELETE FROM book_tags WHERE book_id = $1").bind(book.id).execute(&mut *tx).await.map_err(|e| internal(e.into()))?;
         let mut seen: Vec<String> = Vec::new();
         for tag in tags {
             let tag = tag.trim();
@@ -717,11 +694,7 @@ pub async fn update(
         .execute(&mut *tx)
         .await
         .map_err(|e| internal(e.into()))?;
-        sqlx::query("DELETE FROM shelf_books WHERE book_id = $1")
-            .bind(book.id)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| internal(e.into()))?;
+        sqlx::query("DELETE FROM shelf_books WHERE book_id = $1").bind(book.id).execute(&mut *tx).await.map_err(|e| internal(e.into()))?;
         for shelf_id in shelf_ids {
             // Only attach shelves the user actually owns.
             sqlx::query(
@@ -803,9 +776,7 @@ pub async fn update(
         Err(e) => tracing::warn!("could not write metadata into {}: {e:#}", book.uuid),
     }
 
-    book.progress_percent = progress::percent_for(&state, user.0.id, book.id)
-        .await
-        .map_err(|e| internal(e.into()))?;
+    book.progress_percent = progress::percent_for(&state, user.0.id, book.id).await.map_err(|e| internal(e.into()))?;
     let shelves = book_shelves(&state, book.id).await?;
     let tags = book_tags(&state, book.id).await?;
     let federable = book.federable_status();
@@ -886,11 +857,21 @@ async fn set_want_for(state: &AppState, user_id: i64, ids: &[i64], want: bool) -
 #[derive(serde::Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum BulkAction {
-    AddToShelf { shelf_id: i64 },
-    RemoveFromShelf { shelf_id: i64 },
-    AddTag { tag: String },
-    RemoveTag { tag: String },
-    Want { want: bool },
+    AddToShelf {
+        shelf_id: i64,
+    },
+    RemoveFromShelf {
+        shelf_id: i64,
+    },
+    AddTag {
+        tag: String,
+    },
+    RemoveTag {
+        tag: String,
+    },
+    Want {
+        want: bool,
+    },
     /// Put the books in a series, or out of any with an empty name. With
     /// `numbered`, they are numbered 1, 2, 3 … in the order of `ids`;
     /// otherwise each keeps its number.
@@ -922,13 +903,8 @@ pub struct BulkResult {
 /// One action on many of the caller's books. Books that aren't the caller's
 /// are ignored. The federation gate holds: a book that may not federate is
 /// skipped, and reported, rather than added to a federated shelf.
-pub async fn bulk(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Json(req): Json<BulkRequest>,
-) -> Result<Json<BulkResult>, Response> {
-    let unprocessable =
-        |msg: &str| (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": msg }))).into_response();
+pub async fn bulk(State(state): State<AppState>, user: AuthUser, Json(req): Json<BulkRequest>) -> Result<Json<BulkResult>, Response> {
+    let unprocessable = |msg: &str| (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": msg }))).into_response();
     if req.ids.is_empty() || req.ids.len() > 5000 {
         return Err(unprocessable("select between 1 and 5000 books"));
     }
@@ -953,13 +929,12 @@ pub async fn bulk(
 
     match &req.action {
         BulkAction::AddToShelf { shelf_id } | BulkAction::RemoveFromShelf { shelf_id } => {
-            let shelf: Option<(String, String)> =
-                sqlx::query_as("SELECT name, visibility FROM shelves WHERE id = $1 AND owner_id = $2")
-                    .bind(shelf_id)
-                    .bind(user.0.id)
-                    .fetch_optional(&state.db)
-                    .await
-                    .map_err(|e| internal(e.into()))?;
+            let shelf: Option<(String, String)> = sqlx::query_as("SELECT name, visibility FROM shelves WHERE id = $1 AND owner_id = $2")
+                .bind(shelf_id)
+                .bind(user.0.id)
+                .fetch_optional(&state.db)
+                .await
+                .map_err(|e| internal(e.into()))?;
             let (name, visibility) = shelf.ok_or_else(not_found)?;
             let add = matches!(req.action, BulkAction::AddToShelf { .. });
             for b in &mine {
@@ -996,13 +971,12 @@ pub async fn bulk(
             for b in &mine {
                 if add {
                     // Case-insensitively one tag per book, as in update().
-                    let exists: i64 =
-                        sqlx::query_scalar("SELECT COUNT(*) FROM book_tags WHERE book_id = $1 AND LOWER(tag) = LOWER($2)")
-                            .bind(b.id)
-                            .bind(tag)
-                            .fetch_one(&state.db)
-                            .await
-                            .map_err(|e| internal(e.into()))?;
+                    let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM book_tags WHERE book_id = $1 AND LOWER(tag) = LOWER($2)")
+                        .bind(b.id)
+                        .bind(tag)
+                        .fetch_one(&state.db)
+                        .await
+                        .map_err(|e| internal(e.into()))?;
                     if exists == 0 {
                         sqlx::query("INSERT INTO book_tags (book_id, tag) VALUES ($1, $2) ON CONFLICT (book_id, tag) DO NOTHING")
                             .bind(b.id)
@@ -1150,9 +1124,7 @@ pub async fn archive(
     let target = tmp.clone();
     tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
         let mut zip = zip::ZipWriter::new(std::io::BufWriter::new(std::fs::File::create(&target)?));
-        let options = zip::write::SimpleFileOptions::default()
-            .compression_method(zip::CompressionMethod::Stored)
-            .large_file(true);
+        let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored).large_file(true);
         for (name, path) in files {
             let Ok(mut f) = std::fs::File::open(&path) else { continue };
             zip.start_file(name, options)?;
@@ -1205,18 +1177,12 @@ pub async fn set_rating(
                 .await
         }
         Some(_) => {
-            return Err((
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Json(serde_json::json!({ "error": "rating must be between 1 and 5" })),
+            return Err(
+                (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": "rating must be between 1 and 5" }))).into_response()
             )
-                .into_response())
         }
         None => {
-            sqlx::query("UPDATE books SET rating = NULL WHERE id = $1 AND owner_id = $2")
-                .bind(id)
-                .bind(user.0.id)
-                .execute(&state.db)
-                .await
+            sqlx::query("UPDATE books SET rating = NULL WHERE id = $1 AND owner_id = $2").bind(id).bind(user.0.id).execute(&state.db).await
         }
     }
     .map_err(|e| internal(e.into()))?;
@@ -1238,11 +1204,7 @@ async fn kobo_removed(state: &AppState, book_id: i64) -> Result<bool, Response> 
 /// Send a book to the Kobo again after it was removed there. Clearing the
 /// mark and bumping updated_at puts it in the next sync as a changed book;
 /// its shelves are touched so the collections come along.
-pub async fn kobo_restore(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<StatusCode, Response> {
+pub async fn kobo_restore(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<StatusCode, Response> {
     let title: Option<String> = sqlx::query_scalar(
         "UPDATE books SET kobo_removed_at = NULL, updated_at = $1
          WHERE id = $2 AND owner_id = $3 AND kobo_removed_at IS NOT NULL
@@ -1286,8 +1248,7 @@ struct ParsedEpub {
 }
 
 fn parse_epub(bytes: &[u8], fallback_title: &str) -> anyhow::Result<ParsedEpub> {
-    let mut doc = EpubDoc::from_reader(Cursor::new(bytes.to_vec()))
-        .map_err(|e| anyhow::anyhow!("could not parse epub: {e}"))?;
+    let mut doc = EpubDoc::from_reader(Cursor::new(bytes.to_vec())).map_err(|e| anyhow::anyhow!("could not parse epub: {e}"))?;
 
     let metadata = doc.metadata.clone();
     let multi = |key: &str| -> Option<String> {
@@ -1329,20 +1290,7 @@ fn parse_epub(bytes: &[u8], fallback_title: &str) -> anyhow::Result<ParsedEpub> 
     let (series, series_index) = opf.as_deref().map(scan_series).unwrap_or((None, None));
     let rating = opf.as_deref().and_then(scan_rating);
 
-    Ok(ParsedEpub {
-        title,
-        author,
-        language,
-        description,
-        publisher,
-        published,
-        identifier,
-        cover,
-        subjects,
-        series,
-        series_index,
-        rating,
-    })
+    Ok(ParsedEpub { title, author, language, description, publisher, published, identifier, cover, subjects, series, series_index, rating })
 }
 
 /// The raw OPF document, for metadata the epub crate doesn't surface.
@@ -1378,10 +1326,7 @@ fn attr(tag: &str, name: &str) -> Option<String> {
 /// calibre's <meta name="calibre:rating" content="8"/>: a 0–10 scale where
 /// 0 means unrated, halved here to 1–5.
 fn scan_rating(opf: &str) -> Option<i64> {
-    let value: f64 = tag_around(opf, "calibre:rating\"")
-        .and_then(|tag| attr(tag, "content"))?
-        .parse()
-        .ok()?;
+    let value: f64 = tag_around(opf, "calibre:rating\"").and_then(|tag| attr(tag, "content"))?.parse().ok()?;
     if !value.is_finite() || value <= 0.0 {
         return None;
     }
@@ -1403,9 +1348,7 @@ fn scan_series(opf: &str) -> (Option<String>, Option<f64>) {
     }
 
     let mut series = tag_around(opf, "calibre:series\"").and_then(|tag| attr(tag, "content"));
-    let mut index = tag_around(opf, "calibre:series_index\"")
-        .and_then(|tag| attr(tag, "content"))
-        .and_then(|v| v.parse::<f64>().ok());
+    let mut index = tag_around(opf, "calibre:series_index\"").and_then(|tag| attr(tag, "content")).and_then(|v| v.parse::<f64>().ok());
 
     if series.is_none() {
         series = element_text(opf, "belongs-to-collection\"");
@@ -1491,16 +1434,15 @@ pub async fn upload(
 
         if !allow_duplicates {
             let sha = sha256_hex(&bytes);
-            let same: Option<(i64, String)> =
-                sqlx::query_as(
-                    "SELECT id, title FROM books
+            let same: Option<(i64, String)> = sqlx::query_as(
+                "SELECT id, title FROM books
                      WHERE owner_id = $1 AND (file_sha256 = $2 OR upload_sha256 = $2) ORDER BY id LIMIT 1",
-                )
-                    .bind(user.0.id)
-                    .bind(&sha)
-                    .fetch_optional(&state.db)
-                    .await
-                    .map_err(|e| internal(e.into()))?;
+            )
+            .bind(user.0.id)
+            .bind(&sha)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
             if let Some((existing_id, existing_title)) = same {
                 duplicates.push(Duplicate { filename, kind: "same_file", existing_id, existing_title, added_id: None });
                 continue;
@@ -1533,7 +1475,13 @@ pub async fn upload(
                         added_id: Some(book.id),
                     });
                 }
-                crate::audit::log(&state, crate::audit::by(&user.0), "book.uploaded", serde_json::json!({ "book_id": book.id, "title": book.title })).await;
+                crate::audit::log(
+                    &state,
+                    crate::audit::by(&user.0),
+                    "book.uploaded",
+                    serde_json::json!({ "book_id": book.id, "title": book.title }),
+                )
+                .await;
                 if let Some(health) = stored_health(&state, book.id).await.filter(|h| !h.issues.is_empty() || !h.fixed.is_empty()) {
                     reports.push(UploadReport { filename: filename.clone(), book_id: book.id, health });
                 }
@@ -1574,12 +1522,7 @@ fn parse_other(format: Format, bytes: &[u8], fallback_title: &str) -> Result<Par
 /// In an EPUB, what can be repaired without asking is repaired first, so the
 /// stored file may differ from the uploaded one; a PDF or a comic archive is
 /// stored as it is. Ok(Err(..)) when the file is not a readable book.
-pub(crate) async fn store_book(
-    state: &AppState,
-    owner_id: i64,
-    bytes: &[u8],
-    filename: &str,
-) -> Result<Result<Book, String>, Response> {
+pub(crate) async fn store_book(state: &AppState, owner_id: i64, bytes: &[u8], filename: &str) -> Result<Result<Book, String>, Response> {
     let books_dir = state.data_dir.join("books");
     let covers_dir = state.data_dir.join("covers");
     tokio::fs::create_dir_all(&books_dir).await.map_err(|e| internal(e.into()))?;
@@ -1592,9 +1535,7 @@ pub(crate) async fn store_book(
     if format != Format::Epub {
         // Reading a large PDF takes a while; keep it off the request threads.
         let (data, title) = (bytes.to_vec(), fallback_title.clone());
-        let parsed = tokio::task::spawn_blocking(move || parse_other(format, &data, &title))
-            .await
-            .map_err(|e| internal(e.into()))?;
+        let parsed = tokio::task::spawn_blocking(move || parse_other(format, &data, &title)).await.map_err(|e| internal(e.into()))?;
         return match parsed {
             Ok(parsed) => insert_book(state, owner_id, bytes, format, parsed, None, &upload_sha256).await.map(Ok),
             Err(e) => Ok(Err(e)),
@@ -1784,13 +1725,11 @@ pub struct SeriesItem {
 /// The caller's series by name, with how many books each has. Names that
 /// differ only in case are one series.
 pub async fn series_list(State(state): State<AppState>, user: AuthUser) -> Result<Json<Vec<SeriesItem>>, Response> {
-    let names: Vec<(String,)> = sqlx::query_as(
-        "SELECT series FROM books WHERE owner_id = $1 AND series IS NOT NULL ORDER BY id",
-    )
-    .bind(user.0.id)
-    .fetch_all(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let names: Vec<(String,)> = sqlx::query_as("SELECT series FROM books WHERE owner_id = $1 AND series IS NOT NULL ORDER BY id")
+        .bind(user.0.id)
+        .fetch_all(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
     // Folded here rather than in SQL: SQLite's LOWER() knows only ASCII.
     let mut items: Vec<(String, SeriesItem)> = Vec::new();
     for (name,) in names {
@@ -1809,11 +1748,7 @@ pub async fn series_list(State(state): State<AppState>, user: AuthUser) -> Resul
 }
 
 /// All of the caller's books in a series, reading order first.
-pub async fn series(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(name): Path<String>,
-) -> Result<Json<Vec<Book>>, Response> {
+pub async fn series(State(state): State<AppState>, user: AuthUser, Path(name): Path<String>) -> Result<Json<Vec<Book>>, Response> {
     let books: Vec<Book> = sqlx::query_as(&format!(
         "SELECT {BOOK_COLUMNS_B}, {percent} AS progress_percent FROM books b
          {joins}
@@ -1833,11 +1768,7 @@ pub async fn series(
 }
 
 /// (uuid, cover_mime, title) of a book the user owns.
-pub(crate) async fn owned_book(
-    state: &AppState,
-    user_id: i64,
-    book_id: i64,
-) -> Result<(String, Option<String>, String), Response> {
+pub(crate) async fn owned_book(state: &AppState, user_id: i64, book_id: i64) -> Result<(String, Option<String>, String), Response> {
     let row: Option<(String, Option<String>, String)> =
         sqlx::query_as("SELECT uuid, cover_mime, title FROM books WHERE id = $1 AND owner_id = $2")
             .bind(book_id)
@@ -1861,12 +1792,8 @@ fn make_thumbnail(src: &std::path::Path, dst: &std::path::Path) -> anyhow::Resul
     // Cover files carry no extension, so the format is sniffed from the bytes.
     let img = image::ImageReader::open(src)?.with_guessed_format()?.decode()?;
     // Only ever scale down: a small original is re-encoded at its own size.
-    let thumb = if img.width() > THUMB_WIDTH || img.height() > THUMB_HEIGHT {
-        img.thumbnail(THUMB_WIDTH, THUMB_HEIGHT)
-    } else {
-        img
-    }
-    .to_rgb8();
+    let thumb =
+        if img.width() > THUMB_WIDTH || img.height() > THUMB_HEIGHT { img.thumbnail(THUMB_WIDTH, THUMB_HEIGHT) } else { img }.to_rgb8();
     if let Some(dir) = dst.parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -1915,22 +1842,16 @@ pub(crate) async fn drop_thumb(state: &AppState, uuid: &str) {
 /// Generate thumbnails for covers that lack one, one at a time, so the
 /// first visit after an upgrade doesn't pay for all of them.
 pub async fn backfill_thumbs(state: AppState) {
-    let uuids: Vec<String> =
-        match sqlx::query_scalar("SELECT uuid FROM books WHERE cover_mime LIKE 'image/%'")
-            .fetch_all(&state.db)
-            .await
-        {
-            Ok(u) => u,
-            Err(e) => {
-                tracing::warn!("thumbnail backfill skipped: {e}");
-                return;
-            }
-        };
+    let uuids: Vec<String> = match sqlx::query_scalar("SELECT uuid FROM books WHERE cover_mime LIKE 'image/%'").fetch_all(&state.db).await {
+        Ok(u) => u,
+        Err(e) => {
+            tracing::warn!("thumbnail backfill skipped: {e}");
+            return;
+        }
+    };
     let mut made = 0;
     for uuid in &uuids {
-        if !tokio::fs::try_exists(thumb_path(&state, uuid)).await.unwrap_or(false)
-            && ensure_thumb(&state, uuid).await.is_some()
-        {
+        if !tokio::fs::try_exists(thumb_path(&state, uuid)).await.unwrap_or(false) && ensure_thumb(&state, uuid).await.is_some() {
             made += 1;
         }
     }
@@ -1948,19 +1869,10 @@ pub struct CoverParams {
 }
 
 /// The cover (or its thumbnail) for a book the caller is allowed to see.
-pub(crate) async fn cover_response(
-    state: &AppState,
-    uuid: &str,
-    mime: String,
-    params: &CoverParams,
-) -> Result<Response, Response> {
+pub(crate) async fn cover_response(state: &AppState, uuid: &str, mime: String, params: &CoverParams) -> Result<Response, Response> {
     // A versioned URL changes whenever the cover does, so it can be cached
     // for good; an unversioned one keeps the one-day lifetime.
-    let cache = if params.v.is_some() {
-        "private, max-age=31536000, immutable"
-    } else {
-        "private, max-age=86400"
-    };
+    let cache = if params.v.is_some() { "private, max-age=31536000, immutable" } else { "private, max-age=86400" };
     if params.size.as_deref() == Some("thumb") {
         if let Some(path) = ensure_thumb(state, uuid).await {
             if let Ok(data) = tokio::fs::read(path).await {
@@ -1985,11 +1897,7 @@ pub async fn cover(
     cover_response(&state, &uuid, mime, &params).await
 }
 
-pub async fn download(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<Response, Response> {
+pub async fn download(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<Response, Response> {
     let (uuid, _, title) = owned_book(&state, user.0.id, id).await?;
     let (path, format) = book_file(&state, &uuid).await;
     let (len, body) = file_body(&path).await.map_err(|e| internal(e.into()))?;
@@ -2012,11 +1920,7 @@ const KINDLE_PER_HOUR: i64 = 30;
 
 /// Mail the book's file to the user's Kindle address. Amazon delivers it to
 /// the device once the sending address is on the user's approved list.
-pub async fn send_to_kindle(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<StatusCode, Response> {
+pub async fn send_to_kindle(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<StatusCode, Response> {
     let fail = |status: StatusCode, code: &str| (status, Json(serde_json::json!({ "error": code }))).into_response();
     let (uuid, _, title) = owned_book(&state, user.0.id, id).await?;
     let Some(mail) = state.live.mail() else {
@@ -2032,14 +1936,13 @@ pub async fn send_to_kindle(
         return Err(fail(StatusCode::CONFLICT, "no-address"));
     };
     let since = crate::db::ts_in_hours(-1);
-    let recent: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM activity_log WHERE actor_id = $1 AND action = 'book.sent_to_kindle' AND at > $2",
-    )
-    .bind(user.0.id)
-    .bind(since)
-    .fetch_one(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let recent: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE actor_id = $1 AND action = 'book.sent_to_kindle' AND at > $2")
+            .bind(user.0.id)
+            .bind(since)
+            .fetch_one(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
     if recent >= KINDLE_PER_HOUR {
         return Err(fail(StatusCode::TOO_MANY_REQUESTS, "too-many"));
     }
@@ -2056,32 +1959,18 @@ pub async fn send_to_kindle(
     // A short, plain file name: one with other characters is sent in an
     // encoding that not every mail reader understands. The Kindle shows the
     // title from inside the book.
-    let name: String = title
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == ' ' || c == '-' { c } else { '_' })
-        .take(50)
-        .collect();
+    let name: String = title.chars().map(|c| if c.is_ascii_alphanumeric() || c == ' ' || c == '-' { c } else { '_' }).take(50).collect();
     let name = if name.trim_matches(['_', ' ']).is_empty() { "book" } else { name.trim() };
     let filename = format!("{name}.{}", format.as_str());
     if let Err(e) = crate::mail::send_file(&mail, &address, &title, &title, &filename, format.mime(), data).await {
         tracing::warn!("send to kindle: {e:#}");
         return Err(fail(StatusCode::BAD_GATEWAY, "mail-failed"));
     }
-    crate::audit::log(
-        &state,
-        crate::audit::by(&user.0),
-        "book.sent_to_kindle",
-        serde_json::json!({ "book_id": id, "title": title }),
-    )
-    .await;
+    crate::audit::log(&state, crate::audit::by(&user.0), "book.sent_to_kindle", serde_json::json!({ "book_id": id, "title": title })).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn delete(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<StatusCode, Response> {
+pub async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<StatusCode, Response> {
     let (uuid, _, title) = owned_book(&state, user.0.id, id).await?;
     remove_book(&state, user.0.id, id, &uuid).await?;
     state.fed.wake.notify_one();
@@ -2156,16 +2045,14 @@ pub(crate) async fn apply_cover(
     state.storage.persist(&cover).await.map_err(internal)?;
     drop_thumb(&state, &uuid).await;
     // A new cover is a new work: it is not free until the owner says so.
-    sqlx::query(
-        "UPDATE books SET cover_mime = $1, cover_is_free = 0, updated_at = $2 WHERE id = $3 AND owner_id = $4",
-    )
+    sqlx::query("UPDATE books SET cover_mime = $1, cover_is_free = 0, updated_at = $2 WHERE id = $3 AND owner_id = $4")
         .bind(&mime)
         .bind(now_ts())
         .bind(id)
         .bind(user.0.id)
-    .execute(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+        .execute(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
 
     // Best effort: put the image into the EPUB as well. Other formats keep
     // their cover in the catalog only.
@@ -2191,11 +2078,10 @@ pub(crate) async fn apply_cover(
         .fetch_one(&state.db)
         .await
         .map_err(|e| internal(e.into()))?;
-    book.progress_percent = progress::percent_for(&state, user.0.id, id)
-        .await
-        .map_err(|e| internal(e.into()))?;
+    book.progress_percent = progress::percent_for(&state, user.0.id, id).await.map_err(|e| internal(e.into()))?;
     state.fed.wake.notify_one();
-    crate::audit::log(&state, crate::audit::by(&user.0), "book.cover", serde_json::json!({ "book_id": book.id, "title": book.title })).await;
+    crate::audit::log(&state, crate::audit::by(&user.0), "book.cover", serde_json::json!({ "book_id": book.id, "title": book.title }))
+        .await;
     Ok(Json(CoverResult { book, epub_updated }))
 }
 
@@ -2229,7 +2115,8 @@ async fn file_changed(state: &AppState, id: i64, uuid: &str) {
 }
 
 pub(crate) async fn stored_health(state: &AppState, id: i64) -> Option<Health> {
-    let raw: Option<String> = sqlx::query_scalar("SELECT health FROM books WHERE id = $1").bind(id).fetch_optional(&state.db).await.ok()??;
+    let raw: Option<String> =
+        sqlx::query_scalar("SELECT health FROM books WHERE id = $1").bind(id).fetch_optional(&state.db).await.ok()??;
     serde_json::from_str(&raw?).ok()
 }
 
@@ -2346,7 +2233,13 @@ pub async fn repair(State(state): State<AppState>, user: AuthUser, Path(id): Pat
     })?;
     if changed {
         state.fed.wake.notify_one();
-        crate::audit::log(&state, crate::audit::by(&user.0), "book.repaired", serde_json::json!({ "book_id": book.id, "title": book.title })).await;
+        crate::audit::log(
+            &state,
+            crate::audit::by(&user.0),
+            "book.repaired",
+            serde_json::json!({ "book_id": book.id, "title": book.title }),
+        )
+        .await;
     }
     get_one(State(state), user, Path(id)).await
 }
@@ -2377,7 +2270,8 @@ pub async fn backfill_health(state: AppState) {
         // A book with no licence stated gets the one its file claims.
         let path = book_path(&state, &uuid, Format::Epub);
         state.storage.fetch(&path).await;
-        let claimed = tokio::task::spawn_blocking(move || std::fs::read(path).map(|b| epubfix::claims_copyright(&b)).unwrap_or(false)).await;
+        let claimed =
+            tokio::task::spawn_blocking(move || std::fs::read(path).map(|b| epubfix::claims_copyright(&b)).unwrap_or(false)).await;
         if claimed.unwrap_or(false) {
             let _ = sqlx::query("UPDATE books SET license = $1 WHERE id = $2 AND (license IS NULL OR license = '')")
                 .bind(License::Copyright.as_str())
@@ -2454,14 +2348,13 @@ fn sha256_file(path: &std::path::Path) -> std::io::Result<String> {
 /// Hash the EPUBs that lack a file_sha256 (books from before the column),
 /// one at a time and off the async threads.
 pub async fn backfill_sha256(state: AppState) {
-    let rows: Vec<(i64, String)> =
-        match sqlx::query_as("SELECT id, uuid FROM books WHERE file_sha256 IS NULL").fetch_all(&state.db).await {
-            Ok(r) => r,
-            Err(e) => {
-                tracing::warn!("sha256 backfill skipped: {e}");
-                return;
-            }
-        };
+    let rows: Vec<(i64, String)> = match sqlx::query_as("SELECT id, uuid FROM books WHERE file_sha256 IS NULL").fetch_all(&state.db).await {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::warn!("sha256 backfill skipped: {e}");
+            return;
+        }
+    };
     let mut done = 0;
     for (id, uuid) in rows {
         let (path, _) = book_file(&state, &uuid).await;

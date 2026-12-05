@@ -79,8 +79,15 @@ pub fn pdf_sections(bytes: &[u8]) -> anyhow::Result<Vec<Section>> {
 /// characters (which Postgres refuses, and scanned books hold), no
 /// ligatures, and the words a line end split whole again.
 fn pdf_page_text(page: &str) -> String {
-    const LIGATURES: [(char, &str); 7] =
-        [('\u{FB00}', "ff"), ('\u{FB01}', "fi"), ('\u{FB02}', "fl"), ('\u{FB03}', "ffi"), ('\u{FB04}', "ffl"), ('\u{FB05}', "st"), ('\u{FB06}', "st")];
+    const LIGATURES: [(char, &str); 7] = [
+        ('\u{FB00}', "ff"),
+        ('\u{FB01}', "fi"),
+        ('\u{FB02}', "fl"),
+        ('\u{FB03}', "ffi"),
+        ('\u{FB04}', "ffl"),
+        ('\u{FB05}', "st"),
+        ('\u{FB06}', "st"),
+    ];
     let mut text = String::with_capacity(page.len());
     for c in page.chars() {
         match LIGATURES.iter().find(|(ligature, _)| *ligature == c) {
@@ -140,8 +147,28 @@ fn strip_fragment(path: &Path) -> PathBuf {
 }
 
 const BLOCK_TAGS: [&str; 22] = [
-    "p", "div", "br", "h1", "h2", "h3", "h4", "h5", "h6", "li", "tr", "blockquote", "section", "article", "hr", "pre",
-    "table", "ul", "ol", "dt", "dd", "figcaption",
+    "p",
+    "div",
+    "br",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "li",
+    "tr",
+    "blockquote",
+    "section",
+    "article",
+    "hr",
+    "pre",
+    "table",
+    "ul",
+    "ol",
+    "dt",
+    "dd",
+    "figcaption",
 ];
 /// Elements whose content is not part of the text.
 const SKIPPED: [&str; 4] = ["script", "style", "head", "svg"];
@@ -205,11 +232,7 @@ pub fn html_to_text(html: &str) -> String {
 /// markup, escaped. Used for feeds, pages and mail. The opposite of
 /// decode_entities.
 pub(crate) fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
 }
 
 /// Text with its character references decoded.
@@ -394,10 +417,7 @@ mod tests {
             <!-- a comment --><p>Second<br/>line. &ldquo;Quoted&rdquo; &unknown; A &B.</p>
             <img src="x.png" alt="A map of the island"/><script>alert(1)</script><ul><li>one</li><li>two</li></ul></body></html>"#;
         let text = html_to_text(html);
-        assert_eq!(
-            text,
-            "Chapter One\nIt was a dark & stormy night—really.\nSecond\nline. “Quoted” &unknown; A &B.\none\ntwo"
-        );
+        assert_eq!(text, "Chapter One\nIt was a dark & stormy night—really.\nSecond\nline. “Quoted” &unknown; A &B.\none\ntwo");
         assert!(!text.contains("Ignored") && !text.contains("alert") && !text.contains("color"));
     }
 

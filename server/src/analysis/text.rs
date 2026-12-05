@@ -67,20 +67,22 @@ const CLOSERS: [char; 6] = ['"', '”', '»', '\'', '’', ')'];
 /// Titles written with a full stop that does not end the sentence ("Mr.
 /// Bennet", "la Sra. Pérez"); a lone letter is an initial ("J. Austen").
 const TITLES: [&str; 26] = [
-    "mr", "mrs", "ms", "dr", "st", "prof", "rev", "col", "gen", "capt", "lt", "messrs", "sr", "sra", "srta", "ud", "uds", "vd", "mme", "mlle",
-    "mgr", "hr", "fr", "frl", "hrn", "sro",
+    "mr", "mrs", "ms", "dr", "st", "prof", "rev", "col", "gen", "capt", "lt", "messrs", "sr", "sra", "srta", "ud", "uds", "vd", "mme",
+    "mlle", "mgr", "hr", "fr", "frl", "hrn", "sro",
 ];
 
 /// Whether a sentence only seems to end: at a title or an initial.
 fn ends_in_title(sentence: &str, last: &str) -> bool {
-    sentence.ends_with('.') && (TITLES.contains(&last.to_lowercase().as_str()) || (last.chars().count() == 1 && last.chars().all(char::is_uppercase)))
+    sentence.ends_with('.')
+        && (TITLES.contains(&last.to_lowercase().as_str()) || (last.chars().count() == 1 && last.chars().all(char::is_uppercase)))
 }
 
 pub(super) fn prepare(text: &str) -> Prepared<'_> {
     let text = without_gutenberg(text);
     let spoken = spoken_ranges(text);
     let base = text.as_ptr() as usize;
-    let mut p = Prepared { tokens: Vec::new(), ids: Vec::new(), lower: Vec::new(), sentences: Vec::new(), spoken: Vec::new(), first: Vec::new() };
+    let mut p =
+        Prepared { tokens: Vec::new(), ids: Vec::new(), lower: Vec::new(), sentences: Vec::new(), spoken: Vec::new(), first: Vec::new() };
     let mut word_ids: HashMap<String, u32> = HashMap::new();
     let mut lower = String::new();
     // Whether the sentence before was counted, so that what follows a full
@@ -217,14 +219,23 @@ mod tests {
 
     #[test]
     fn spoken_words_are_inside_quotation_marks_or_on_a_line_with_a_dash() {
-        assert_eq!(spoken_words("He came in. “Good evening,” he said, “is it late?” Nobody answered him."), ["Good", "evening", "is", "it", "late"]);
+        assert_eq!(
+            spoken_words("He came in. “Good evening,” he said, “is it late?” Nobody answered him."),
+            ["Good", "evening", "is", "it", "late"]
+        );
         assert_eq!(spoken_words("Hon log. ”Kom nu”, sade hon till honom.\n»Ja», svarade han efter en stund.\n"), ["Kom", "nu", "Ja"]);
-        assert_eq!(spoken_words("Er kam. „Guten Abend“, sagte er zu ihr.\n»Schon gut«, sagte sie zu ihm.\n"), ["Guten", "Abend", "Schon", "gut"]);
+        assert_eq!(
+            spoken_words("Er kam. „Guten Abend“, sagte er zu ihr.\n»Schon gut«, sagte sie zu ihm.\n"),
+            ["Guten", "Abend", "Schon", "gut"]
+        );
         // A line of dialogue with a dash is spoken to its end, also when it wraps.
         let text = "Augusto salió de su casa.\n—¿Qué haces aquí? —preguntó\nel hombre.\nNadie contestó a la pregunta.\n";
         assert_eq!(spoken_words(text), ["Qué", "haces", "aquí", "preguntó", "el", "hombre"]);
         // A quotation left open ends with its paragraph.
-        assert_eq!(spoken_words("«Venu al mi, li diris al ŝi.\nŜi ne venis al li tiam.\n"), ["Venu", "al", "mi", "li", "diris", "al", "ŝi"]);
+        assert_eq!(
+            spoken_words("«Venu al mi, li diris al ŝi.\nŜi ne venis al li tiam.\n"),
+            ["Venu", "al", "mi", "li", "diris", "al", "ŝi"]
+        );
     }
 
     #[test]

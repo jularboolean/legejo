@@ -132,11 +132,8 @@ pub(crate) async fn avatar(state: &AppState, multipart: &mut Multipart) -> Resul
     let _gate = state.thumb_gate.acquire().await.ok();
     tokio::task::spawn_blocking(move || {
         let (img, _) = decode(&bytes).ok()?;
-        let img = if img.width() > AVATAR_PIXELS || img.height() > AVATAR_PIXELS {
-            img.thumbnail(AVATAR_PIXELS, AVATAR_PIXELS)
-        } else {
-            img
-        };
+        let img =
+            if img.width() > AVATAR_PIXELS || img.height() > AVATAR_PIXELS { img.thumbnail(AVATAR_PIXELS, AVATAR_PIXELS) } else { img };
         let mut out = Vec::new();
         if img.color().has_alpha() {
             img.to_rgba8().write_with_encoder(image::codecs::png::PngEncoder::new(&mut out)).ok()?;
@@ -193,7 +190,8 @@ mod tests {
         let boundary = "legejo-test-boundary";
         let mut body = Vec::new();
         body.extend_from_slice(
-            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"picture\"\r\nContent-Type: {mime}\r\n\r\n").as_bytes(),
+            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"picture\"\r\nContent-Type: {mime}\r\n\r\n")
+                .as_bytes(),
         );
         body.extend_from_slice(bytes);
         body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());

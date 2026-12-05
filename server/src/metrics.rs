@@ -18,11 +18,8 @@ fn authorized(state: &AppState, headers: &HeaderMap) -> Option<bool> {
         Metrics::Off => None,
         Metrics::Open => Some(true),
         Metrics::Token(token) => {
-            let given = headers
-                .get(header::AUTHORIZATION)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.strip_prefix("Bearer "))
-                .unwrap_or("");
+            let given =
+                headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).unwrap_or("");
             // Compare digests: no early exit on the first differing byte.
             Some(Sha256::digest(given.as_bytes()) == Sha256::digest(token.as_bytes()))
         }
@@ -79,10 +76,8 @@ pub async fn metrics(State(state): State<AppState>, headers: HeaderMap) -> Respo
         crate::ratelimit::recent_failures(&state).await,
     );
 
-    let exports: Vec<(String, i64)> = sqlx::query_as("SELECT status, COUNT(*) FROM exports GROUP BY status")
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default();
+    let exports: Vec<(String, i64)> =
+        sqlx::query_as("SELECT status, COUNT(*) FROM exports GROUP BY status").fetch_all(&state.db).await.unwrap_or_default();
     let _ = writeln!(out, "# HELP legejo_exports Library exports by status.\n# TYPE legejo_exports gauge");
     for status in ["queued", "running", "done", "failed", "expired"] {
         let n = exports.iter().find(|(s, _)| s == status).map_or(0, |(_, n)| *n);
@@ -106,7 +101,12 @@ pub async fn metrics(State(state): State<AppState>, headers: HeaderMap) -> Respo
         gauge(&mut out, "legejo_import_pending", "EPUB files waiting in the import folder.", crate::importdir::pending(&import.dir) as i64);
     }
     if let Some(import) = &state.settings.audio_import {
-        gauge(&mut out, "legejo_audiobook_import_pending", "Audiobooks waiting in the audiobook import folder.", crate::audioimport::pending(&import.dir) as i64);
+        gauge(
+            &mut out,
+            "legejo_audiobook_import_pending",
+            "Audiobooks waiting in the audiobook import folder.",
+            crate::audioimport::pending(&import.dir) as i64,
+        );
     }
 
     ([(header::CONTENT_TYPE, "text/plain; version=0.0.4; charset=utf-8")], out).into_response()

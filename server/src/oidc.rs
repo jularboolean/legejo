@@ -81,9 +81,8 @@ impl OidcConfig {
             .ok_or_else(|| anyhow::anyhow!("LEGEJO_OIDC_ISSUER is set but LEGEJO_OIDC_CLIENT_SECRET is missing"))?;
         let flag = |k: &str| var(k).is_some_and(|v| matches!(v.to_lowercase().as_str(), "1" | "true" | "yes"));
         let admin_group = var("LEGEJO_OIDC_ADMIN_GROUP");
-        let scopes = var("LEGEJO_OIDC_SCOPES").unwrap_or_else(|| {
-            if admin_group.is_some() { "openid profile email groups" } else { "openid profile email" }.into()
-        });
+        let scopes = var("LEGEJO_OIDC_SCOPES")
+            .unwrap_or_else(|| if admin_group.is_some() { "openid profile email groups" } else { "openid profile email" }.into());
         Ok(Some(OidcConfig {
             issuer: issuer.trim_end_matches('/').to_string(),
             client_id,
@@ -262,12 +261,7 @@ pub struct StartQuery {
 }
 
 /// GET /api/auth/oidc/start[?link=1]: redirects to the provider.
-pub async fn start(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    jar: CookieJar,
-    Query(q): Query<StartQuery>,
-) -> Response {
+pub async fn start(State(state): State<AppState>, headers: HeaderMap, jar: CookieJar, Query(q): Query<StartQuery>) -> Response {
     let Some(oidc) = state.oidc.clone() else {
         return not_configured();
     };
@@ -355,12 +349,7 @@ fn internal(e: impl std::fmt::Display) -> Failure {
 }
 
 /// GET /api/auth/oidc/callback: redirect target after the provider.
-pub async fn callback(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    jar: CookieJar,
-    Query(q): Query<CallbackQuery>,
-) -> Response {
+pub async fn callback(State(state): State<AppState>, headers: HeaderMap, jar: CookieJar, Query(q): Query<CallbackQuery>) -> Response {
     let Some(oidc) = state.oidc.clone() else {
         return not_configured();
     };
@@ -381,7 +370,10 @@ pub async fn callback(
 
     match finish(&state, &oidc, &headers, flow, linking_user, q).await {
         Ok(Done::LoggedIn(user_id)) => match new_session(&state, user_id).await {
-            Ok(token) => (jar.add(auth::session_cookie(token, auth::SESSION_DAYS, crate::auth::secure_cookies(&state))), Redirect::to(&landing)).into_response(),
+            Ok(token) => {
+                (jar.add(auth::session_cookie(token, auth::SESSION_DAYS, crate::auth::secure_cookies(&state))), Redirect::to(&landing))
+                    .into_response()
+            }
             Err(_) => (jar, Redirect::to(&format!("{back}?oidc=error"))).into_response(),
         },
         Ok(Done::Linked) => (jar, Redirect::to("/account?oidc=linked")).into_response(),
@@ -497,12 +489,7 @@ fn form_encode(s: &str) -> String {
 
 /// Maps verified claims to a Legejo user: linked identity, then verified
 /// email, then a new account.
-async fn resolve(
-    state: &AppState,
-    oidc: &Oidc,
-    claims: &Claims,
-    linking_user: Option<(i64, String)>,
-) -> Result<Done, Failure> {
+async fn resolve(state: &AppState, oidc: &Oidc, claims: &Claims, linking_user: Option<(i64, String)>) -> Result<Done, Failure> {
     let issuer = claims.iss.trim_end_matches('/');
     let linked: Option<i64> = sqlx::query_scalar("SELECT user_id FROM oidc_identities WHERE issuer = $1 AND subject = $2")
         .bind(issuer)
@@ -599,11 +586,8 @@ async fn link_identity(state: &AppState, issuer: &str, subject: &str, user_id: i
 /// Control characters are dropped and the rest is cut short enough for the
 /// suffix to fit the username rule (auth::validate_username).
 fn username_base(claims: &Claims) -> String {
-    let candidates = [
-        claims.preferred_username.as_deref(),
-        claims.name.as_deref(),
-        claims.email.as_deref().and_then(|e| e.split('@').next()),
-    ];
+    let candidates =
+        [claims.preferred_username.as_deref(), claims.name.as_deref(), claims.email.as_deref().and_then(|e| e.split('@').next())];
     candidates
         .into_iter()
         .flatten()
@@ -647,15 +631,19 @@ async fn create_user(state: &AppState, oidc: &Oidc, claims: &Claims) -> Result<i
     let hash = crate::db::hash_password(&random_hex(32)).await.map_err(internal)?;
     let is_admin = oidc.config.admin_group.as_deref().is_some_and(|g| in_group(claims, g));
     let insert = match &email {
-        Some(email) => sqlx::query_scalar("INSERT INTO users (username, password_hash, is_admin, email, password_set) VALUES ($1, $2, $3, $4, 0) RETURNING id")
-            .bind(&username)
-            .bind(&hash)
-            .bind(DbFlag::from(is_admin))
-            .bind(email),
-        None => sqlx::query_scalar("INSERT INTO users (username, password_hash, is_admin, password_set) VALUES ($1, $2, $3, 0) RETURNING id")
-            .bind(&username)
-            .bind(&hash)
-            .bind(DbFlag::from(is_admin)),
+        Some(email) => sqlx::query_scalar(
+            "INSERT INTO users (username, password_hash, is_admin, email, password_set) VALUES ($1, $2, $3, $4, 0) RETURNING id",
+        )
+        .bind(&username)
+        .bind(&hash)
+        .bind(DbFlag::from(is_admin))
+        .bind(email),
+        None => {
+            sqlx::query_scalar("INSERT INTO users (username, password_hash, is_admin, password_set) VALUES ($1, $2, $3, 0) RETURNING id")
+                .bind(&username)
+                .bind(&hash)
+                .bind(DbFlag::from(is_admin))
+        }
     };
     let id: i64 = insert.fetch_one(&state.db).await.map_err(internal)?;
     link_identity(state, claims.iss.trim_end_matches('/'), &claims.sub, id).await?;
@@ -738,12 +726,10 @@ pub(crate) fn verify_id_token(
     let (Some(n), Some(e)) = (&jwk.n, &jwk.e) else {
         return Err(TokenError::UnknownKey);
     };
-    let key = RsaPublicKey::new(BigUint::from_bytes_be(&decode(n)?), BigUint::from_bytes_be(&decode(e)?))
-        .map_err(|_| TokenError::UnknownKey)?;
+    let key =
+        RsaPublicKey::new(BigUint::from_bytes_be(&decode(n)?), BigUint::from_bytes_be(&decode(e)?)).map_err(|_| TokenError::UnknownKey)?;
     let signature = Signature::try_from(decode(s)?.as_slice()).map_err(|_| TokenError::Malformed)?;
-    VerifyingKey::<Sha256>::new(key)
-        .verify(format!("{h}.{p}").as_bytes(), &signature)
-        .map_err(|_| TokenError::BadSignature)?;
+    VerifyingKey::<Sha256>::new(key).verify(format!("{h}.{p}").as_bytes(), &signature).map_err(|_| TokenError::BadSignature)?;
 
     let claims: Claims = serde_json::from_slice(&decode(p)?).map_err(|_| TokenError::Malformed)?;
     if claims.iss.trim_end_matches('/') != issuer.trim_end_matches('/') {
@@ -780,17 +766,14 @@ pub async fn account_status(State(state): State<AppState>, user: AuthUser) -> Re
     let Some(oidc) = &state.oidc else {
         return not_configured();
     };
-    let linked: i64 = match sqlx::query_scalar("SELECT COUNT(*) FROM oidc_identities WHERE user_id = $1")
-        .bind(user.0.id)
-        .fetch_one(&state.db)
-        .await
-    {
-        Ok(n) => n,
-        Err(e) => {
-            internal(e);
-            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "internal error" }))).into_response();
-        }
-    };
+    let linked: i64 =
+        match sqlx::query_scalar("SELECT COUNT(*) FROM oidc_identities WHERE user_id = $1").bind(user.0.id).fetch_one(&state.db).await {
+            Ok(n) => n,
+            Err(e) => {
+                internal(e);
+                return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "internal error" }))).into_response();
+            }
+        };
     Json(AccountOidc { name: oidc.config.name.clone(), linked: linked > 0 }).into_response()
 }
 
@@ -901,7 +884,8 @@ mod tests {
         assert!(back.link && back.state == "s" && back.verifier == "v" && back.nonce == "n" && back.next.is_none());
         assert!(Flow::decode("a.b").is_none());
         // The page to go back to survives the cookie, dots and all; a cookie from before has none.
-        let f = Flow { state: "s".into(), verifier: "v".into(), nonce: "n".into(), link: false, next: Some("/books/1?q=a.b".into()) }.encode();
+        let f =
+            Flow { state: "s".into(), verifier: "v".into(), nonce: "n".into(), link: false, next: Some("/books/1?q=a.b".into()) }.encode();
         assert_eq!(Flow::decode(&f).unwrap().next.as_deref(), Some("/books/1?q=a.b"));
         assert!(Flow::decode("s.v.n.n").unwrap().next.is_none());
     }

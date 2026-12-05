@@ -263,12 +263,21 @@ async fn an_account_made_at_sign_on_can_be_changed_and_deleted_after_a_fresh_sig
     // Signed in again, a password can be chosen, and is then the proof.
     let (_, session) = login(&app, &p, json!({ "sub": "d-1" }), None, false).await;
     let cookie = session.unwrap().split(';').next().unwrap().to_string();
-    let (status, _) = send(&app, Method::PUT, "/api/account", Some(&cookie), Some(json!({ "username": "dora2", "new_password": "ett bra lösenord" }))).await;
+    let (status, _) =
+        send(&app, Method::PUT, "/api/account", Some(&cookie), Some(json!({ "username": "dora2", "new_password": "ett bra lösenord" })))
+            .await;
     assert_eq!(status, StatusCode::OK);
     let (_, account) = send(&app, Method::GET, "/api/account", Some(&cookie), None).await;
     assert_eq!(account["password_set"], true);
     let (status, _) = send(&app, Method::PUT, "/api/account", Some(&cookie), Some(json!({ "username": "dora3" }))).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    let (status, _) = send(&app, Method::PUT, "/api/account", Some(&cookie), Some(json!({ "username": "dora3", "current_password": "ett bra lösenord" }))).await;
+    let (status, _) = send(
+        &app,
+        Method::PUT,
+        "/api/account",
+        Some(&cookie),
+        Some(json!({ "username": "dora3", "current_password": "ett bra lösenord" })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
 }

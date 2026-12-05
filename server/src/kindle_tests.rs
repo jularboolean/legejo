@@ -101,10 +101,8 @@ async fn a_book_is_mailed_to_the_kindle() {
     assert!(message.contains("filename=\"R_da rummet_ en _skildring_.epub\""), "{message}");
     // The file's bytes, base64-encoded.
     assert!(message.contains("UEsDBP/+"), "{message}");
-    let logged: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'book.sent_to_kindle'")
-        .fetch_one(&db)
-        .await
-        .unwrap();
+    let logged: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'book.sent_to_kindle'").fetch_one(&db).await.unwrap();
     assert_eq!(logged, 1);
 
     // The address can be taken away again.

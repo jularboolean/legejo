@@ -78,12 +78,8 @@ fn inherited(doc: &Document, page: ObjectId, key: &[u8]) -> Option<Object> {
 /// The page's box as left, bottom, right, top.
 fn page_box(doc: &Document, page: ObjectId) -> Option<[f32; 4]> {
     let boxed = inherited(doc, page, b"CropBox").or_else(|| inherited(doc, page, b"MediaBox"))?;
-    let numbers: Vec<f32> = boxed
-        .as_array()
-        .ok()?
-        .iter()
-        .map(|n| doc.dereference(n).ok().and_then(|(_, n)| n.as_float().ok()))
-        .collect::<Option<_>>()?;
+    let numbers: Vec<f32> =
+        boxed.as_array().ok()?.iter().map(|n| doc.dereference(n).ok().and_then(|(_, n)| n.as_float().ok())).collect::<Option<_>>()?;
     let [a, b, c, d] = numbers[..] else { return None };
     Some([a.min(c), b.min(d), a.max(c), b.max(d)])
 }
@@ -259,10 +255,7 @@ pub async fn annotated(State(state): State<AppState>, user: AuthUser, Path(id): 
     tracing::info!("book {id}: a PDF with {written} highlights made");
     let name = download_name(&title, Format::Pdf).replace(".pdf", " - annotated.pdf");
     Ok((
-        [
-            (header::CONTENT_TYPE, Format::Pdf.mime().to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}\"")),
-        ],
+        [(header::CONTENT_TYPE, Format::Pdf.mime().to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}\""))],
         bytes,
     )
         .into_response())
@@ -283,10 +276,13 @@ mod tests {
             "Type" => "Page", "Parent" => pages, "Rotate" => 90, "Annots" => list,
             "CropBox" => vec![10.into(), 20.into(), 310.into(), 420.into()],
         });
-        doc.objects.insert(pages, Object::Dictionary(dictionary! {
-            "Type" => "Pages", "Kids" => vec![plain.into(), turned.into()], "Count" => 2,
-            "MediaBox" => vec![0.into(), 0.into(), 600.into(), 800.into()],
-        }));
+        doc.objects.insert(
+            pages,
+            Object::Dictionary(dictionary! {
+                "Type" => "Pages", "Kids" => vec![plain.into(), turned.into()], "Count" => 2,
+                "MediaBox" => vec![0.into(), 0.into(), 600.into(), 800.into()],
+            }),
+        );
         let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages });
         doc.trailer.set("Root", catalog);
         let mut bytes = Vec::new();
@@ -295,7 +291,13 @@ mod tests {
     }
 
     fn mark(cfi: &str, note: Option<&str>) -> Mark {
-        Mark { pages: passage(cfi).unwrap(), note: note.map(str::to_string), color: YELLOW, author: "Åsa".into(), at: "2026-11-01T12:30:05.000Z".into() }
+        Mark {
+            pages: passage(cfi).unwrap(),
+            note: note.map(str::to_string),
+            color: YELLOW,
+            author: "Åsa".into(),
+            at: "2026-11-01T12:30:05.000Z".into(),
+        }
     }
 
     fn annotations(doc: &Document, page: u32) -> Vec<Dictionary> {
@@ -321,7 +323,11 @@ mod tests {
 
     #[test]
     fn a_highlight_goes_in_where_the_reader_saw_it() {
-        let marks = [mark("pdf:1:0.25,0.5,0.1,0.25", Some("Bra sagt, åäö")), mark("pdf:2:0.25,0.5,0.1,0.25", None), mark("pdf:9:0,0,0.1,0.1", None)];
+        let marks = [
+            mark("pdf:1:0.25,0.5,0.1,0.25", Some("Bra sagt, åäö")),
+            mark("pdf:2:0.25,0.5,0.1,0.25", None),
+            mark("pdf:9:0,0,0.1,0.1", None),
+        ];
         let (bytes, written) = with_marks(&sample(), &marks).unwrap();
         assert_eq!(written, 2, "a page the file lacks is left out");
         let doc = Document::load_mem(&bytes).unwrap();
@@ -331,7 +337,9 @@ mod tests {
         assert_eq!(first.get(b"Subtype").unwrap().as_name().unwrap(), b"Highlight");
         assert_eq!(numbers(first.get(b"Rect").unwrap()), [300.0, 520.0, 450.0, 600.0]);
         assert_eq!(numbers(first.get(b"QuadPoints").unwrap()), [300.0, 600.0, 450.0, 600.0, 300.0, 520.0, 450.0, 520.0]);
-        let (Object::String(note, _), Object::String(author, _)) = (first.get(b"Contents").unwrap(), first.get(b"T").unwrap()) else { panic!() };
+        let (Object::String(note, _), Object::String(author, _)) = (first.get(b"Contents").unwrap(), first.get(b"T").unwrap()) else {
+            panic!()
+        };
         let utf16 = |b: &[u8]| String::from_utf16(&b[2..].chunks(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect::<Vec<_>>()).unwrap();
         assert_eq!((utf16(note), utf16(author)), ("Bra sagt, åäö".to_string(), "Åsa".to_string()));
         assert!(first.get(b"AP").is_ok(), "drawn, for the readers that do not paint one");

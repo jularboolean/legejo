@@ -112,7 +112,8 @@ pub async fn level_apply(State(state): State<AppState>, user: AuthUser, Json(a):
     let mut tick: Vec<&String> = Vec::new();
     let mut estimate = 0usize;
     for (from, to) in level_bands(ranked.len()) {
-        let asked: Vec<bool> = answer.iter().filter(|(s, _)| rank.get(*s).is_some_and(|r| (from..to).contains(r))).map(|(_, k)| *k).collect();
+        let asked: Vec<bool> =
+            answer.iter().filter(|(s, _)| rank.get(*s).is_some_and(|r| (from..to).contains(r))).map(|(_, k)| *k).collect();
         if asked.is_empty() {
             continue;
         }

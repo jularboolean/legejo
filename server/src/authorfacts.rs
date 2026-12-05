@@ -45,11 +45,41 @@ const LANGS: [&str; 7] = ["en", "sv", "fi", "de", "fr", "es", "eo"];
 /// psychologist, geographer, scientist, physicist, chemist, biologist,
 /// astronomer, mathematician, physician, researcher, university teacher.
 const AUTHORLY: [&str; 35] = [
-    "Q36180", "Q6625963", "Q49757", "Q482980", "Q214917", "Q11774202", "Q15949613", "Q4853732",
-    "Q18844224", "Q15980158", "Q1930187", "Q333634", "Q28389", "Q4263842", "Q4964182", "Q201788",
-    "Q1792450", "Q1234713", "Q14467526", "Q188094", "Q2306091", "Q15319501", "Q1238570", "Q4773904",
-    "Q212980", "Q901402", "Q901", "Q169470", "Q593644", "Q864503", "Q11063", "Q170790", "Q39631",
-    "Q1650915", "Q1622272",
+    "Q36180",
+    "Q6625963",
+    "Q49757",
+    "Q482980",
+    "Q214917",
+    "Q11774202",
+    "Q15949613",
+    "Q4853732",
+    "Q18844224",
+    "Q15980158",
+    "Q1930187",
+    "Q333634",
+    "Q28389",
+    "Q4263842",
+    "Q4964182",
+    "Q201788",
+    "Q1792450",
+    "Q1234713",
+    "Q14467526",
+    "Q188094",
+    "Q2306091",
+    "Q15319501",
+    "Q1238570",
+    "Q4773904",
+    "Q212980",
+    "Q901402",
+    "Q901",
+    "Q169470",
+    "Q593644",
+    "Q864503",
+    "Q11063",
+    "Q170790",
+    "Q39631",
+    "Q1650915",
+    "Q1622272",
 ];
 
 pub async fn enabled(state: &AppState) -> bool {
@@ -130,11 +160,7 @@ fn by_language(entity: &Value, field: &str) -> BTreeMap<String, String> {
     entity
         .get(field)
         .and_then(Value::as_object)
-        .map(|m| {
-            m.iter()
-                .filter_map(|(lang, v)| v.get("value").and_then(Value::as_str).map(|s| (lang.clone(), s.to_string())))
-                .collect()
-        })
+        .map(|m| m.iter().filter_map(|(lang, v)| v.get("value").and_then(Value::as_str).map(|s| (lang.clone(), s.to_string()))).collect())
         .unwrap_or_default()
 }
 
@@ -146,10 +172,8 @@ pub fn choose(entities: &Value, key: &str) -> Option<Facts> {
     // Everyone of the name, writer or not, the best known first (by how many
     // Wikipedias have an article): with two people called John Smith, a
     // single writer among them is no proof that he is the one.
-    let mut named: Vec<&Value> = all
-        .values()
-        .filter(|e| claim_ids(e, "P31").any(|id| id == "Q5") && names(e).iter().any(|n| key_of(n) == key))
-        .collect();
+    let mut named: Vec<&Value> =
+        all.values().filter(|e| claim_ids(e, "P31").any(|id| id == "Q5") && names(e).iter().any(|n| key_of(n) == key)).collect();
     named.sort_by_key(|e| std::cmp::Reverse(articles(e)));
     let person = *named.first()?;
     if !claim_ids(person, "P106").any(|id| AUTHORLY.contains(&id)) {
@@ -194,15 +218,7 @@ pub fn choose(entities: &Value, key: &str) -> Option<Facts> {
 
 async fn get(state: &AppState, params: &[(&str, &str)]) -> anyhow::Result<Value> {
     let ua = format!("Legejo/{} (https://github.com/jularboolean/legejo)", env!("CARGO_PKG_VERSION"));
-    let response = state
-        .http
-        .get(API)
-        .query(params)
-        .header(header::USER_AGENT, ua)
-        .timeout(TIMEOUT)
-        .send()
-        .await?
-        .error_for_status()?;
+    let response = state.http.get(API).query(params).header(header::USER_AGENT, ua).timeout(TIMEOUT).send().await?.error_for_status()?;
     Ok(response.json().await?)
 }
 
@@ -212,7 +228,14 @@ async fn look_up(state: &AppState, name: &str, key: &str) -> anyhow::Result<Opti
     for language in ["en", "sv"] {
         let found = get(
             state,
-            &[("action", "wbsearchentities"), ("search", name), ("language", language), ("type", "item"), ("limit", "10"), ("format", "json")],
+            &[
+                ("action", "wbsearchentities"),
+                ("search", name),
+                ("language", language),
+                ("type", "item"),
+                ("limit", "10"),
+                ("format", "json"),
+            ],
         )
         .await?;
         for hit in found.get("search").and_then(Value::as_array).into_iter().flatten() {

@@ -17,10 +17,7 @@ fn internal(e: anyhow::Error) -> Response {
 
 /// Read a boolean setting; an absent key means the given default.
 pub async fn setting_bool(state: &AppState, key: &str, default: bool) -> Result<bool, sqlx::Error> {
-    let value: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = $1")
-        .bind(key)
-        .fetch_optional(&state.db)
-        .await?;
+    let value: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = $1").bind(key).fetch_optional(&state.db).await?;
     Ok(value.map(|v| v == "true").unwrap_or(default))
 }
 
@@ -85,9 +82,7 @@ async fn current_settings(state: &AppState) -> Result<Json<Settings>, Response> 
         author_facts_enabled: crate::authorfacts::enabled(state).await,
         directory_listed: crate::directory::listed(state).await,
         search_engines_enabled: crate::robots::enabled(state).await,
-        registration_enabled: crate::register::registration_enabled(state)
-            .await
-            .map_err(|e| internal(e.into()))?,
+        registration_enabled: crate::register::registration_enabled(state).await.map_err(|e| internal(e.into()))?,
         mail_configured: state.live.mail().is_some(),
         // Only information: if it cannot be had, the settings still can.
         fulltext_enabled: crate::fulltext::enabled(state),
@@ -101,10 +96,7 @@ async fn current_settings(state: &AppState) -> Result<Json<Settings>, Response> 
     }))
 }
 
-pub async fn get_settings(
-    State(state): State<AppState>,
-    _admin: AdminUser,
-) -> Result<Json<Settings>, Response> {
+pub async fn get_settings(State(state): State<AppState>, _admin: AdminUser) -> Result<Json<Settings>, Response> {
     current_settings(&state).await
 }
 
@@ -146,76 +138,48 @@ pub async fn update_settings(
         return Err((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": "public address needed" }))).into_response());
     }
     let was_listed = crate::directory::listed(&state).await;
-    set_setting(&state, "libris_enabled", if req.libris_enabled { "true" } else { "false" })
-        .await
-        .map_err(|e| internal(e.into()))?;
+    set_setting(&state, "libris_enabled", if req.libris_enabled { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
     if let Some(on) = req.openlibrary_enabled {
-        set_setting(&state, "openlibrary_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "openlibrary_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
     }
     if let Some(on) = req.audiobooks_enabled {
-        set_setting(&state, "audiobooks_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "audiobooks_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
     }
     if let Some(on) = req.catalogs_enabled {
-        set_setting(&state, "catalogs_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "catalogs_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
     }
     if let Some(on) = req.kobo_annotations_enabled {
-        set_setting(&state, "kobo_annotations_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "kobo_annotations_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
     }
     if let Some(on) = req.kobo_store_enabled {
-        set_setting(&state, "kobo_store_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "kobo_store_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
     }
     if let Some(on) = req.dictionary_enabled {
-        set_setting(&state, "dictionary_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "dictionary_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
     }
     if let Some(on) = req.shelf_links_enabled {
-        set_setting(&state, "shelf_links_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "shelf_links_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
     }
     if let Some(on) = req.author_facts_enabled {
-        set_setting(&state, "author_facts_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "author_facts_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
     }
     if let Some(on) = req.search_engines_enabled {
-        set_setting(&state, "search_engines_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "search_engines_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
         state.live.set_search_engines(on);
     }
     if let Some(on) = req.directory_listed {
-        set_setting(&state, "directory_listed", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "directory_listed", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
         if on && !was_listed {
             crate::directory::announce(&state);
         }
     }
     if let (Some(on), None) = (req.fulltext_enabled, state.settings.fulltext) {
-        set_setting(&state, "fulltext_enabled", if on { "true" } else { "false" })
-            .await
-            .map_err(|e| internal(e.into()))?;
+        set_setting(&state, "fulltext_enabled", if on { "true" } else { "false" }).await.map_err(|e| internal(e.into()))?;
         state.live.set_fulltext(on);
     }
-    set_setting(
-        &state,
-        "registration_enabled",
-        if req.registration_enabled { "true" } else { "false" },
-    )
-    .await
-    .map_err(|e| internal(e.into()))?;
+    set_setting(&state, "registration_enabled", if req.registration_enabled { "true" } else { "false" })
+        .await
+        .map_err(|e| internal(e.into()))?;
     crate::audit::log(
         &state,
         crate::audit::by(&admin.0),
@@ -255,10 +219,7 @@ pub struct UserRow {
     pub shelf_count: i64,
 }
 
-pub async fn list_users(
-    State(state): State<AppState>,
-    _admin: AdminUser,
-) -> Result<Json<Vec<UserRow>>, Response> {
+pub async fn list_users(State(state): State<AppState>, _admin: AdminUser) -> Result<Json<Vec<UserRow>>, Response> {
     let users: Vec<UserRow> = sqlx::query_as(
         "SELECT u.id, u.username, u.email, u.is_admin,
                 CAST(CASE WHEN u.verify_token IS NULL THEN 1 ELSE 0 END AS BIGINT) AS verified,
@@ -291,10 +252,7 @@ pub async fn set_admin(
     Json(req): Json<SetAdmin>,
 ) -> Result<StatusCode, Response> {
     if id == admin.0.id && !req.is_admin {
-        return Err((
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Json(serde_json::json!({ "error": "you cannot remove your own admin rights" })),
-        )
+        return Err((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": "you cannot remove your own admin rights" })))
             .into_response());
     }
     let r = sqlx::query("UPDATE users SET is_admin = $1 WHERE id = $2")
@@ -307,11 +265,8 @@ pub async fn set_admin(
         return Err((StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "not found" }))).into_response());
     }
     tracing::info!("admin: {} set is_admin={} for user {id}", admin.0.username, req.is_admin);
-    let name: String = sqlx::query_scalar("SELECT username FROM users WHERE id = $1")
-        .bind(id)
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or_default();
+    let name: String =
+        sqlx::query_scalar("SELECT username FROM users WHERE id = $1").bind(id).fetch_one(&state.db).await.unwrap_or_default();
     crate::audit::log(
         &state,
         crate::audit::by(&admin.0),

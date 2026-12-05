@@ -18,8 +18,7 @@ fn lookup(name: &str) -> anyhow::Result<Option<String>> {
     let file_var = format!("{name}_FILE");
     match std::env::var(&file_var) {
         Ok(path) if !path.is_empty() => {
-            let raw = std::fs::read_to_string(&path)
-                .map_err(|e| anyhow::anyhow!("{file_var}={path}: cannot read the file: {e}"))?;
+            let raw = std::fs::read_to_string(&path).map_err(|e| anyhow::anyhow!("{file_var}={path}: cannot read the file: {e}"))?;
             let v = raw.strip_suffix('\n').map(|s| s.strip_suffix('\r').unwrap_or(s)).unwrap_or(&raw);
             Ok((!v.is_empty()).then(|| v.to_string()))
         }
@@ -49,12 +48,9 @@ pub fn flag(name: &str) -> anyhow::Result<bool> {
 fn number(name: &str, default: i64) -> anyhow::Result<i64> {
     match var(name)? {
         None => Ok(default),
-        Some(v) => v
-            .trim()
-            .parse::<i64>()
-            .ok()
-            .filter(|n| *n >= 0)
-            .ok_or_else(|| anyhow::anyhow!("{name} must be a whole number ≥ 0, not {v:?}")),
+        Some(v) => {
+            v.trim().parse::<i64>().ok().filter(|n| *n >= 0).ok_or_else(|| anyhow::anyhow!("{name} must be a whole number ≥ 0, not {v:?}"))
+        }
     }
 }
 
@@ -245,7 +241,21 @@ impl Settings {
             Some(_) => Some(flag("LEGEJO_FULLTEXT")?),
             None => None,
         };
-        Ok(Settings { limits, max_upload_bytes: max_upload_mb as usize * 1024 * 1024, metrics, import, audio_import, secure_cookies, mcp, fulltext, kobo: d.kobo, dictionary: d.dictionary, shelf_suggestions: shelf_suggestions()?, kobo_trace: flag("LEGEJO_KOBO_TRACE")?, languages_url: languages_url()? })
+        Ok(Settings {
+            limits,
+            max_upload_bytes: max_upload_mb as usize * 1024 * 1024,
+            metrics,
+            import,
+            audio_import,
+            secure_cookies,
+            mcp,
+            fulltext,
+            kobo: d.kobo,
+            dictionary: d.dictionary,
+            shelf_suggestions: shelf_suggestions()?,
+            kobo_trace: flag("LEGEJO_KOBO_TRACE")?,
+            languages_url: languages_url()?,
+        })
     }
 }
 
@@ -277,7 +287,10 @@ fn languages_url() -> anyhow::Result<Option<String>> {
     if url.is_empty() {
         return Ok(None);
     }
-    anyhow::ensure!(url.starts_with("https://") || url.starts_with("http://"), "LEGEJO_LANGUAGES_URL must be an http(s) address, not {raw:?}");
+    anyhow::ensure!(
+        url.starts_with("https://") || url.starts_with("http://"),
+        "LEGEJO_LANGUAGES_URL must be an http(s) address, not {raw:?}"
+    );
     Ok(Some(url.to_string()))
 }
 

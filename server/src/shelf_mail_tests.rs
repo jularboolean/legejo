@@ -17,7 +17,13 @@ async fn shared_shelf(db: &sqlx::AnyPool, owner: i64, name: &str, visibility: &s
 }
 
 async fn put_on(db: &sqlx::AnyPool, shelf: i64, book: i64, added_at: &str) {
-    sqlx::query("INSERT INTO shelf_books (shelf_id, book_id, added_at) VALUES (?, ?, ?)").bind(shelf).bind(book).bind(added_at).execute(db).await.unwrap();
+    sqlx::query("INSERT INTO shelf_books (shelf_id, book_id, added_at) VALUES (?, ?, ?)")
+        .bind(shelf)
+        .bind(book)
+        .bind(added_at)
+        .execute(db)
+        .await
+        .unwrap();
 }
 
 #[tokio::test]
@@ -39,7 +45,12 @@ async fn a_follower_is_mailed_once_a_day_about_what_is_new() {
         assert_eq!(status, StatusCode::OK, "{v}");
     }
     // They have followed it since yesterday.
-    sqlx::query("UPDATE shelf_follows SET followed_at = ?, seen_at = ?").bind(crate::db::ts_in_days(-1)).bind(crate::db::ts_in_days(-1)).execute(&db).await.unwrap();
+    sqlx::query("UPDATE shelf_follows SET followed_at = ?, seen_at = ?")
+        .bind(crate::db::ts_in_days(-1))
+        .bind(crate::db::ts_in_days(-1))
+        .execute(&db)
+        .await
+        .unwrap();
     // Carol turns the mail off; dave has no address.
     let (_, account) = send(&app, Method::GET, "/api/account", Some(&c), None).await;
     assert_eq!(account["follow_mail"], true, "on by default");
@@ -79,8 +90,19 @@ async fn a_follower_is_mailed_once_a_day_about_what_is_new() {
     // books), only what came since that mail.
     let (port, sink) = mail_sink_many(1).await;
     state.live.set_mail(Some(crate::mail::MailConfig::local(port, "Legejo <books@legejo.test>")));
-    sqlx::query("UPDATE shelf_books SET added_at = ? WHERE book_id IN (?, ?)").bind(crate::db::ts_in_hours(-5)).bind(roseanna).bind(balkong).execute(&db).await.unwrap();
-    sqlx::query("UPDATE shelf_follows SET mailed_at = ? WHERE user_id = ?").bind(crate::db::ts_in_hours(-4)).bind(bob).execute(&db).await.unwrap();
+    sqlx::query("UPDATE shelf_books SET added_at = ? WHERE book_id IN (?, ?)")
+        .bind(crate::db::ts_in_hours(-5))
+        .bind(roseanna)
+        .bind(balkong)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE shelf_follows SET mailed_at = ? WHERE user_id = ?")
+        .bind(crate::db::ts_in_hours(-4))
+        .bind(bob)
+        .execute(&db)
+        .await
+        .unwrap();
     sqlx::query("UPDATE users SET follow_mailed_at = ? WHERE id = ?").bind(crate::db::ts_in_days(-2)).bind(bob).execute(&db).await.unwrap();
     assert_eq!(crate::followmail::round(&state).await.unwrap(), 1);
     let body = sink.await.unwrap()[0].1.replace("=\n", "");
@@ -98,7 +120,14 @@ async fn the_owner_sees_what_happened_on_a_shelf() {
     let (alice, a) = add_user(&db, "alice").await;
     let (_, b) = add_user(&db, "bob").await;
     sqlx::query("UPDATE users SET is_admin = 1 WHERE id = ?").bind(alice).execute(&db).await.unwrap();
-    let (status, v) = send(&app, Method::PUT, "/api/admin/settings", Some(&a), Some(json!({ "libris_enabled": false, "registration_enabled": false, "shelf_links_enabled": true }))).await;
+    let (status, v) = send(
+        &app,
+        Method::PUT,
+        "/api/admin/settings",
+        Some(&a),
+        Some(json!({ "libris_enabled": false, "registration_enabled": false, "shelf_links_enabled": true })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{v}");
     let manual = crate::welcome::shelve(&state, alice).await.unwrap();
     let shelf = shared_shelf(&db, alice, "Till vänner", "instance").await;
@@ -123,13 +152,18 @@ async fn the_owner_sees_what_happened_on_a_shelf() {
     sqlx::query("UPDATE shelves SET visibility = 'federated' WHERE id = ?").bind(shelf).execute(&db).await.unwrap();
     let event = Event { kind: Kind::FedFollowed, actor_id: None, actor_name: Some("@ada@books.example"), book: None, detail: None };
     crate::shelfevents::record(&state, shelf, event).await;
-    let event = Event { kind: Kind::FedDownload, actor_id: None, actor_name: None, book: Some((manual, "The Legejo Cookbook")), detail: None };
+    let event =
+        Event { kind: Kind::FedDownload, actor_id: None, actor_name: None, book: Some((manual, "The Legejo Cookbook")), detail: None };
     crate::shelfevents::record_on_shelves_of(&state, manual, "s.visibility = 'federated'", event).await;
 
     let (status, page) = send(&app, Method::GET, &events, Some(&a), None).await;
     assert_eq!(status, StatusCode::OK, "{page}");
     let kinds: Vec<&str> = page["entries"].as_array().unwrap().iter().map(|e| e["kind"].as_str().unwrap()).collect();
-    assert_eq!(kinds, ["fed_download", "fed_followed", "unfollowed", "link_download", "imported", "followed"], "newest first, the repeated download once");
+    assert_eq!(
+        kinds,
+        ["fed_download", "fed_followed", "unfollowed", "link_download", "imported", "followed"],
+        "newest first, the repeated download once"
+    );
     let entries = page["entries"].as_array().unwrap();
     assert_eq!((entries[4]["actor_name"].as_str(), entries[4]["book_title"].as_str()), (Some("bob"), Some("The Legejo Cookbook")));
     assert_eq!(entries[3]["detail"], "Cecilia");

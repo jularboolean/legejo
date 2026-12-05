@@ -146,12 +146,7 @@ impl Mode {
 }
 
 pub async fn setting(state: &AppState, key: &str) -> Option<String> {
-    sqlx::query_scalar("SELECT value FROM settings WHERE key = $1")
-        .bind(key)
-        .fetch_optional(&state.db)
-        .await
-        .ok()
-        .flatten()
+    sqlx::query_scalar("SELECT value FROM settings WHERE key = $1").bind(key).fetch_optional(&state.db).await.ok().flatten()
 }
 
 pub async fn mode(state: &AppState) -> Mode {
@@ -251,21 +246,17 @@ pub async fn reject(state: &AppState, kind: Option<&str>, actor: Option<&str>, r
         actor.unwrap_or("-"),
         domain.as_deref().unwrap_or("-")
     );
-    let _ = sqlx::query(
-        "INSERT INTO ap_rejections (at, activity_type, actor, domain, reason) VALUES ($1, $2, $3, $4, $5)",
-    )
-    .bind(crate::db::now_ts())
-    .bind(kind)
-    .bind(actor)
-    .bind(&domain)
-    .bind(reason)
-    .execute(&state.db)
-    .await;
-    let _ = sqlx::query(
-        "DELETE FROM ap_rejections WHERE id NOT IN (SELECT id FROM ap_rejections ORDER BY id DESC LIMIT 200)",
-    )
-    .execute(&state.db)
-    .await;
+    let _ = sqlx::query("INSERT INTO ap_rejections (at, activity_type, actor, domain, reason) VALUES ($1, $2, $3, $4, $5)")
+        .bind(crate::db::now_ts())
+        .bind(kind)
+        .bind(actor)
+        .bind(&domain)
+        .bind(reason)
+        .execute(&state.db)
+        .await;
+    let _ = sqlx::query("DELETE FROM ap_rejections WHERE id NOT IN (SELECT id FROM ap_rejections ORDER BY id DESC LIMIT 200)")
+        .execute(&state.db)
+        .await;
 }
 
 #[cfg(test)]

@@ -35,9 +35,36 @@ const AMBIGUOUS: u64 = 1 << 40;
 /// written to tags.tsv. kaikki's other tags (regions, registers, notes about
 /// the table) are left out.
 const GRAMMAR_TAGS: &[&str] = &[
-    "first-person", "second-person", "third-person", "singular", "plural", "masculine", "feminine", "neuter", "present", "preterite",
-    "imperfect", "past", "future", "perfect", "pluperfect", "indicative", "subjunctive", "conditional", "imperative", "infinitive",
-    "gerund", "participle", "nominative", "accusative", "genitive", "dative", "comparative", "superlative", "definite", "indefinite",
+    "first-person",
+    "second-person",
+    "third-person",
+    "singular",
+    "plural",
+    "masculine",
+    "feminine",
+    "neuter",
+    "present",
+    "preterite",
+    "imperfect",
+    "past",
+    "future",
+    "perfect",
+    "pluperfect",
+    "indicative",
+    "subjunctive",
+    "conditional",
+    "imperative",
+    "infinitive",
+    "gerund",
+    "participle",
+    "nominative",
+    "accusative",
+    "genitive",
+    "dative",
+    "comparative",
+    "superlative",
+    "definite",
+    "indefinite",
 ];
 /// Lemmas listed in frequency.tsv at most.
 const FREQUENCY_LEMMAS: usize = 20_000;
@@ -62,7 +89,11 @@ fn grammar_tags(tags: &[String]) -> Option<String> {
         .copied()
         .filter(|g| has(g))
         // The case and person of an attached pronoun are not the verb's.
-        .filter(|g| !combined || !matches!(*g, "accusative" | "dative" | "first-person" | "second-person" | "third-person" | "singular" | "plural") || has("imperative"))
+        .filter(|g| {
+            !combined
+                || !matches!(*g, "accusative" | "dative" | "first-person" | "second-person" | "third-person" | "singular" | "plural")
+                || has("imperative")
+        })
         .filter(|g| !combined || !matches!(*g, "accusative" | "dative"))
         .collect();
     if kept.is_empty() {
@@ -100,7 +131,19 @@ const PARTS_PER_LEMMA: usize = 2;
 
 /// Parts of speech that never give a lemma: names, phrases, affixes.
 const SKIP_POS: &[&str] = &[
-    "name", "proverb", "phrase", "prefix", "suffix", "infix", "interfix", "circumfix", "character", "symbol", "abbrev", "romanization", "punct",
+    "name",
+    "proverb",
+    "phrase",
+    "prefix",
+    "suffix",
+    "infix",
+    "interfix",
+    "circumfix",
+    "character",
+    "symbol",
+    "abbrev",
+    "romanization",
+    "punct",
 ];
 /// Parts of speech of little words: shown first when a word is one of them
 /// too, and never swallowed as a form of a noun. Interjections are not
@@ -114,21 +157,85 @@ const CLOSED: &[&str] = &["article", "prep", "conj", "pron", "det", "particle", 
 /// Words that may precede "form of" in a gloss that names a variant of the
 /// same word ("Separated form of nach-", "short form of").
 const FORM_WORDS: &[&str] = &[
-    "separated", "separable", "short", "long", "reduced", "contracted", "clitic", "enclitic", "proclitic", "unstressed", "stressed",
-    "emphatic", "elided", "weak", "strong", "full",
+    "separated",
+    "separable",
+    "short",
+    "long",
+    "reduced",
+    "contracted",
+    "clitic",
+    "enclitic",
+    "proclitic",
+    "unstressed",
+    "stressed",
+    "emphatic",
+    "elided",
+    "weak",
+    "strong",
+    "full",
 ];
 /// Words of a description of the word that may precede its meaning after a
 /// colon ("neuter definite article used before adjectives: the").
 const DESCRIBES: &[&str] = &[
-    "pronoun", "article", "adjective", "adverb", "verb", "noun", "particle", "preposition", "conjunction", "determiner", "numeral",
-    "interjection", "used", "form", "expression", "word", "marker", "suffix", "prefix",
+    "pronoun",
+    "article",
+    "adjective",
+    "adverb",
+    "verb",
+    "noun",
+    "particle",
+    "preposition",
+    "conjunction",
+    "determiner",
+    "numeral",
+    "interjection",
+    "used",
+    "form",
+    "expression",
+    "word",
+    "marker",
+    "suffix",
+    "prefix",
 ];
 /// Words of a note on an inflection inside a gloss ("dative of él").
 const CASES: &[&str] = &[
-    "nominative", "accusative", "dative", "genitive", "vocative", "ablative", "locative", "instrumental", "prepositional", "partitive",
-    "singular", "plural", "feminine", "masculine", "neuter", "comparative", "superlative", "reflexive", "inflection", "inflected", "form",
-    "participle", "infinitive", "gerund", "imperative", "subjunctive", "indicative", "present", "past", "preterite", "imperfect", "future",
-    "first", "second", "third", "diminutive", "augmentative",
+    "nominative",
+    "accusative",
+    "dative",
+    "genitive",
+    "vocative",
+    "ablative",
+    "locative",
+    "instrumental",
+    "prepositional",
+    "partitive",
+    "singular",
+    "plural",
+    "feminine",
+    "masculine",
+    "neuter",
+    "comparative",
+    "superlative",
+    "reflexive",
+    "inflection",
+    "inflected",
+    "form",
+    "participle",
+    "infinitive",
+    "gerund",
+    "imperative",
+    "subjunctive",
+    "indicative",
+    "present",
+    "past",
+    "preterite",
+    "imperfect",
+    "future",
+    "first",
+    "second",
+    "third",
+    "diminutive",
+    "augmentative",
 ];
 /// How a note on a word's use begins, after its meaning.
 const USAGE_NOTES: &[&str] = &["referring to ", "used ", "indicates ", "indicating ", "expressing ", "denoting "];
@@ -140,40 +247,225 @@ const HARD_TAGS: &[&str] = &["obsolete", "archaic", "rare"];
 /// Senses sorted after plain ones (regional tags, which kaikki capitalises,
 /// and a sense's topics count too).
 const SOFT_TAGS: &[&str] = &[
-    "formal", "literary", "colloquial", "slang", "vulgar", "dialectal", "historical", "dated", "obsolete", "archaic", "uncommon", "rare",
-    "nonstandard", "neologism", "humorous", "derogatory", "offensive", "informal", "euphemistic", "childish", "poetic", "regional",
-    "proscribed", "text-messaging", "eye-dialect",
+    "formal",
+    "literary",
+    "colloquial",
+    "slang",
+    "vulgar",
+    "dialectal",
+    "historical",
+    "dated",
+    "obsolete",
+    "archaic",
+    "uncommon",
+    "rare",
+    "nonstandard",
+    "neologism",
+    "humorous",
+    "derogatory",
+    "offensive",
+    "informal",
+    "euphemistic",
+    "childish",
+    "poetic",
+    "regional",
+    "proscribed",
+    "text-messaging",
+    "eye-dialect",
 ];
 /// Registers that mark a meaning as a variant when a gloss names them in
 /// its parentheses ("thee (dialectal)"); not "formal"/"informal", which
 /// such parentheses use to describe the word ("you (informal ...)").
-const NOTED_TAGS: &[&str] = &["dialectal", "dialect", "archaic", "obsolete", "dated", "rare", "regional", "slang", "vulgar", "nonstandard", "proscribed", "colloquial"];
+const NOTED_TAGS: &[&str] = &[
+    "dialectal",
+    "dialect",
+    "archaic",
+    "obsolete",
+    "dated",
+    "rare",
+    "regional",
+    "slang",
+    "vulgar",
+    "nonstandard",
+    "proscribed",
+    "colloquial",
+];
 /// Alternative spellings that are heard rather than read: not linked to the
 /// word they stand for (Quebec "a" for "elle"), unlike obsolete spellings.
 const SPOKEN_TAGS: &[&str] = &[
-    "colloquial", "slang", "dialectal", "nonstandard", "informal", "text-messaging", "eye-dialect", "humorous", "proscribed", "vulgar",
-    "childish", "pronunciation-spelling",
+    "colloquial",
+    "slang",
+    "dialectal",
+    "nonstandard",
+    "informal",
+    "text-messaging",
+    "eye-dialect",
+    "humorous",
+    "proscribed",
+    "vulgar",
+    "childish",
+    "pronunciation-spelling",
 ];
 /// Words that may precede "form of"/"spelling of" in a gloss that gives an
 /// alternative spelling without kaikki's `alt-of` tag.
 const ALT_QUALIFIERS: &[&str] = &[
-    "alternative", "alt", "obsolete", "archaic", "dated", "former", "rare", "nonstandard", "pronunciation", "eye-dialect", "eye", "dialect",
-    "informal", "colloquial", "apocopic", "apocopated", "aphetic", "apheretic", "superseded", "standard", "old", "traditional", "variant",
-    "unofficial", "common", "less", "uncommon", "poetic", "respelling",
+    "alternative",
+    "alt",
+    "obsolete",
+    "archaic",
+    "dated",
+    "former",
+    "rare",
+    "nonstandard",
+    "pronunciation",
+    "eye-dialect",
+    "eye",
+    "dialect",
+    "informal",
+    "colloquial",
+    "apocopic",
+    "apocopated",
+    "aphetic",
+    "apheretic",
+    "superseded",
+    "standard",
+    "old",
+    "traditional",
+    "variant",
+    "unofficial",
+    "common",
+    "less",
+    "uncommon",
+    "poetic",
+    "respelling",
 ];
 /// A gloss made only of these words describes an inflection, not a meaning
 /// ("nominative/accusative feminine singular").
 const GRAMMAR: &[&str] = &[
-    "nominative", "accusative", "dative", "genitive", "vocative", "ablative", "locative", "instrumental", "prepositional", "partitive",
-    "singular", "plural", "dual", "collective", "feminine", "masculine", "neuter", "common", "gender", "epicene", "first", "second",
-    "third", "person", "present", "past", "future", "preterite", "imperfect", "perfect", "pluperfect", "conditional", "indicative",
-    "subjunctive", "imperative", "participle", "gerund", "infinitive", "supine", "aorist", "strong", "weak", "mixed", "definite",
-    "indefinite", "comparative", "superlative", "positive", "degree", "form", "forms", "inflection", "inflected", "of", "and", "or",
-    "with", "without", "reflexive", "object", "subject", "possessive", "demonstrative", "relative", "interrogative", "personal",
-    "polite", "informal", "formal", "subjective", "objective", "impersonal", "dependent", "independent", "negative", "affirmative", "active", "passive", "voice", "mood", "tense", "case", "class", "noun",
-    "verb", "adjective", "adverb", "pronoun", "determiner", "article", "stem", "base", "variant", "short", "long", "attributive",
-    "predicative", "all", "emphatic", "stressed", "unstressed", "contracted", "uncontracted", "elided", "simple", "compound", "i", "ii",
-    "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv", "xv", "xvi", "xvii", "xviii",
+    "nominative",
+    "accusative",
+    "dative",
+    "genitive",
+    "vocative",
+    "ablative",
+    "locative",
+    "instrumental",
+    "prepositional",
+    "partitive",
+    "singular",
+    "plural",
+    "dual",
+    "collective",
+    "feminine",
+    "masculine",
+    "neuter",
+    "common",
+    "gender",
+    "epicene",
+    "first",
+    "second",
+    "third",
+    "person",
+    "present",
+    "past",
+    "future",
+    "preterite",
+    "imperfect",
+    "perfect",
+    "pluperfect",
+    "conditional",
+    "indicative",
+    "subjunctive",
+    "imperative",
+    "participle",
+    "gerund",
+    "infinitive",
+    "supine",
+    "aorist",
+    "strong",
+    "weak",
+    "mixed",
+    "definite",
+    "indefinite",
+    "comparative",
+    "superlative",
+    "positive",
+    "degree",
+    "form",
+    "forms",
+    "inflection",
+    "inflected",
+    "of",
+    "and",
+    "or",
+    "with",
+    "without",
+    "reflexive",
+    "object",
+    "subject",
+    "possessive",
+    "demonstrative",
+    "relative",
+    "interrogative",
+    "personal",
+    "polite",
+    "informal",
+    "formal",
+    "subjective",
+    "objective",
+    "impersonal",
+    "dependent",
+    "independent",
+    "negative",
+    "affirmative",
+    "active",
+    "passive",
+    "voice",
+    "mood",
+    "tense",
+    "case",
+    "class",
+    "noun",
+    "verb",
+    "adjective",
+    "adverb",
+    "pronoun",
+    "determiner",
+    "article",
+    "stem",
+    "base",
+    "variant",
+    "short",
+    "long",
+    "attributive",
+    "predicative",
+    "all",
+    "emphatic",
+    "stressed",
+    "unstressed",
+    "contracted",
+    "uncontracted",
+    "elided",
+    "simple",
+    "compound",
+    "i",
+    "ii",
+    "iii",
+    "iv",
+    "v",
+    "vi",
+    "vii",
+    "viii",
+    "ix",
+    "x",
+    "xi",
+    "xii",
+    "xiii",
+    "xiv",
+    "xv",
+    "xvi",
+    "xvii",
+    "xviii",
 ];
 /// Other names a pack answers to (ISO 639-2/3 codes, English and native
 /// names), for languages where they are known; the dump's own English name
@@ -297,8 +589,12 @@ impl Sense {
         let g = self.glosses.last().map(|g| g.trim().trim_end_matches('.')).unwrap_or("");
         let Some(open) = g.rfind('(').filter(|_| g.ends_with(')')) else { return false };
         let meaning = short(&g[..open]);
-        let note: Vec<String> = g[open..].to_lowercase().split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()).map(String::from).collect();
-        !meaning.is_empty() && !meaning.contains([',', ';', '(']) && note.len() <= 3 && note.iter().any(|w| NOTED_TAGS.contains(&w.as_str()))
+        let note: Vec<String> =
+            g[open..].to_lowercase().split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()).map(String::from).collect();
+        !meaning.is_empty()
+            && !meaning.contains([',', ';', '('])
+            && note.len() <= 3
+            && note.iter().any(|w| NOTED_TAGS.contains(&w.as_str()))
     }
 
     /// The sense's English, cleaned: the most specific of nested glosses,
@@ -318,8 +614,8 @@ impl Sense {
 /// The meaning after "<description of the word>: ", when the gloss has one.
 fn after_description(gloss: &str) -> Option<String> {
     let (before, after) = gloss.split_once(": ")?;
-    let describes = before.split_whitespace().count() >= 3
-        && before.to_lowercase().split(|c: char| !c.is_alphabetic()).any(|w| DESCRIBES.contains(&w));
+    let describes =
+        before.split_whitespace().count() >= 3 && before.to_lowercase().split(|c: char| !c.is_alphabetic()).any(|w| DESCRIBES.contains(&w));
     (describes && !after.trim().is_empty()).then(|| after.trim().to_string())
 }
 
@@ -470,7 +766,8 @@ fn alt_targets(sense: &Sense, gloss: &str) -> Vec<String> {
     let lower = gloss.to_lowercase();
     for head in ["misspelling of ", "spelling of ", "form of "] {
         if let Some(i) = lower.find(head) {
-            let qualifiers = lower[..i].split_whitespace().all(|w| ALT_QUALIFIERS.contains(&w) || w.starts_with("pre-") || w.starts_with("post-"));
+            let qualifiers =
+                lower[..i].split_whitespace().all(|w| ALT_QUALIFIERS.contains(&w) || w.starts_with("pre-") || w.starts_with("post-"));
             if qualifiers && !lower[..i].trim().is_empty() {
                 return lower[i + head.len()..].split_whitespace().next().and_then(target_key).into_iter().collect();
             }
@@ -551,7 +848,8 @@ fn is_usage_note(s: &str) -> bool {
 }
 
 /// Parts of speech named in a description of a word ("definite article").
-const WORD_CLASSES: &[&str] = &["pronoun", "article", "determiner", "noun", "verb", "adjective", "adverb", "particle", "preposition", "conjunction"];
+const WORD_CLASSES: &[&str] =
+    &["pronoun", "article", "determiner", "noun", "verb", "adjective", "adverb", "particle", "preposition", "conjunction"];
 
 /// A description of the word in grammar terms, not a meaning that happens
 /// to be one ("past", "common person"): three words or more, or two naming
@@ -635,7 +933,10 @@ fn is_inflection_note(atom: &str) -> bool {
     match lower.split_once(" of ") {
         Some((left, right)) => {
             let right = right.trim();
-            is_grammar_only(left) && left.split(|c: char| !c.is_alphanumeric()).any(|w| CASES.contains(&w)) && !right.is_empty() && !right.contains(' ')
+            is_grammar_only(left)
+                && left.split(|c: char| !c.is_alphanumeric()).any(|w| CASES.contains(&w))
+                && !right.is_empty()
+                && !right.contains(' ')
         }
         None => false,
     }
@@ -1019,7 +1320,8 @@ impl Builder {
             }
             if !s.form_of.is_empty() {
                 plural &= s.has_tag(&["plural"]) && !s.has_tag(&["singular"]);
-                oblique &= s.has_tag(&["genitive", "dative", "accusative", "ablative", "locative", "instrumental", "prepositional", "possessive"]);
+                oblique &=
+                    s.has_tag(&["genitive", "dative", "accusative", "ablative", "locative", "instrumental", "prepositional", "possessive"]);
                 if little {
                     let own = little_form_gloss(s, &gloss);
                     // The target's meaning quoted ("ze": unstressed form of zij
@@ -1103,7 +1405,8 @@ impl Builder {
         self.link(&key, id, Kind { table: false, stated: true });
         let shared = if little { shared_tables(&e.forms) } else { HashSet::new() };
         for f in &e.forms {
-            if f.tags.iter().any(|t| BAD_FORM_TAGS.contains(&t.as_str())) || shared.contains(f.source.as_str()) || is_spoken_alternative(f) {
+            if f.tags.iter().any(|t| BAD_FORM_TAGS.contains(&t.as_str())) || shared.contains(f.source.as_str()) || is_spoken_alternative(f)
+            {
                 continue;
             }
             // Rule 12: a form with a space (German "kommt an") cannot be looked up.
@@ -1137,8 +1440,12 @@ impl Builder {
                 if b.plural {
                     return Vec::new();
                 }
-                let first = b.targets.iter().filter(|t| **t != b.id).find_map(|t| first_meaning(&self.keys[*t as usize], self.lemmas.get(t)?));
-                first.map(|m| Gloss { atoms: vec![Atom { text: m, sep: ';' }], soft: false, noted: false, hard: false }).into_iter().collect()
+                let first =
+                    b.targets.iter().filter(|t| **t != b.id).find_map(|t| first_meaning(&self.keys[*t as usize], self.lemmas.get(t)?));
+                first
+                    .map(|m| Gloss { atoms: vec![Atom { text: m, sep: ';' }], soft: false, noted: false, hard: false })
+                    .into_iter()
+                    .collect()
             })
             .collect();
         for (b, meaning) in borrows.into_iter().zip(meanings) {
@@ -1159,7 +1466,8 @@ impl Builder {
     fn finish(mut self) -> Pack {
         self.resolve_borrows();
         let Builder { keys, key_index, lemmas, forms, tags, mut stats, lang, lang_code, .. } = self;
-        let mut lines: Vec<(u32, Line)> = lemmas.iter().filter_map(|(id, info)| compose(&keys[*id as usize], info).map(|l| (*id, l))).collect();
+        let mut lines: Vec<(u32, Line)> =
+            lemmas.iter().filter_map(|(id, info)| compose(&keys[*id as usize], info).map(|l| (*id, l))).collect();
         lines.sort_by(|a, b| a.1.key.as_bytes().cmp(b.1.key.as_bytes()));
         let line_of: HashMap<u32, u32> = lines.iter().enumerate().map(|(n, (id, _))| (*id, n as u32)).collect();
         let little: HashSet<u32> = lines.iter().filter(|(_, l)| l.little).map(|(id, _)| *id).collect();
@@ -1223,7 +1531,12 @@ fn build(reader: impl BufRead) -> anyhow::Result<Pack> {
         bail!("no entries found{}", if b.stats.first_error.is_empty() { String::new() } else { format!(" ({})", b.stats.first_error) });
     }
     if b.stats.parse_errors * 100 > b.stats.entries {
-        bail!("{} of {} lines are not kaikki entries ({})", b.stats.parse_errors, b.stats.entries + b.stats.parse_errors, b.stats.first_error);
+        bail!(
+            "{} of {} lines are not kaikki entries ({})",
+            b.stats.parse_errors,
+            b.stats.entries + b.stats.parse_errors,
+            b.stats.first_error
+        );
     }
     Ok(b.finish())
 }
@@ -1231,7 +1544,8 @@ fn build(reader: impl BufRead) -> anyhow::Result<Pack> {
 // ---------------------------------------------------------------- writing
 
 fn aliases(code: &str, name: &str, lang: &str) -> Vec<String> {
-    let mut out: Vec<String> = ALIASES.iter().find(|(c, _)| *c == code).map(|(_, a)| a.iter().map(|s| s.to_string()).collect()).unwrap_or_default();
+    let mut out: Vec<String> =
+        ALIASES.iter().find(|(c, _)| *c == code).map(|(_, a)| a.iter().map(|s| s.to_string()).collect()).unwrap_or_default();
     for extra in [lang.trim().to_lowercase(), name.trim().to_lowercase()] {
         if !extra.is_empty() && extra != code && !out.contains(&extra) {
             out.push(extra);
@@ -1346,7 +1660,8 @@ fn frequency(pack: &Pack, reader: impl BufRead) -> anyhow::Result<Vec<String>> {
 /// it comes from.
 fn write_extras_meta(dir: &Path, code: &str, tags: bool, frequency: Option<&str>) -> anyhow::Result<()> {
     let q = |s: &str| serde_json::to_string(s).unwrap_or_default();
-    let mut json = format!("{{\n  \"format\": {FORMAT},\n  \"language\": {},\n  \"version\": {},\n  \"tags\": {tags}", q(code), q(&today()));
+    let mut json =
+        format!("{{\n  \"format\": {FORMAT},\n  \"language\": {},\n  \"version\": {},\n  \"tags\": {tags}", q(code), q(&today()));
     if let Some(source) = frequency {
         json.push_str(&format!(",\n  \"frequency\": {}", q(source)));
     }
@@ -1566,11 +1881,17 @@ mod tests {
 
     #[test]
     fn wikitext_and_parentheses_go() {
-        assert_eq!(strip_wikitext("[[Appendix:Swahili_noun_classes#M-wa class|m class_((I))]] inflected form of -zuri"), "m class inflected form of -zuri");
+        assert_eq!(
+            strip_wikitext("[[Appendix:Swahili_noun_classes#M-wa class|m class_((I))]] inflected form of -zuri"),
+            "m class inflected form of -zuri"
+        );
         assert_eq!(strip_wikitext("see {{l|en|that}} and [[this]] [with dative]"), "see  and this ");
         assert_eq!(strip_wikitext("data; [[mobile data]"), "data; mobile data");
         assert_eq!(strip_wikitext("to [[mark up; to hit"), "to mark up; to hit");
-        assert_eq!(short("to be going; to be all right (idiomatically) [with dative ‘for someone’]"), "to be going; to be all right [with dative ‘for someone’]");
+        assert_eq!(
+            short("to be going; to be all right (idiomatically) [with dative ‘for someone’]"),
+            "to be going; to be all right [with dative ‘for someone’]"
+        );
         assert_eq!(short("home (in various (nested) phrases)."), "home");
         assert_eq!(short("near (a time); close (to a place)"), "near; close");
     }
@@ -1610,8 +1931,14 @@ mod tests {
 
     #[test]
     fn a_description_before_a_colon_gives_way_to_the_meaning() {
-        assert_eq!(after_description("A reflexive or reciprocal pronoun: oneself, himself, herself").as_deref(), Some("oneself, himself, herself"));
-        assert_eq!(after_description("neuter definite article used only before nominalized adjectives: the, that which is").as_deref(), Some("the, that which is"));
+        assert_eq!(
+            after_description("A reflexive or reciprocal pronoun: oneself, himself, herself").as_deref(),
+            Some("oneself, himself, herself")
+        );
+        assert_eq!(
+            after_description("neuter definite article used only before nominalized adjectives: the, that which is").as_deref(),
+            Some("the, that which is")
+        );
         assert_eq!(after_description("to say: to speak"), None);
         assert_eq!(after_description("the plural personal pronoun in the first person:"), None);
         let letter = Sense { glosses: vec!["he; the Hebrew letter ה".into()], ..Default::default() };
@@ -1688,7 +2015,11 @@ mod tests {
         let no = line(&p, "no").unwrap();
         assert_eq!((no.pos.as_str(), no.gloss.as_str()), ("adv,intj", "not / no"));
         let pas = line(&p, "pas").unwrap();
-        assert_eq!((pas.pos.as_str(), pas.gloss.as_str()), ("adv,noun", "The most common adverb of negation in French / step"), "cut at the comma after 30 characters; a noun may follow an adverb");
+        assert_eq!(
+            (pas.pos.as_str(), pas.gloss.as_str()),
+            ("adv,noun", "The most common adverb of negation in French / step"),
+            "cut at the comma after 30 characters; a noun may follow an adverb"
+        );
     }
 
     #[test]
@@ -1785,7 +2116,10 @@ mod tests {
         assert_eq!(lemmas_of(&p, "euer"), ["euer", "ihr"]);
         assert_eq!(line(&p, "dat").unwrap().gloss, "that", "the quoted meaning, not the description after it");
         let je = line(&p, "je").unwrap();
-        assert_eq!((je.pos.as_str(), je.gloss.as_str()), ("pron,det", "you; one, people, someone, anyone; an unspecified individual or group of individuals / your"));
+        assert_eq!(
+            (je.pos.as_str(), je.gloss.as_str()),
+            ("pron,det", "you; one, people, someone, anyone; an unspecified individual or group of individuals / your")
+        );
         assert_eq!(quoted("(“you (singular)”): your").as_deref(), Some("you"));
         assert_eq!(quoted("is, equals"), None);
     }
@@ -1806,7 +2140,11 @@ mod tests {
         assert_eq!(line(&p, "de").unwrap().gloss, "the", "the notes on its grammar go");
         let s = Sense::default();
         let notes = |g: &str| render(&Gloss::new(g.to_string(), &s, true).unwrap().atoms);
-        assert_eq!(render(&Gloss::new("barley, used for brewing beer".into(), &s, false).unwrap().atoms), "barley, used for brewing beer", "only a little word's notes go");
+        assert_eq!(
+            render(&Gloss::new("barley, used for brewing beer".into(), &s, false).unwrap().atoms),
+            "barley, used for brewing beer",
+            "only a little word's notes go"
+        );
         assert_eq!(notes("that; referring to a thing or a person further away"), "that");
         assert_eq!(notes("after, past"), "after, past");
         assert_eq!(notes("genitive plural"), "genitive plural", "a gloss that is only a note keeps it");
@@ -1848,7 +2186,11 @@ mod tests {
         write_pack(&p, &dir, true).unwrap();
         assert!(!dir.join("forms.tsv").exists());
         let fst = fst::Map::new(std::fs::read(dir.join("forms.fst")).unwrap()).unwrap();
-        let ambiguous: Vec<Vec<u32>> = std::fs::read_to_string(dir.join("ambiguous.tsv")).unwrap().lines().map(|l| l.split(',').map(|n| n.parse().unwrap()).collect()).collect();
+        let ambiguous: Vec<Vec<u32>> = std::fs::read_to_string(dir.join("ambiguous.tsv"))
+            .unwrap()
+            .lines()
+            .map(|l| l.split(',').map(|n| n.parse().unwrap()).collect())
+            .collect();
         let n = |key: &str| p.lines.iter().position(|l| l.key == key).unwrap() as u32;
         assert_eq!(fst.get("ging"), Some(n("gehen") as u64));
         let fue = fst.get("fue").unwrap();
@@ -1878,18 +2220,31 @@ mod tests {
         assert!(what("eens", "is").is_empty());
         assert!(what("gehen", "gehen").is_empty());
         assert_eq!(grammar_tags(&["singular".into(), "error-unrecognized-form".into()]), None);
-        assert_eq!(grammar_tags(&["indicative".into(), "informal".into(), "singular".into(), "second-person".into()]).as_deref(), Some("second-person singular indicative"));
+        assert_eq!(
+            grammar_tags(&["indicative".into(), "informal".into(), "singular".into(), "second-person".into()]).as_deref(),
+            Some("second-person singular indicative")
+        );
         // A pronoun attached: what the verb form is, marked; a regional form marked too.
         let tags = |list: &[&str]| grammar_tags(&list.iter().map(|t| t.to_string()).collect::<Vec<_>>());
-        assert_eq!(tags(&["accusative", "combined-form", "infinitive", "object-singular", "object-third-person"]).as_deref(), Some("infinitive combined"));
+        assert_eq!(
+            tags(&["accusative", "combined-form", "infinitive", "object-singular", "object-third-person"]).as_deref(),
+            Some("infinitive combined")
+        );
         assert_eq!(tags(&["first-person", "infinitive", "singular"]).as_deref(), Some("infinitive combined"));
         assert_eq!(
             tags(&["accusative", "combined-form", "imperative", "informal", "second-person", "singular", "with-tú"]).as_deref(),
             Some("second-person singular imperative combined")
         );
-        assert_eq!(tags(&["indicative", "present", "second-person", "singular", "vos-form"]).as_deref(), Some("second-person singular present indicative variant"));
+        assert_eq!(
+            tags(&["indicative", "present", "second-person", "singular", "vos-form"]).as_deref(),
+            Some("second-person singular present indicative variant")
+        );
         // The reading that says less than another goes.
-        let kept = fullest(vec!["first-person singular present".into(), "first-person singular present indicative".into(), "first-person singular present subjunctive".into()]);
+        let kept = fullest(vec![
+            "first-person singular present".into(),
+            "first-person singular present indicative".into(),
+            "first-person singular present subjunctive".into(),
+        ]);
         assert_eq!(kept, ["first-person singular present indicative", "first-person singular present subjunctive"]);
         assert_eq!(fullest(vec!["plural".into(), "genitive".into()]), ["plural", "genitive"]);
     }

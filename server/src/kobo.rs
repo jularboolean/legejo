@@ -112,14 +112,8 @@ fn base_url(state: &AppState, headers: &HeaderMap, token: &str) -> String {
     if let Some(base) = state.live.public_url() {
         return format!("{base}/api/kobo/{token}");
     }
-    let proto = headers
-        .get("x-forwarded-proto")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("http");
-    let host = headers
-        .get(header::HOST)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("127.0.0.1:3000");
+    let proto = headers.get("x-forwarded-proto").and_then(|v| v.to_str().ok()).unwrap_or("http");
+    let host = headers.get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("127.0.0.1:3000");
     format!("{proto}://{host}/api/kobo/{token}")
 }
 
@@ -169,8 +163,7 @@ impl SyncToken {
     }
 
     fn encode(&self) -> String {
-        base64::engine::general_purpose::URL_SAFE_NO_PAD
-            .encode(serde_json::to_vec(self).unwrap_or_default())
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(serde_json::to_vec(self).unwrap_or_default())
     }
 
     /// This token, for this library: one from another starts over from the
@@ -205,11 +198,7 @@ const LEGEJO_RESOURCES: [&str; 13] = [
     "delete_tag_items",
 ];
 
-pub async fn initialization(
-    State(state): State<AppState>,
-    Path(token): Path<String>,
-    headers: HeaderMap,
-) -> Result<Response, Response> {
+pub async fn initialization(State(state): State<AppState>, Path(token): Path<String>, headers: HeaderMap) -> Result<Response, Response> {
     user_from_token(&state, &token).await?;
     let base = base_url(&state, &headers, &token);
     let host = base_url(&state, &headers, &token);
@@ -298,11 +287,7 @@ pub async fn initialization(
         resources["reading_services_host"] = json!(state.settings.kobo.reading);
     }
 
-    Ok((
-        [("x-kobo-apitoken", "e30=")],
-        Json(json!({ "Resources": resources })),
-    )
-        .into_response())
+    Ok(([("x-kobo-apitoken", "e30=")], Json(json!({ "Resources": resources }))).into_response())
 }
 
 // ---------------------------------------------------------------------------
@@ -365,7 +350,11 @@ async fn remember_device(state: &AppState, user_id: i64, headers: &HeaderMap) {
     .await;
     match result {
         Ok(_) if known.as_ref().map(|(owner, _)| *owner) != Some(user_id) => {
-            tracing::info!("kobo: device {} ({}) belongs to user {user_id}", device_label(headers), model.as_deref().unwrap_or("model unknown"))
+            tracing::info!(
+                "kobo: device {} ({}) belongs to user {user_id}",
+                device_label(headers),
+                model.as_deref().unwrap_or("model unknown")
+            )
         }
         Ok(_) => {}
         Err(e) => tracing::warn!("kobo: could not note device: {e}"),
@@ -390,7 +379,9 @@ pub(crate) const SECRET_HEADERS: [&str; 4] = ["authorization", "cookie", "x-kobo
 pub(crate) async fn user_label(state: &AppState, token: &str, headers: &HeaderMap) -> String {
     let owner = if token.is_empty() {
         match user_of_device(state, headers).await {
-            Some(id) => sqlx::query_scalar("SELECT username FROM users WHERE id = $1").bind(id).fetch_optional(&state.db).await.ok().flatten(),
+            Some(id) => {
+                sqlx::query_scalar("SELECT username FROM users WHERE id = $1").bind(id).fetch_optional(&state.db).await.ok().flatten()
+            }
             None => None,
         }
     } else {
@@ -401,10 +392,16 @@ pub(crate) async fn user_label(state: &AppState, token: &str, headers: &HeaderMa
 
 /// A sync token for the log: Legejo's watermarks, without Kobo's own token.
 pub(crate) fn sync_token_shown(raw: &str) -> String {
-    let token = SyncToken::from_headers(&HeaderMap::from_iter(raw.parse().ok().map(|v| (header::HeaderName::from_static("x-kobo-synctoken"), v))));
+    let token =
+        SyncToken::from_headers(&HeaderMap::from_iter(raw.parse().ok().map(|v| (header::HeaderName::from_static("x-kobo-synctoken"), v))));
     format!(
         "created:{} updated:{} state:{} tags:{} owner:{} kobo:<{} bytes>",
-        token.books_created, token.books_updated, token.state_updated, token.tags_updated, token.owner, token.kobo.len()
+        token.books_created,
+        token.books_updated,
+        token.state_updated,
+        token.tags_updated,
+        token.owner,
+        token.kobo.len()
     )
 }
 
@@ -542,11 +539,8 @@ async fn take_in(state: &AppState, user_id: i64, book_id: i64, patch: DevicePatc
         // Into the trash first, so that a highlight removed by mistake on
         // the device can be brought back (annotations::restore).
         crate::annotations::to_trash(state, user_id, &id).await?;
-        let done = sqlx::query("DELETE FROM annotations WHERE user_id = $1 AND kobo_id = $2")
-            .bind(user_id)
-            .bind(&id)
-            .execute(&state.db)
-            .await?;
+        let done =
+            sqlx::query("DELETE FROM annotations WHERE user_id = $1 AND kobo_id = $2").bind(user_id).bind(&id).execute(&state.db).await?;
         gone += done.rows_affected() as usize;
     }
     Ok((taken, gone))
@@ -604,7 +598,8 @@ async fn place_web_highlights(state: &AppState, user_id: i64, book_id: i64) {
     if waiting.is_empty() {
         return;
     }
-    let uuid: Option<String> = sqlx::query_scalar("SELECT uuid FROM books WHERE id = $1").bind(book_id).fetch_optional(&state.db).await.ok().flatten();
+    let uuid: Option<String> =
+        sqlx::query_scalar("SELECT uuid FROM books WHERE id = $1").bind(book_id).fetch_optional(&state.db).await.ok().flatten();
     let Some(uuid) = uuid else { return };
     let Some(kepub) = ensure_kepub(state, &uuid).await else { return };
     let Ok(bytes) = tokio::fs::read(&kepub).await else { return };
@@ -669,12 +664,13 @@ async fn book_of(state: &AppState, user_id: i64, content: &str) -> Option<i64> {
 
 /// The answer for a book's highlights: the body, its ETag, and how many.
 async fn highlights_body(state: &AppState, user_id: i64, book_id: i64) -> Result<(String, String, usize), sqlx::Error> {
-    let rows: Vec<(String, Option<String>, String)> =
-        sqlx::query_as("SELECT kobo_json, note, updated_at FROM annotations WHERE book_id = $1 AND user_id = $2 AND kobo_json IS NOT NULL ORDER BY id")
-            .bind(book_id)
-            .bind(user_id)
-            .fetch_all(&state.db)
-            .await?;
+    let rows: Vec<(String, Option<String>, String)> = sqlx::query_as(
+        "SELECT kobo_json, note, updated_at FROM annotations WHERE book_id = $1 AND user_id = $2 AND kobo_json IS NOT NULL ORDER BY id",
+    )
+    .bind(book_id)
+    .bind(user_id)
+    .fetch_all(&state.db)
+    .await?;
     let list: Vec<Value> = rows.iter().filter_map(|(j, note, at)| served(j, note.as_deref(), at)).collect();
     let count = list.len();
     let body = json!({ "annotations": list, "nextPageOffsetToken": null }).to_string();
@@ -754,7 +750,8 @@ async fn changed_books(state: &AppState, device_id: &str, user_id: i64, body: &[
     }
     if let (Some((headers, upstream)), false) = (store, kobos.is_empty()) {
         let body = axum::body::Bytes::from(Value::Array(kobos).to_string());
-        let answer = crate::kobostore::forward(&state.settings.kobo.reading, &axum::http::Method::POST, upstream, headers, body, None).await;
+        let answer =
+            crate::kobostore::forward(&state.settings.kobo.reading, &axum::http::Method::POST, upstream, headers, body, None).await;
         match answer {
             Ok(answer) if answer.status.is_success() => match serde_json::from_slice::<Vec<Value>>(&answer.body) {
                 Ok(theirs) => changed.extend(theirs.iter().filter_map(|c| c.as_str().map(str::to_string))),
@@ -825,7 +822,10 @@ pub async fn reading_services(
     };
     if let Some(content) = highlights {
         let (Some(device_id), Some(user_id)) = (device, user) else {
-            tracing::warn!("kobo: highlights {method} from a device that has not synced here ({}): told to come back", device_label(&headers));
+            tracing::warn!(
+                "kobo: highlights {method} from a device that has not synced here ({}): told to come back",
+                device_label(&headers)
+            );
             return StatusCode::UNAUTHORIZED.into_response();
         };
         let Some(book_id) = book_of(&state, user_id, &content).await else {
@@ -869,7 +869,9 @@ pub async fn reading_services(
     }
     if path.ends_with("/content/checkforchanges") && method == axum::http::Method::POST {
         return match (device, user) {
-            (Some(device_id), Some(user_id)) => changed_books(&state, &device_id, user_id, &body, store.then_some((&headers, upstream.as_str()))).await,
+            (Some(device_id), Some(user_id)) => {
+                changed_books(&state, &device_id, user_id, &body, store.then_some((&headers, upstream.as_str()))).await
+            }
             _ => Json(json!([])).into_response(),
         };
     }
@@ -912,12 +914,7 @@ pub async fn auth_device(
     body: Option<Json<Value>>,
 ) -> Result<Json<Value>, Response> {
     user_from_token(&state, &token).await?;
-    let user_key = body
-        .as_ref()
-        .and_then(|b| b.0.get("UserKey"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string();
+    let user_key = body.as_ref().and_then(|b| b.0.get("UserKey")).and_then(|v| v.as_str()).unwrap_or("").to_string();
     Ok(Json(json!({
         "AccessToken": random_hex(),
         "RefreshToken": random_hex(),
@@ -1071,10 +1068,12 @@ async fn stored_reading_state(state: &AppState, user_id: i64, book_id: i64) -> R
             .fetch_optional(&state.db)
             .await
             .map_err(|e| internal(e.into()))?;
-    Ok(raw.and_then(|(s, at)| serde_json::from_str::<Value>(&s).ok().filter(Value::is_object).map(|mut state| {
-        trim_timestamps(&mut state);
-        (state, at)
-    })))
+    Ok(raw.and_then(|(s, at)| {
+        serde_json::from_str::<Value>(&s).ok().filter(Value::is_object).map(|mut state| {
+            trim_timestamps(&mut state);
+            (state, at)
+        })
+    }))
 }
 
 /// The reading state the device gets for a book: its own last word, unless
@@ -1084,19 +1083,22 @@ async fn stored_reading_state(state: &AppState, user_id: i64, book_id: i64) -> R
 /// stands, or a fresh one for a book it has not opened.
 async fn reading_state_for(state: &AppState, user_id: i64, book: &Book) -> Result<Value, Response> {
     let stored = stored_reading_state(state, user_id, book.id).await?;
-    let web: Option<(String, Option<String>, f64, String, Option<String>)> = sqlx::query_as(
-        "SELECT cfi, text, percent, updated_at, kobo_json FROM reading_progress WHERE user_id = $1 AND book_id = $2",
-    )
-    .bind(user_id)
-    .bind(book.id)
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let web: Option<(String, Option<String>, f64, String, Option<String>)> =
+        sqlx::query_as("SELECT cfi, text, percent, updated_at, kobo_json FROM reading_progress WHERE user_id = $1 AND book_id = $2")
+            .bind(user_id)
+            .bind(book.id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
     if let Some((cfi, text, percent, at, placed)) = web {
         let device_at = stored.as_ref().map(|(_, device)| device.as_str());
         let newer = device_at.map_or(true, |device| at.as_str() > device);
         if !newer {
-            tracing::info!("kobo: for \"{}\" the device's place (from {}) stands over the web's ({at})", book.title, device_at.unwrap_or(""));
+            tracing::info!(
+                "kobo: for \"{}\" the device's place (from {}) stands over the web's ({at})",
+                book.title,
+                device_at.unwrap_or("")
+            );
         } else if book.format == "epub" {
             if let Some(bookmark) = web_bookmark(state, user_id, book, &cfi, text.as_deref().unwrap_or(""), percent, &at, placed).await {
                 let base = stored.map(|(s, _)| s).unwrap_or_else(|| default_reading_state(book));
@@ -1151,13 +1153,15 @@ async fn web_bookmark(
         "Location": { "Value": found.start_id, "Type": "KoboSpan", "Source": found.chapter },
     });
     // Kept for the position it was found for; a newer one has cleared the column.
-    let _ = sqlx::query("UPDATE reading_progress SET kobo_json = $1 WHERE user_id = $2 AND book_id = $3 AND updated_at = $4 AND kobo_json IS NULL")
-        .bind(bookmark.to_string())
-        .bind(user_id)
-        .bind(book.id)
-        .bind(at)
-        .execute(&state.db)
-        .await;
+    let _ = sqlx::query(
+        "UPDATE reading_progress SET kobo_json = $1 WHERE user_id = $2 AND book_id = $3 AND updated_at = $4 AND kobo_json IS NULL",
+    )
+    .bind(bookmark.to_string())
+    .bind(user_id)
+    .bind(book.id)
+    .bind(at)
+    .execute(&state.db)
+    .await;
     let how = if exact { "" } else { " (the chapter's start: the words were not found)" };
     tracing::info!("kobo: the web's place in \"{}\" is {} in {} for the device{how}", book.title, found.start_id, found.chapter);
     Some(bookmark)
@@ -1237,34 +1241,20 @@ fn entitlement(book: &Book, reading_state: Value, base: &str, kepub: bool, chang
 
 /// The account behind a token, for the system log.
 async fn actor_for_token(state: &AppState, token: &str) -> Option<(i64, String)> {
-    sqlx::query_as("SELECT id, username FROM users WHERE kobo_token = $1")
-        .bind(token)
-        .fetch_optional(&state.db)
-        .await
-        .ok()
-        .flatten()
+    sqlx::query_as("SELECT id, username FROM users WHERE kobo_token = $1").bind(token).fetch_optional(&state.db).await.ok().flatten()
 }
 
 /// One sync round, plus an audit log entry with what was sent or that it
 /// failed. This only covers the server side; whether the device then fetches
 /// the books shows up as kobo.downloaded entries.
-pub async fn library_sync(
-    State(state): State<AppState>,
-    Path(token): Path<String>,
-    headers: HeaderMap,
-) -> Result<Response, Response> {
+pub async fn library_sync(State(state): State<AppState>, Path(token): Path<String>, headers: HeaderMap) -> Result<Response, Response> {
     let result = sync_round(&state, &token, &headers).await;
     // Extract what the log needs first: a borrowed Response cannot be held
     // across an await.
     let outcome: Result<Value, u16> = match &result {
         Ok(response) => {
             let sent = |kind: &str| -> i64 {
-                response
-                    .headers()
-                    .get(format!("x-legejo-{kind}"))
-                    .and_then(|v| v.to_str().ok())
-                    .and_then(|v| v.parse().ok())
-                    .unwrap_or(0)
+                response.headers().get(format!("x-legejo-{kind}")).and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok()).unwrap_or(0)
             };
             let mut details = json!({ "new": sent("new"), "changed": sent("changed"), "collections": sent("collections"),
                        "states": sent("states"), "more": response.headers().contains_key("x-kobo-sync") });
@@ -1536,8 +1526,7 @@ async fn sync_round(state: &AppState, token: &str, headers: &HeaderMap) -> Resul
             response.headers_mut().insert(name, axum::http::HeaderValue::from(n as u64));
         }
     }
-    let header_token = axum::http::HeaderValue::from_str(&sync_token.encode())
-        .map_err(|e| internal(e.into()))?;
+    let header_token = axum::http::HeaderValue::from_str(&sync_token.encode()).map_err(|e| internal(e.into()))?;
     response.headers_mut().insert("x-kobo-synctoken", header_token);
     if continue_sync {
         response.headers_mut().insert("x-kobo-sync", axum::http::HeaderValue::from_static("continue"));
@@ -1554,8 +1543,7 @@ fn tag_id(shelf_id: i64) -> String {
 }
 
 pub(crate) fn parse_tag_id(tag: &str) -> Option<i64> {
-    tag.strip_prefix("beefbeef-0000-4000-a000-")
-        .and_then(|h| i64::from_str_radix(h, 16).ok())
+    tag.strip_prefix("beefbeef-0000-4000-a000-").and_then(|h| i64::from_str_radix(h, 16).ok())
 }
 
 async fn tag_json(
@@ -1576,10 +1564,7 @@ async fn tag_json(
     .fetch_all(&state.db)
     .await
     .map_err(|e| internal(e.into()))?;
-    let items: Vec<Value> = uuids
-        .iter()
-        .map(|u| json!({ "RevisionId": dashed(u), "Type": "ProductRevisionTagItem" }))
-        .collect();
+    let items: Vec<Value> = uuids.iter().map(|u| json!({ "RevisionId": dashed(u), "Type": "ProductRevisionTagItem" })).collect();
     Ok(json!({
         "Created": created_at,
         "Id": tag_id(shelf_id),
@@ -1625,34 +1610,24 @@ async fn touch_shelf(state: &AppState, shelf_id: i64) -> Result<(), Response> {
     Ok(())
 }
 
-async fn set_shelf_items(
-    state: &AppState,
-    user_id: i64,
-    shelf_id: i64,
-    uuids: &[String],
-    add: bool,
-) -> Result<(), Response> {
-    let federated: bool = sqlx::query_scalar::<_, i64>(
-        "SELECT COUNT(*) FROM shelves WHERE id = $1 AND visibility = 'federated'",
-    )
-    .bind(shelf_id)
-    .fetch_one(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?
+async fn set_shelf_items(state: &AppState, user_id: i64, shelf_id: i64, uuids: &[String], add: bool) -> Result<(), Response> {
+    let federated: bool = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM shelves WHERE id = $1 AND visibility = 'federated'")
+        .bind(shelf_id)
+        .fetch_one(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?
         > 0;
     for uuid in uuids {
         // The device cannot show an error, so a book that may not federate
         // is silently skipped when added to a federated shelf.
         if add && federated {
-            let book: Option<crate::books::Book> = sqlx::query_as(&format!(
-                "SELECT {} FROM books WHERE uuid = $1 AND owner_id = $2",
-                crate::books::BOOK_COLUMNS
-            ))
-            .bind(uuid)
-            .bind(user_id)
-            .fetch_optional(&state.db)
-            .await
-            .map_err(|e| internal(e.into()))?;
+            let book: Option<crate::books::Book> =
+                sqlx::query_as(&format!("SELECT {} FROM books WHERE uuid = $1 AND owner_id = $2", crate::books::BOOK_COLUMNS))
+                    .bind(uuid)
+                    .bind(user_id)
+                    .fetch_optional(&state.db)
+                    .await
+                    .map_err(|e| internal(e.into()))?;
             if let Some(book) = book {
                 if let Err(reason) = crate::license::federable(&book.license_facts(), crate::license::current_year()) {
                     tracing::warn!(
@@ -1671,41 +1646,28 @@ async fn set_shelf_items(
             "DELETE FROM shelf_books WHERE shelf_id = $1
              AND book_id IN (SELECT id FROM books WHERE uuid = $2 AND owner_id = $3)"
         };
-        sqlx::query(query)
-            .bind(shelf_id)
-            .bind(uuid)
-            .bind(user_id)
-            .execute(&state.db)
-            .await
-            .map_err(|e| internal(e.into()))?;
+        sqlx::query(query).bind(shelf_id).bind(uuid).bind(user_id).execute(&state.db).await.map_err(|e| internal(e.into()))?;
     }
     state.fed.wake.notify_one();
     touch_shelf(state, shelf_id).await
 }
 
 /// Device created a collection: make a shelf (reusing one with the same name).
-pub async fn create_tag(
-    State(state): State<AppState>,
-    Path(token): Path<String>,
-    Json(body): Json<Value>,
-) -> Result<Response, Response> {
+pub async fn create_tag(State(state): State<AppState>, Path(token): Path<String>, Json(body): Json<Value>) -> Result<Response, Response> {
     let user_id = user_from_token(&state, &token).await?;
     let name = body
         .get("Name")
         .and_then(|v| v.as_str())
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| {
-            (StatusCode::BAD_REQUEST, Json(json!({ "error": "missing Name" }))).into_response()
-        })?;
+        .ok_or_else(|| (StatusCode::BAD_REQUEST, Json(json!({ "error": "missing Name" }))).into_response())?;
 
-    let existing: Option<i64> =
-        sqlx::query_scalar("SELECT id FROM shelves WHERE owner_id = $1 AND LOWER(name) = LOWER($2)")
-            .bind(user_id)
-            .bind(name)
-            .fetch_optional(&state.db)
-            .await
-            .map_err(|e| internal(e.into()))?;
+    let existing: Option<i64> = sqlx::query_scalar("SELECT id FROM shelves WHERE owner_id = $1 AND LOWER(name) = LOWER($2)")
+        .bind(user_id)
+        .bind(name)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
     let shelf_id = match existing {
         Some(id) => id,
         None => sqlx::query_scalar("INSERT INTO shelves (owner_id, name) VALUES ($1, $2) RETURNING id")
@@ -1731,30 +1693,21 @@ pub async fn rename_tag(
         .and_then(|v| v.as_str())
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| {
-            (StatusCode::BAD_REQUEST, Json(json!({ "error": "missing Name" }))).into_response()
-        })?;
+        .ok_or_else(|| (StatusCode::BAD_REQUEST, Json(json!({ "error": "missing Name" }))).into_response())?;
     sqlx::query("UPDATE shelves SET name = $1, updated_at = $2 WHERE id = $3")
         .bind(name)
         .bind(now())
         .bind(shelf_id)
-    .execute(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
-    Ok(Json(json!(tag_id(shelf_id))))
-}
-
-pub async fn delete_tag(
-    State(state): State<AppState>,
-    Path((token, tag)): Path<(String, String)>,
-) -> Result<StatusCode, Response> {
-    let user_id = user_from_token(&state, &token).await?;
-    let shelf_id = owned_shelf(&state, user_id, &tag).await?;
-    sqlx::query("DELETE FROM shelves WHERE id = $1")
-        .bind(shelf_id)
         .execute(&state.db)
         .await
         .map_err(|e| internal(e.into()))?;
+    Ok(Json(json!(tag_id(shelf_id))))
+}
+
+pub async fn delete_tag(State(state): State<AppState>, Path((token, tag)): Path<(String, String)>) -> Result<StatusCode, Response> {
+    let user_id = user_from_token(&state, &token).await?;
+    let shelf_id = owned_shelf(&state, user_id, &tag).await?;
+    sqlx::query("DELETE FROM shelves WHERE id = $1").bind(shelf_id).execute(&state.db).await.map_err(|e| internal(e.into()))?;
     sqlx::query(
         "INSERT INTO kobo_deleted_shelves (shelf_id, owner_id, deleted_at) VALUES ($1, $2, $3)
          ON CONFLICT (shelf_id) DO UPDATE SET owner_id = excluded.owner_id, deleted_at = excluded.deleted_at",
@@ -1762,9 +1715,9 @@ pub async fn delete_tag(
     .bind(shelf_id)
     .bind(user_id)
     .bind(now())
-        .execute(&state.db)
-        .await
-        .map_err(|e| internal(e.into()))?;
+    .execute(&state.db)
+    .await
+    .map_err(|e| internal(e.into()))?;
     Ok(StatusCode::OK)
 }
 
@@ -1795,14 +1748,13 @@ pub async fn delete_tag_items(
 
 async fn book_by_uuid(state: &AppState, user_id: i64, uuid: &str) -> Result<Book, Response> {
     let clean: String = uuid.chars().filter(|c| *c != '-').collect();
-    let book: Option<Book> = sqlx::query_as(&format!(
-        "SELECT {BOOK_COLUMNS} FROM books WHERE uuid = $1 AND owner_id = $2 AND format IN ('epub', 'cbz')"
-    ))
-    .bind(&clean)
-    .bind(user_id)
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let book: Option<Book> =
+        sqlx::query_as(&format!("SELECT {BOOK_COLUMNS} FROM books WHERE uuid = $1 AND owner_id = $2 AND format IN ('epub', 'cbz')"))
+            .bind(&clean)
+            .bind(user_id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
     book.ok_or_else(not_found)
 }
 
@@ -1851,7 +1803,9 @@ fn state_taken(uuid: &str) -> Value {
 
 /// Whether two reading states put the reader in the same place and status.
 fn same_place(a: &Value, b: &Value) -> bool {
-    ["/CurrentBookmark/Location", "/CurrentBookmark/ProgressPercent", "/StatusInfo/Status"].iter().all(|part| a.pointer(part) == b.pointer(part))
+    ["/CurrentBookmark/Location", "/CurrentBookmark/ProgressPercent", "/StatusInfo/Status"]
+        .iter()
+        .all(|part| a.pointer(part) == b.pointer(part))
 }
 
 pub async fn reading_state_put(
@@ -1872,10 +1826,7 @@ pub async fn reading_state_put(
         .and_then(|v| v.as_array())
         .and_then(|a| a.first())
         .cloned()
-        .ok_or_else(|| {
-            (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": "missing ReadingStates" })))
-                .into_response()
-        })?;
+        .ok_or_else(|| (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": "missing ReadingStates" }))).into_response())?;
     if let Some(obj) = incoming.as_object_mut() {
         obj.insert("EntitlementId".into(), json!(dashed(&book.uuid)));
     }
@@ -1956,10 +1907,7 @@ pub async fn analytics_event(State(state): State<AppState>, request: axum::extra
 /// "Remove from library" on the device. The book stays in the catalog but is
 /// marked as removed from the Kobo so later syncs do not bring it back; see
 /// books::kobo_restore for sending it again.
-pub async fn library_delete(
-    State(state): State<AppState>,
-    Path((token, uuid)): Path<(String, String)>,
-) -> Result<StatusCode, Response> {
+pub async fn library_delete(State(state): State<AppState>, Path((token, uuid)): Path<(String, String)>) -> Result<StatusCode, Response> {
     let user_id = user_from_token(&state, &token).await?;
     // The device also deletes books it got elsewhere; ignore those.
     if let Ok(book) = book_by_uuid(&state, user_id, &uuid).await {
@@ -2074,11 +2022,8 @@ async fn make_kepub(state: &AppState, uuid: &str) -> Option<std::path::PathBuf> 
     }
     tokio::fs::create_dir_all(&out_dir).await.ok()?;
     let src = crate::books::book_on_disk(state, uuid, crate::formats::Format::Epub).await;
-    let result = tokio::time::timeout(
-        KEPUB_TIMEOUT,
-        kepubify_command(bin).arg(&src).arg("-o").arg(&out_dir).kill_on_drop(true).output(),
-    )
-    .await;
+    let result =
+        tokio::time::timeout(KEPUB_TIMEOUT, kepubify_command(bin).arg(&src).arg("-o").arg(&out_dir).kill_on_drop(true).output()).await;
     let result = match result {
         Ok(result) => result,
         Err(_) => {
@@ -2107,10 +2052,7 @@ async fn make_kepub(state: &AppState, uuid: &str) -> Option<std::path::PathBuf> 
     }
 }
 
-pub async fn download(
-    State(state): State<AppState>,
-    Path((token, filename)): Path<(String, String)>,
-) -> Result<Response, Response> {
+pub async fn download(State(state): State<AppState>, Path((token, filename)): Path<(String, String)>) -> Result<Response, Response> {
     let result = download_file(&state, &token, &filename).await;
     let outcome: Result<Value, u16> = match &result {
         Ok((_, title, format)) => Ok(json!({ "title": title, "format": format })),
@@ -2133,10 +2075,7 @@ pub async fn download(
 async fn download_file(state: &AppState, token: &str, filename: &str) -> Result<(Response, String, &'static str), Response> {
     let user_id = user_from_token(state, token).await?;
     let want_kepub = filename.ends_with(".kepub.epub");
-    let uuid = filename
-        .strip_suffix(".kepub.epub")
-        .or_else(|| filename.strip_suffix(".epub"))
-        .unwrap_or(filename);
+    let uuid = filename.strip_suffix(".kepub.epub").or_else(|| filename.strip_suffix(".epub")).unwrap_or(filename);
     let book = book_by_uuid(state, user_id, uuid).await?;
 
     if book.format == "cbz" {
@@ -2171,9 +2110,7 @@ async fn serve_cover(state: &AppState, token: &str, image_id: &str) -> Result<Re
         .await
         .map_err(|e| internal(e.into()))?;
     let mime = mime.ok_or_else(not_found)?;
-    let data = tokio::fs::read(crate::books::cover_on_disk(state, &book.uuid).await)
-        .await
-        .map_err(|_| not_found())?;
+    let data = tokio::fs::read(crate::books::cover_on_disk(state, &book.uuid).await).await.map_err(|_| not_found())?;
     Ok((crate::images::headers(&mime), data).into_response())
 }
 
@@ -2183,16 +2120,8 @@ fn log_cover(image_id: &str, size: &str, result: &Result<Response, Response>) {
     let r = match result {
         Ok(r) | Err(r) => r,
     };
-    let mime = r
-        .headers()
-        .get(header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("-");
-    let bytes = r
-        .headers()
-        .get(header::CONTENT_LENGTH)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("-");
+    let mime = r.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("-");
+    let bytes = r.headers().get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).unwrap_or("-");
     tracing::info!("kobo cover {image_id} {size}: {} {mime} {bytes} B", r.status().as_u16());
 }
 
@@ -2243,11 +2172,7 @@ pub async fn access_log(
     let response = next.run(request).await;
     if !path.ends_with("/image.jpg") {
         let user = actor.map(|(_, name)| name).unwrap_or_else(|| "?".into());
-        tracing::info!(
-            "kobo {user} {method} {path}: {} in {} ms ({agent})",
-            response.status().as_u16(),
-            started.elapsed().as_millis()
-        );
+        tracing::info!("kobo {user} {method} {path}: {} in {} ms ({agent})", response.status().as_u16(), started.elapsed().as_millis());
     }
     response
 }

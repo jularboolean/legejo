@@ -90,10 +90,17 @@ fn read_entry(entry: &Path, name: &str) -> Option<FolderBook> {
     }
     // By folder, then by name, numbers by their value: "CD 2/1" before "CD 10/1".
     files.sort_by_cached_key(|p| {
-        p.strip_prefix(entry).unwrap_or(p).components().map(|c| crate::formats::natural_key(&c.as_os_str().to_string_lossy())).collect::<Vec<_>>()
+        p.strip_prefix(entry)
+            .unwrap_or(p)
+            .components()
+            .map(|c| crate::formats::natural_key(&c.as_os_str().to_string_lossy()))
+            .collect::<Vec<_>>()
     });
-    let image = |p: &&PathBuf| p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["jpg", "jpeg", "png"].iter().any(|x| e.eq_ignore_ascii_case(x)));
-    let named = |p: &&PathBuf| p.file_stem().and_then(|s| s.to_str()).is_some_and(|s| COVER_NAMES.iter().any(|n| s.eq_ignore_ascii_case(n)));
+    let image = |p: &&PathBuf| {
+        p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["jpg", "jpeg", "png"].iter().any(|x| e.eq_ignore_ascii_case(x)))
+    };
+    let named =
+        |p: &&PathBuf| p.file_stem().and_then(|s| s.to_str()).is_some_and(|s| COVER_NAMES.iter().any(|n| s.eq_ignore_ascii_case(n)));
     let mut images: Vec<&PathBuf> = all.iter().filter(image).collect();
     images.sort();
     let cover = images.iter().find(|p| named(p)).or(images.first()).map(|p| p.to_path_buf());
@@ -109,7 +116,11 @@ fn candidates(root: &Path) -> Vec<(PathBuf, String)> {
             let name = entry.file_name().to_string_lossy().into_owned();
             let path = entry.path();
             let kind = entry.file_type().ok()?;
-            let wanted = if kind.is_dir() { !skip_dir(&name) && files_below(&path).iter().any(|p| is_audio(p)) } else { kind.is_file() && is_audio(&path) };
+            let wanted = if kind.is_dir() {
+                !skip_dir(&name) && files_below(&path).iter().any(|p| is_audio(p))
+            } else {
+                kind.is_file() && is_audio(&path)
+            };
             wanted.then_some((path, name))
         })
         .collect();
@@ -132,18 +143,22 @@ fn last_change(entry: &Path) -> Option<SystemTime> {
 
 fn touch(path: &Path) {
     let now = SystemTime::now();
-    let _ = if path.is_dir() { std::fs::File::open(path).and_then(|f| f.set_modified(now)) } else { std::fs::File::options().write(true).open(path).and_then(|f| f.set_modified(now)) };
+    let _ = if path.is_dir() {
+        std::fs::File::open(path).and_then(|f| f.set_modified(now))
+    } else {
+        std::fs::File::options().write(true).open(path).and_then(|f| f.set_modified(now))
+    };
 }
 
 async fn owner(state: &AppState, config: &ImportDir) -> anyhow::Result<(i64, String)> {
     let row: Option<(i64, String)> = match &config.user {
-        Some(name) => sqlx::query_as("SELECT id, username FROM users WHERE LOWER(username) = LOWER($1)")
-            .bind(name.trim())
-            .fetch_optional(&state.db)
-            .await?,
-        None => sqlx::query_as("SELECT id, username FROM users WHERE is_admin <> 0 ORDER BY id LIMIT 1")
-            .fetch_optional(&state.db)
-            .await?,
+        Some(name) => {
+            sqlx::query_as("SELECT id, username FROM users WHERE LOWER(username) = LOWER($1)")
+                .bind(name.trim())
+                .fetch_optional(&state.db)
+                .await?
+        }
+        None => sqlx::query_as("SELECT id, username FROM users WHERE is_admin <> 0 ORDER BY id LIMIT 1").fetch_optional(&state.db).await?,
     };
     row.ok_or_else(|| match &config.user {
         Some(name) => anyhow::anyhow!("LEGEJO_AUDIOBOOK_IMPORT_USER={name}: no such user"),

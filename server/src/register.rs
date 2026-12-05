@@ -58,28 +58,14 @@ pub(crate) fn looks_like_email(s: &str) -> bool {
 /// headers is whatever the sender put there, so anything mailed goes through
 /// invite::base, which takes LEGEJO_PUBLIC_URL first.
 pub(crate) fn base_url(headers: &HeaderMap) -> String {
-    let proto = headers
-        .get("x-forwarded-proto")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("http");
-    let host = headers
-        .get(header::HOST)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("127.0.0.1:3000");
+    let proto = headers.get("x-forwarded-proto").and_then(|v| v.to_str().ok()).unwrap_or("http");
+    let host = headers.get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("127.0.0.1:3000");
     format!("{proto}://{host}")
 }
 
-pub async fn register(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(req): Json<RegisterRequest>,
-) -> Result<StatusCode, Response> {
+pub async fn register(State(state): State<AppState>, headers: HeaderMap, Json(req): Json<RegisterRequest>) -> Result<StatusCode, Response> {
     if !registration_enabled(&state).await.map_err(|e| internal(e.into()))? {
-        return Err((
-            StatusCode::FORBIDDEN,
-            Json(json!({ "error": "registration is disabled" })),
-        )
-            .into_response());
+        return Err((StatusCode::FORBIDDEN, Json(json!({ "error": "registration is disabled" }))).into_response());
     }
 
     let username = crate::auth::validate_username(&req.username).map_err(unprocessable)?;
@@ -100,11 +86,7 @@ pub async fn register(
     .await
     .map_err(|e| internal(e.into()))?;
     if taken > 0 {
-        return Err((
-            StatusCode::CONFLICT,
-            Json(json!({ "error": "username or email is already in use" })),
-        )
-            .into_response());
+        return Err((StatusCode::CONFLICT, Json(json!({ "error": "username or email is already in use" }))).into_response());
     }
 
     // Mail to one address is rationed (ratelimit.rs); refused before the
@@ -131,11 +113,7 @@ pub async fn register(
         // The pre-check races with concurrent registrations; the unique
         // indexes are the actual guard.
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
-            return Err((
-                StatusCode::CONFLICT,
-                Json(json!({ "error": "username or email is already in use" })),
-            )
-                .into_response());
+            return Err((StatusCode::CONFLICT, Json(json!({ "error": "username or email is already in use" }))).into_response());
         }
         Err(e) => return Err(internal(e.into())),
     };
@@ -151,15 +129,8 @@ pub async fn register(
     if let Err(e) = send_mail(&state, &email, "Confirm your Legejo account", &html).await {
         // Without the mail the account can never be verified, so remove it.
         tracing::warn!("registration mail failed: {e:#}");
-        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
-            .bind(user_id)
-            .execute(&state.db)
-            .await;
-        return Err((
-            StatusCode::BAD_GATEWAY,
-            Json(json!({ "error": "could not send the verification email" })),
-        )
-            .into_response());
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user_id).execute(&state.db).await;
+        return Err((StatusCode::BAD_GATEWAY, Json(json!({ "error": "could not send the verification email" }))).into_response());
     }
 
     crate::audit::log(&state, Some((user_id, username)), "user.registered", json!({ "email": email })).await;
@@ -171,24 +142,15 @@ pub struct VerifyRequest {
     token: String,
 }
 
-pub async fn verify(
-    State(state): State<AppState>,
-    Json(req): Json<VerifyRequest>,
-) -> Result<Json<serde_json::Value>, Response> {
-    let row: Option<(i64, String)> = sqlx::query_as(
-        "SELECT id, username FROM users WHERE verify_token = $1 AND verify_expires > $2",
-    )
-    .bind(req.token.trim())
-    .bind(now_ts())
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+pub async fn verify(State(state): State<AppState>, Json(req): Json<VerifyRequest>) -> Result<Json<serde_json::Value>, Response> {
+    let row: Option<(i64, String)> = sqlx::query_as("SELECT id, username FROM users WHERE verify_token = $1 AND verify_expires > $2")
+        .bind(req.token.trim())
+        .bind(now_ts())
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
     let Some((id, username)) = row else {
-        return Err((
-            StatusCode::GONE,
-            Json(json!({ "error": "the link is invalid or has expired" })),
-        )
-            .into_response());
+        return Err((StatusCode::GONE, Json(json!({ "error": "the link is invalid or has expired" }))).into_response());
     };
 
     sqlx::query("UPDATE users SET verify_token = NULL, verify_expires = NULL WHERE id = $1")
@@ -210,29 +172,19 @@ pub struct ForgotRequest {
 /// Mail to one address is rationed (ratelimit.rs), counted for unknown
 /// addresses as well, so a 429 says nothing either. 503 only when mail is
 /// not configured.
-pub async fn forgot(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(req): Json<ForgotRequest>,
-) -> Result<StatusCode, Response> {
+pub async fn forgot(State(state): State<AppState>, headers: HeaderMap, Json(req): Json<ForgotRequest>) -> Result<StatusCode, Response> {
     if state.live.mail().is_none() {
-        return Err((
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(json!({ "error": "mail is not configured" })),
-        )
-            .into_response());
+        return Err((StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "mail is not configured" }))).into_response());
     }
     let email = req.email.trim().to_string();
     if !crate::ratelimit::mail_allowed(&state, &headers, &email).await {
         return Err(crate::ratelimit::too_many(&state, true));
     }
-    let row: Option<(i64, String)> = sqlx::query_as(
-        "SELECT id, username FROM users WHERE email IS NOT NULL AND LOWER(email) = LOWER($1)",
-    )
-    .bind(&email)
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let row: Option<(i64, String)> = sqlx::query_as("SELECT id, username FROM users WHERE email IS NOT NULL AND LOWER(email) = LOWER($1)")
+        .bind(&email)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
 
     if let Some((id, username)) = row {
         let token = mailed_reset_token(&state.db, id).await.map_err(|e| internal(e.into()))?;
@@ -263,27 +215,18 @@ pub struct ResetRequest {
     password: String,
 }
 
-pub async fn reset(
-    State(state): State<AppState>,
-    Json(req): Json<ResetRequest>,
-) -> Result<StatusCode, Response> {
+pub async fn reset(State(state): State<AppState>, Json(req): Json<ResetRequest>) -> Result<StatusCode, Response> {
     if req.password.len() < 8 {
         return Err(unprocessable("password must be at least 8 characters"));
     }
-    let row: Option<i64> = sqlx::query_scalar(
-        "SELECT id FROM users WHERE reset_token = $1 AND reset_expires > $2",
-    )
-    .bind(req.token.trim())
-    .bind(now_ts())
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let row: Option<i64> = sqlx::query_scalar("SELECT id FROM users WHERE reset_token = $1 AND reset_expires > $2")
+        .bind(req.token.trim())
+        .bind(now_ts())
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
     let Some(id) = row else {
-        return Err((
-            StatusCode::GONE,
-            Json(json!({ "error": "the link is invalid or has expired" })),
-        )
-            .into_response());
+        return Err((StatusCode::GONE, Json(json!({ "error": "the link is invalid or has expired" }))).into_response());
     };
 
     let hash = crate::db::hash_password(&req.password).await.map_err(internal)?;
@@ -301,16 +244,9 @@ pub async fn reset(
     .await
     .map_err(|e| internal(e.into()))?;
     // Invalidate all existing sessions along with the old password.
-    sqlx::query("DELETE FROM sessions WHERE user_id = $1")
-        .bind(id)
-        .execute(&state.db)
-        .await
-        .map_err(|e| internal(e.into()))?;
-    let name: String = sqlx::query_scalar("SELECT username FROM users WHERE id = $1")
-        .bind(id)
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or_default();
+    sqlx::query("DELETE FROM sessions WHERE user_id = $1").bind(id).execute(&state.db).await.map_err(|e| internal(e.into()))?;
+    let name: String =
+        sqlx::query_scalar("SELECT username FROM users WHERE id = $1").bind(id).fetch_one(&state.db).await.unwrap_or_default();
     crate::audit::log(&state, Some((id, &name)), "user.password_reset", json!({})).await;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -322,12 +258,11 @@ pub(crate) const HANDED_RESET_HOURS: i64 = 24;
 /// is still valid, so that asking again does not void that link; otherwise
 /// a new one, valid for an hour.
 pub(crate) async fn mailed_reset_token(db: &sqlx::AnyPool, user_id: i64) -> Result<String, sqlx::Error> {
-    let live: Option<Option<String>> =
-        sqlx::query_scalar("SELECT reset_token FROM users WHERE id = $1 AND reset_expires > $2")
-            .bind(user_id)
-            .bind(now_ts())
-            .fetch_optional(db)
-            .await?;
+    let live: Option<Option<String>> = sqlx::query_scalar("SELECT reset_token FROM users WHERE id = $1 AND reset_expires > $2")
+        .bind(user_id)
+        .bind(now_ts())
+        .fetch_optional(db)
+        .await?;
     match live.flatten() {
         Some(token) => Ok(token),
         None => issue_reset_token(db, user_id, 1).await,
@@ -356,13 +291,12 @@ pub async fn admin_reset(
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> Result<Json<serde_json::Value>, Response> {
-    let row: Option<(String, i64)> = sqlx::query_as(
-        "SELECT username, CAST(CASE WHEN invite_token IS NOT NULL THEN 1 ELSE 0 END AS BIGINT) FROM users WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let row: Option<(String, i64)> =
+        sqlx::query_as("SELECT username, CAST(CASE WHEN invite_token IS NOT NULL THEN 1 ELSE 0 END AS BIGINT) FROM users WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
     let Some((username, invited)) = row else {
         return Err((StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response());
     };
@@ -382,10 +316,8 @@ pub async fn admin_reset(
 /// printed, to be put after the instance's address.
 /// Returns the user's name as stored and the link.
 pub async fn reset_password_command(db: &sqlx::AnyPool, username: &str) -> anyhow::Result<(String, String)> {
-    let row: Option<(i64, String)> = sqlx::query_as("SELECT id, username FROM users WHERE LOWER(username) = LOWER($1)")
-        .bind(username.trim())
-        .fetch_optional(db)
-        .await?;
+    let row: Option<(i64, String)> =
+        sqlx::query_as("SELECT id, username FROM users WHERE LOWER(username) = LOWER($1)").bind(username.trim()).fetch_optional(db).await?;
     let Some((id, name)) = row else {
         anyhow::bail!("no user named {username}");
     };
@@ -543,27 +475,32 @@ mod tests {
 
         // The link is the one the reset page takes: a new password, and the
         // old sessions end.
-        let (status, _) = send(&app, Method::POST, "/api/register/reset", None, Some(json!({ "token": token, "password": "ett nytt lösenord" }))).await;
+        let (status, _) =
+            send(&app, Method::POST, "/api/register/reset", None, Some(json!({ "token": token, "password": "ett nytt lösenord" }))).await;
         assert_eq!(status, StatusCode::NO_CONTENT);
         let (status, _) = send(&app, Method::GET, "/api/account", Some(&ada_cookie), None).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
-        let (status, _) = send(&app, Method::POST, "/api/auth/login", None, Some(json!({ "username": "ada", "password": "ett nytt lösenord" }))).await;
+        let (status, _) =
+            send(&app, Method::POST, "/api/auth/login", None, Some(json!({ "username": "ada", "password": "ett nytt lösenord" }))).await;
         assert_eq!(status, StatusCode::OK);
-        let (status, _) = send(&app, Method::POST, "/api/register/reset", None, Some(json!({ "token": token, "password": "ett tredje lösenord" }))).await;
+        let (status, _) =
+            send(&app, Method::POST, "/api/register/reset", None, Some(json!({ "token": token, "password": "ett tredje lösenord" }))).await;
         assert_eq!(status, StatusCode::GONE, "used once");
 
         // A link not used within the day stops working.
         let (_, v) = send(&app, Method::POST, &format!("/api/admin/users/{ada}/reset"), Some(&admin_cookie), None).await;
         let token = v["link"].as_str().unwrap().split("token=").nth(1).unwrap().to_string();
         sqlx::query("UPDATE users SET reset_expires = '2000-01-01T00:00:00.000Z' WHERE id = ?").bind(ada).execute(&db).await.unwrap();
-        let (status, _) = send(&app, Method::POST, "/api/register/reset", None, Some(json!({ "token": token, "password": "ett tredje lösenord" }))).await;
+        let (status, _) =
+            send(&app, Method::POST, "/api/register/reset", None, Some(json!({ "token": token, "password": "ett tredje lösenord" }))).await;
         assert_eq!(status, StatusCode::GONE);
 
         // From the shell: a link for any user, named in any case.
         let (name, path) = super::reset_password_command(&db, "ADA").await.unwrap();
         assert_eq!(name, "ada");
         let token = path.split("token=").nth(1).unwrap();
-        let (status, _) = send(&app, Method::POST, "/api/register/reset", None, Some(json!({ "token": token, "password": "ett tredje lösenord" }))).await;
+        let (status, _) =
+            send(&app, Method::POST, "/api/register/reset", None, Some(json!({ "token": token, "password": "ett tredje lösenord" }))).await;
         assert_eq!(status, StatusCode::NO_CONTENT);
         assert!(super::reset_password_command(&db, "ingen").await.is_err());
 

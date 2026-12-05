@@ -65,7 +65,8 @@ impl Live {
         let env = FromEnv { mail: mail.is_some(), ai: ai.is_some(), public_url: public_url.is_some() };
         let live = Live { values: RwLock::new(Values { mail, ai, public_url }), env, fulltext: false.into(), search_engines: false.into() };
         live.reload(db).await?;
-        let fulltext: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = 'fulltext_enabled'").fetch_optional(db).await?;
+        let fulltext: Option<String> =
+            sqlx::query_scalar("SELECT value FROM settings WHERE key = 'fulltext_enabled'").fetch_optional(db).await?;
         live.set_fulltext(fulltext.as_deref() == Some("true"));
         let search: Option<String> =
             sqlx::query_scalar("SELECT value FROM settings WHERE key = 'search_engines_enabled'").fetch_optional(db).await?;
@@ -141,7 +142,8 @@ impl Stored {
     async fn read(db: &sqlx::AnyPool) -> Result<Stored, sqlx::Error> {
         let mut map = std::collections::HashMap::new();
         for key in KEYS {
-            let value: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = $1").bind(key).fetch_optional(db).await?;
+            let value: Option<String> =
+                sqlx::query_scalar("SELECT value FROM settings WHERE key = $1").bind(key).fetch_optional(db).await?;
             if let Some(v) = value.filter(|v| !v.is_empty()) {
                 map.insert(key.to_string(), v);
             }
@@ -157,7 +159,14 @@ impl Stored {
         let host = self.get("mail.host")?;
         let from = self.get("mail.from")?;
         let port = self.get("mail.port").and_then(|p| p.parse().ok()).unwrap_or(587);
-        Some(MailConfig::new(host, port, self.get("mail.user"), self.get("mail.password").unwrap_or_default(), &self.get("mail.tls").unwrap_or_default(), from))
+        Some(MailConfig::new(
+            host,
+            port,
+            self.get("mail.user"),
+            self.get("mail.password").unwrap_or_default(),
+            &self.get("mail.tls").unwrap_or_default(),
+            from,
+        ))
     }
 
     fn ai(&self) -> Option<Ai> {
@@ -270,7 +279,11 @@ pub async fn get(State(state): State<AppState>, _admin: AdminUser, headers: Head
             model: ai.as_ref().map(|a| a.model.clone()).or_else(|| stored.get("ai.model")),
             key_set: ai.is_some(),
         },
-        public_url: PublicUrlView { source: source(env.public_url, public_url.is_some()), value: public_url, detected: crate::register::base_url(&headers) },
+        public_url: PublicUrlView {
+            source: source(env.public_url, public_url.is_some()),
+            value: public_url,
+            detected: crate::register::base_url(&headers),
+        },
     }))
 }
 
@@ -312,7 +325,12 @@ impl MailForm {
 }
 
 /// PUT /api/admin/connections/mail
-pub async fn put_mail(State(state): State<AppState>, admin: AdminUser, headers: HeaderMap, Json(form): Json<MailForm>) -> Result<Json<Connections>, Response> {
+pub async fn put_mail(
+    State(state): State<AppState>,
+    admin: AdminUser,
+    headers: HeaderMap,
+    Json(form): Json<MailForm>,
+) -> Result<Json<Connections>, Response> {
     if state.live.env.mail {
         return Err(fail(StatusCode::CONFLICT, "env"));
     }
@@ -338,7 +356,11 @@ pub async fn put_mail(State(state): State<AppState>, admin: AdminUser, headers: 
 
 /// POST /api/admin/connections/mail/test: send a mail with what the form
 /// says, before it is saved. The answer says what the server said.
-pub async fn test_mail(State(state): State<AppState>, admin: AdminUser, Json(form): Json<MailForm>) -> Result<Json<serde_json::Value>, Response> {
+pub async fn test_mail(
+    State(state): State<AppState>,
+    admin: AdminUser,
+    Json(form): Json<MailForm>,
+) -> Result<Json<serde_json::Value>, Response> {
     let config = if state.live.env.mail {
         state.live.mail()
     } else {
@@ -348,7 +370,11 @@ pub async fn test_mail(State(state): State<AppState>, admin: AdminUser, Json(for
     let Some(config) = config else {
         return Err(fail(StatusCode::UNPROCESSABLE_ENTITY, "host"));
     };
-    let own: Option<String> = sqlx::query_scalar("SELECT email FROM users WHERE id = $1").bind(admin.0.id).fetch_one(&state.db).await.map_err(|e| internal(e.into()))?;
+    let own: Option<String> = sqlx::query_scalar("SELECT email FROM users WHERE id = $1")
+        .bind(admin.0.id)
+        .fetch_one(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
     let Some(to) = form.to.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(String::from).or(own) else {
         return Err(fail(StatusCode::UNPROCESSABLE_ENTITY, "to"));
     };
@@ -390,7 +416,12 @@ impl LibrarianForm {
 }
 
 /// PUT /api/admin/connections/librarian
-pub async fn put_librarian(State(state): State<AppState>, admin: AdminUser, headers: HeaderMap, Json(form): Json<LibrarianForm>) -> Result<Json<Connections>, Response> {
+pub async fn put_librarian(
+    State(state): State<AppState>,
+    admin: AdminUser,
+    headers: HeaderMap,
+    Json(form): Json<LibrarianForm>,
+) -> Result<Json<Connections>, Response> {
     if state.live.env.ai {
         return Err(fail(StatusCode::CONFLICT, "env"));
     }
@@ -410,7 +441,11 @@ pub async fn put_librarian(State(state): State<AppState>, admin: AdminUser, head
 
 /// POST /api/admin/connections/librarian/test: one short question to the
 /// model with what the form says.
-pub async fn test_librarian(State(state): State<AppState>, _admin: AdminUser, Json(form): Json<LibrarianForm>) -> Result<Json<serde_json::Value>, Response> {
+pub async fn test_librarian(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+    Json(form): Json<LibrarianForm>,
+) -> Result<Json<serde_json::Value>, Response> {
     let ai = if state.live.env.ai {
         state.live.ai()
     } else {
@@ -480,7 +515,12 @@ fn public_url_from_env(raw: &str) -> anyhow::Result<String> {
 }
 
 /// PUT /api/admin/connections/public-url
-pub async fn put_public_url(State(state): State<AppState>, admin: AdminUser, headers: HeaderMap, Json(form): Json<PublicUrlForm>) -> Result<Json<Connections>, Response> {
+pub async fn put_public_url(
+    State(state): State<AppState>,
+    admin: AdminUser,
+    headers: HeaderMap,
+    Json(form): Json<PublicUrlForm>,
+) -> Result<Json<Connections>, Response> {
     if state.live.env.public_url {
         return Err(fail(StatusCode::CONFLICT, "env"));
     }
@@ -493,7 +533,11 @@ pub async fn put_public_url(State(state): State<AppState>, admin: AdminUser, hea
 
 /// POST /api/admin/connections/public-url/test: ask the address for this
 /// instance's id, so a wrong address (or one that leads elsewhere) shows.
-pub async fn test_public_url(State(state): State<AppState>, _admin: AdminUser, Json(form): Json<PublicUrlForm>) -> Result<Json<serde_json::Value>, Response> {
+pub async fn test_public_url(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+    Json(form): Json<PublicUrlForm>,
+) -> Result<Json<serde_json::Value>, Response> {
     let Some(url) = clean_url(&form.url)? else {
         return Err(fail(StatusCode::UNPROCESSABLE_ENTITY, "url"));
     };
@@ -535,13 +579,18 @@ mod public_url_tests {
 
     #[test]
     fn the_public_address_from_the_environment_must_be_an_address() {
-        for (raw, url) in [
-            ("https://books.example.org", "https://books.example.org"),
-            (" http://192.168.1.10:3000/ ", "http://192.168.1.10:3000"),
-        ] {
+        for (raw, url) in
+            [("https://books.example.org", "https://books.example.org"), (" http://192.168.1.10:3000/ ", "http://192.168.1.10:3000")]
+        {
             assert_eq!(public_url_from_env(raw).unwrap(), url);
         }
-        for raw in ["192.168.1.10:3000", "books.example.org", "http://books.example.org/legejo", "ftp://books.example.org", "https://books.example.org?x=1"] {
+        for raw in [
+            "192.168.1.10:3000",
+            "books.example.org",
+            "http://books.example.org/legejo",
+            "ftp://books.example.org",
+            "https://books.example.org?x=1",
+        ] {
             let e = public_url_from_env(raw).unwrap_err().to_string();
             assert!(e.contains("LEGEJO_PUBLIC_URL") && e.contains(raw), "{e}");
         }

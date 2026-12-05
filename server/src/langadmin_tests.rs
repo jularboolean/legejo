@@ -41,7 +41,10 @@ async fn import(app: &Router, cookie: &str, zip: &[u8]) -> (StatusCode, Value) {
     let boundary = "legejo-test-boundary";
     let mut body = Vec::new();
     body.extend_from_slice(
-        format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"xx.zip\"\r\nContent-Type: application/zip\r\n\r\n").as_bytes(),
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"xx.zip\"\r\nContent-Type: application/zip\r\n\r\n"
+        )
+        .as_bytes(),
     );
     body.extend_from_slice(zip);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
@@ -136,9 +139,12 @@ async fn an_admin_imports_replaces_and_removes_a_pack() {
         zip_of(&good.iter().map(|(n, d)| if n == name { (n.clone(), data.to_vec()) } else { (n.clone(), d.clone()) }).collect::<Vec<_>>())
     };
     let pack_json = |language: &str, format: u32| {
-        format!(r#"{{"format": {format}, "language": "{language}", "name": "N", "version": "3", "source": "", "license": "", "attribution": ""}}"#)
+        format!(
+            r#"{{"format": {format}, "language": "{language}", "name": "N", "version": "3", "source": "", "license": "", "attribution": ""}}"#
+        )
     };
-    let mixed: Vec<(String, Vec<u8>)> = good.iter().enumerate().map(|(i, (n, d))| (if i == 0 { format!("a/{n}") } else { n.clone() }, d.clone())).collect();
+    let mixed: Vec<(String, Vec<u8>)> =
+        good.iter().enumerate().map(|(i, (n, d))| (if i == 0 { format!("a/{n}") } else { n.clone() }, d.clone())).collect();
     let deep: Vec<(String, Vec<u8>)> = good.iter().map(|(n, d)| (format!("a/b/{n}"), d.clone())).collect();
     let cases: Vec<(&str, Vec<u8>, &str)> = vec![
         ("a path outside", with(("../evil", b"x")), "outside"),
@@ -164,8 +170,10 @@ async fn an_admin_imports_replaces_and_removes_a_pack() {
     assert_eq!(crate::langpack::check_dir(&state.packs.dir().join("xx"), "xx").unwrap().find("blorp").unwrap().english, "to sprint");
 
     // A pack for Spanish is a pack like any other: removed, it is gone.
-    let es_files: Vec<(String, Vec<u8>)> =
-        good.iter().map(|(n, d)| if n == "pack.json" { (n.clone(), pack_json("es", 1).into_bytes()) } else { (n.clone(), d.clone()) }).collect();
+    let es_files: Vec<(String, Vec<u8>)> = good
+        .iter()
+        .map(|(n, d)| if n == "pack.json" { (n.clone(), pack_json("es", 1).into_bytes()) } else { (n.clone(), d.clone()) })
+        .collect();
     let (status, entry) = import(&app, &admin, &zip_of(&es_files)).await;
     assert_eq!(status, StatusCode::OK, "{entry}");
     assert_eq!(entry["code"], "es");
@@ -191,8 +199,18 @@ async fn an_admin_imports_replaces_and_removes_a_pack() {
     assert!(hidden_dirs(&state).is_empty(), "{:?}", hidden_dirs(&state));
 
     // Logged.
-    let actions: Vec<String> = sqlx::query_scalar("SELECT action FROM activity_log WHERE action LIKE 'admin.language%' ORDER BY id").fetch_all(&db).await.unwrap();
-    assert_eq!(actions, ["admin.language_imported", "admin.language_imported", "admin.language_imported", "admin.language_removed", "admin.language_removed"]);
+    let actions: Vec<String> =
+        sqlx::query_scalar("SELECT action FROM activity_log WHERE action LIKE 'admin.language%' ORDER BY id").fetch_all(&db).await.unwrap();
+    assert_eq!(
+        actions,
+        [
+            "admin.language_imported",
+            "admin.language_imported",
+            "admin.language_imported",
+            "admin.language_removed",
+            "admin.language_removed"
+        ]
+    );
 
     // An unknown path under it is a 404.
     let (status, _) = send(&app, Method::GET, "/api/admin/languages/xx/other", Some(&admin), None).await;
@@ -274,7 +292,8 @@ fn pack_zip(code: &str, gloss: &str, version: &str) -> Vec<u8> {
 /// An app whose catalogue is at `base` (None: off); an admin's cookie.
 async fn with_catalogue(base: Option<&str>) -> (Router, sqlx::AnyPool, AppState, String) {
     let (_, db, mut state) = test_app().await;
-    state.settings = Arc::new(crate::settings::Settings { languages_url: base.map(str::to_string), ..crate::settings::Settings::default() });
+    state.settings =
+        Arc::new(crate::settings::Settings { languages_url: base.map(str::to_string), ..crate::settings::Settings::default() });
     let app = crate::router(state.clone());
     let (admin_id, admin) = add_user(&db, "ada").await;
     sqlx::query("UPDATE users SET is_admin = 1 WHERE id = ?").bind(admin_id).execute(&db).await.unwrap();
@@ -333,7 +352,8 @@ async fn an_admin_installs_a_pack_from_the_catalogue_with_one_click() {
     assert_eq!(list["suggested"], serde_json::json!(["xx", "qq"]), "most books first");
 
     // Installed: downloaded through the redirect, as Legejo.
-    let (status, entry) = send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
+    let (status, entry) =
+        send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
     assert_eq!(status, StatusCode::OK, "{entry}");
     assert_eq!(entry["code"], "xx");
     assert_eq!(entry["version"], "2");
@@ -353,12 +373,14 @@ async fn an_admin_installs_a_pack_from_the_catalogue_with_one_click() {
     let (_, list) = send(&app, Method::GET, "/api/admin/languages", Some(&admin), None).await;
     assert_eq!(available(&list, "xx")["installed_version"], "1");
     assert_eq!(available(&list, "xx")["update"], true);
-    let (status, entry) = send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
+    let (status, entry) =
+        send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
     assert_eq!(status, StatusCode::OK, "{entry}");
     assert_eq!(entry["version"], "2");
 
     // A download that is not what the catalogue says: 502, nothing installed.
-    let (status, body) = send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "yy" }))).await;
+    let (status, body) =
+        send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "yy" }))).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY, "{body}");
     assert!(body["error"].as_str().unwrap().contains("sha256"), "{body}");
     assert!(state.packs.get("yy").is_none());
@@ -366,22 +388,26 @@ async fn an_admin_installs_a_pack_from_the_catalogue_with_one_click() {
     assert!(hidden_dirs(&state).is_empty(), "{:?}", hidden_dirs(&state));
 
     // In the catalogue, but the zip is not there: 502.
-    let (status, body) = send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "qq" }))).await;
+    let (status, body) =
+        send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "qq" }))).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY, "{body}");
     assert!(body["error"].as_str().unwrap().contains("404"), "{body}");
 
     // Not in the catalogue, Esperanto, not a code: 404.
     for code in ["zz", "eo", "../x"] {
-        let (status, body) = send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": code }))).await;
+        let (status, body) =
+            send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": code }))).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{code}: {body}");
     }
 
     // Only for admins.
     let (_, bob_cookie) = add_user(&db, "carl").await;
-    let (status, _) = send(&app, Method::POST, "/api/admin/languages/install", Some(&bob_cookie), Some(serde_json::json!({ "code": "xx" }))).await;
+    let (status, _) =
+        send(&app, Method::POST, "/api/admin/languages/install", Some(&bob_cookie), Some(serde_json::json!({ "code": "xx" }))).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
-    let actions: Vec<String> = sqlx::query_scalar("SELECT action FROM activity_log WHERE action LIKE 'admin.language%' ORDER BY id").fetch_all(&db).await.unwrap();
+    let actions: Vec<String> =
+        sqlx::query_scalar("SELECT action FROM activity_log WHERE action LIKE 'admin.language%' ORDER BY id").fetch_all(&db).await.unwrap();
     assert_eq!(actions, ["admin.language_installed", "admin.language_imported", "admin.language_installed"]);
 }
 
@@ -398,7 +424,8 @@ async fn the_list_works_without_the_catalogue() {
     assert_eq!(list["available"], serde_json::json!([]));
     assert!(list["catalogue_error"].as_str().unwrap().contains("cannot be reached"), "{list}");
     assert_eq!(list["packs"][0]["code"], "xx");
-    let (status, body) = send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
+    let (status, body) =
+        send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY, "{body}");
 
     // A catalogue of an unknown format is not read.
@@ -414,7 +441,8 @@ async fn the_list_works_without_the_catalogue() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(list["catalogue_url"], Value::Null);
     assert_eq!(list["catalogue_error"], Value::Null);
-    let (status, _) = send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
+    let (status, _) =
+        send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
     assert_eq!(status, StatusCode::CONFLICT);
 }
 
@@ -469,10 +497,11 @@ async fn an_instance_that_used_the_built_in_packs_gets_them_from_the_catalogue_o
     crate::langcatalogue::upgrade_once(&state).await.unwrap();
     assert!(state.packs.get("de").is_some());
     assert_eq!(setting("language_packs_migrated").await.as_deref(), Some("true"));
-    let logged: Vec<String> = sqlx::query_scalar("SELECT details FROM activity_log WHERE action = 'admin.language_installed' AND actor_id IS NULL ORDER BY id")
-        .fetch_all(&db)
-        .await
-        .unwrap();
+    let logged: Vec<String> =
+        sqlx::query_scalar("SELECT details FROM activity_log WHERE action = 'admin.language_installed' AND actor_id IS NULL ORDER BY id")
+            .fetch_all(&db)
+            .await
+            .unwrap();
     assert_eq!(logged.len(), 2, "{logged:?}");
 
     // An admin removes Spanish: it stays removed.
@@ -507,7 +536,8 @@ async fn a_new_instance_gets_no_pack_by_itself() {
     book_in(&db, bob, "Libro", "es").await;
     crate::langcatalogue::upgrade_once(&state).await.unwrap();
     assert!(state.packs.get("es").is_none());
-    let done: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = 'language_packs_migrated'").fetch_optional(&db).await.unwrap();
+    let done: Option<String> =
+        sqlx::query_scalar("SELECT value FROM settings WHERE key = 'language_packs_migrated'").fetch_optional(&db).await.unwrap();
     assert_eq!(done.as_deref(), Some("true"));
     assert!(catalogue.seen.lock().unwrap().is_empty(), "nothing asked");
 }
@@ -517,7 +547,10 @@ fn xx_extras(language: &str) -> Vec<(String, Vec<u8>)> {
     vec![
         ("tags.tsv".to_string(), b"blorped\tblorp\tpast\nzams\tzam\tplural\n".to_vec()),
         ("frequency.tsv".to_string(), b"ko\nblorp\nzam\n".to_vec()),
-        ("extras.json".to_string(), format!(r#"{{"format": 1, "language": "{language}", "version": "1", "tags": true, "frequency": "A list, CC0"}}"#).into_bytes()),
+        (
+            "extras.json".to_string(),
+            format!(r#"{{"format": 1, "language": "{language}", "version": "1", "tags": true, "frequency": "A list, CC0"}}"#).into_bytes(),
+        ),
     ]
 }
 
@@ -552,7 +585,8 @@ async fn extras_come_with_a_pack_from_the_catalogue_and_in_an_imported_zip() {
     assert_eq!(available(&list, "xx")["extras"], true);
     assert_eq!(available(&list, "xx")["update"], true, "{list}");
 
-    let (status, entry) = send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
+    let (status, entry) =
+        send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "xx" }))).await;
     assert_eq!(status, StatusCode::OK, "{entry}");
     assert_eq!(entry["extras"], true);
     let pack = state.packs.get("xx").unwrap();
@@ -563,7 +597,8 @@ async fn extras_come_with_a_pack_from_the_catalogue_and_in_an_imported_zip() {
     assert_eq!(available(&list, "xx")["update"], false, "{list}");
 
     // Extras that do not match the catalogue are left; the pack comes all the same.
-    let (status, entry) = send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "yy" }))).await;
+    let (status, entry) =
+        send(&app, Method::POST, "/api/admin/languages/install", Some(&admin), Some(serde_json::json!({ "code": "yy" }))).await;
     assert_eq!(status, StatusCode::OK, "{entry}");
     assert_eq!(entry["extras"], false);
     assert!(state.packs.get("yy").unwrap().extras().is_none());

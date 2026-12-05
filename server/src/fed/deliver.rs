@@ -22,15 +22,13 @@ pub async fn enqueue(state: &AppState, inboxes: &[String], actor_iri: &str, acti
     let body = activity.to_string();
     let mut seen = std::collections::HashSet::new();
     for inbox in inboxes.iter().filter(|i| seen.insert(i.as_str())) {
-        sqlx::query(
-            "INSERT INTO ap_deliveries (inbox, actor_iri, body, next_attempt_at, created_at) VALUES ($1, $2, $3, $4, $4)",
-        )
-        .bind(inbox)
-        .bind(actor_iri)
-        .bind(&body)
-        .bind(now_ts())
-        .execute(&state.db)
-        .await?;
+        sqlx::query("INSERT INTO ap_deliveries (inbox, actor_iri, body, next_attempt_at, created_at) VALUES ($1, $2, $3, $4, $4)")
+            .bind(inbox)
+            .bind(actor_iri)
+            .bind(&body)
+            .bind(now_ts())
+            .execute(&state.db)
+            .await?;
     }
     state.fed.wake.notify_one();
     Ok(())
@@ -38,10 +36,7 @@ pub async fn enqueue(state: &AppState, inboxes: &[String], actor_iri: &str, acti
 
 /// The inboxes of everyone following a shelf (sharedInbox when known).
 pub async fn follower_inboxes(state: &AppState, shelf_id: i64) -> anyhow::Result<Vec<String>> {
-    Ok(sqlx::query_scalar("SELECT DISTINCT inbox FROM ap_followers WHERE shelf_id = $1")
-        .bind(shelf_id)
-        .fetch_all(&state.db)
-        .await?)
+    Ok(sqlx::query_scalar("SELECT DISTINCT inbox FROM ap_followers WHERE shelf_id = $1").bind(shelf_id).fetch_all(&state.db).await?)
 }
 
 /// Send what is due. Returns how many were attempted.
@@ -78,14 +73,12 @@ pub async fn run_once(state: &AppState) -> anyhow::Result<usize> {
             }
             Some(e) => {
                 tracing::info!("fed: delivery to {inbox} failed ({e}), will retry");
-                sqlx::query(
-                    "UPDATE ap_deliveries SET attempts = attempts + 1, next_attempt_at = $1, last_error = $2 WHERE id = $3",
-                )
-                .bind(ts_in_secs(BACKOFF_SECS[attempts as usize]))
-                .bind(&e)
-                .bind(id)
-                .execute(&state.db)
-                .await?;
+                sqlx::query("UPDATE ap_deliveries SET attempts = attempts + 1, next_attempt_at = $1, last_error = $2 WHERE id = $3")
+                    .bind(ts_in_secs(BACKOFF_SECS[attempts as usize]))
+                    .bind(&e)
+                    .bind(id)
+                    .execute(&state.db)
+                    .await?;
             }
         }
     }

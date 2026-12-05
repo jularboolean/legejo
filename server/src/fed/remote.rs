@@ -48,8 +48,7 @@ pub struct RemoteActor {
     pub public_pem: Option<String>,
 }
 
-const ACTOR_COLUMNS: &str =
-    "iri, domain, kind, preferred_username, name, summary, inbox, shared_inbox, outbox, public_pem";
+const ACTOR_COLUMNS: &str = "iri, domain, kind, preferred_username, name, summary, inbox, shared_inbox, outbox, public_pem";
 
 pub async fn cached_actor(state: &AppState, iri: &str) -> Option<RemoteActor> {
     sqlx::query_as(&format!("SELECT {ACTOR_COLUMNS} FROM ap_remote_actors WHERE iri = $1 AND gone = 0"))
@@ -175,10 +174,7 @@ pub fn parse_book(shelf_actor: &str, object: &Value) -> Result<IncomingBook, Str
         return Err(format!("license: {}", serde_json::to_string(&reason).unwrap_or_default()));
     }
     let links = object.get("url").and_then(Value::as_array).cloned().unwrap_or_default();
-    let epub = links
-        .iter()
-        .find(|l| l.get("mediaType").and_then(Value::as_str) == Some("application/epub+zip"))
-        .ok_or("no EPUB link")?;
+    let epub = links.iter().find(|l| l.get("mediaType").and_then(Value::as_str) == Some("application/epub+zip")).ok_or("no EPUB link")?;
     let epub_url = epub.get("href").and_then(Value::as_str).ok_or("EPUB link without href")?.to_string();
     if super::domain_of(&epub_url) != actor_domain {
         return Err("EPUB file is on a different host than the actor".into());
@@ -188,7 +184,8 @@ pub fn parse_book(shelf_actor: &str, object: &Value) -> Result<IncomingBook, Str
         return Err("invalid sha256".into());
     }
     let epub_size = epub.get("size").and_then(Value::as_i64).ok_or("EPUB without size")?;
-    let cover_url = object.get("icon").and_then(|i| i.get("url")).and_then(id_of).filter(|u| u.starts_with("https://") || u.starts_with("http://"));
+    let cover_url =
+        object.get("icon").and_then(|i| i.get("url")).and_then(id_of).filter(|u| u.starts_with("https://") || u.starts_with("http://"));
     let title = s("name").filter(|t| !t.trim().is_empty()).ok_or("book without title")?;
     let cut = |k: &str, n: usize| s(k).map(|v| v.trim().chars().take(n).collect::<String>()).filter(|v| !v.is_empty());
     let page_url = links
@@ -366,7 +363,8 @@ pub async fn status(State(state): State<AppState>, user: AuthUser) -> Json<FedSt
     } else {
         0
     };
-    let enabled: i64 = sqlx::query_scalar("SELECT fediverse FROM users WHERE id = $1").bind(user.0.id).fetch_one(&state.db).await.unwrap_or(0);
+    let enabled: i64 =
+        sqlx::query_scalar("SELECT fediverse FROM users WHERE id = $1").bind(user.0.id).fetch_one(&state.db).await.unwrap_or(0);
     Json(FedStatus { available: host.is_some() && mode != super::Mode::Off, enabled: enabled != 0, mode, host, pending_instances })
 }
 
@@ -433,7 +431,8 @@ pub const SUGGESTIONS: &[Suggestion] = &[
     Suggestion {
         handle: "@esperanto@gufujo.legejo.se",
         name: "Esperantaj klasikaĵoj",
-        summary: "Kvin klasikaĵoj de la Esperanta literaturo, liberaj de kopirajto: originaloj kaj tradukoj de Zamenhof kaj liaj samtempuloj.",
+        summary:
+            "Kvin klasikaĵoj de la Esperanta literaturo, liberaj de kopirajto: originaloj kaj tradukoj de Zamenhof kaj liaj samtempuloj.",
         language: "eo",
     },
     Suggestion {
@@ -677,11 +676,7 @@ pub struct ActorParam {
     actor: String,
 }
 
-pub async fn unfollow(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Query(q): Query<ActorParam>,
-) -> Result<StatusCode, Response> {
+pub async fn unfollow(State(state): State<AppState>, user: AuthUser, Query(q): Query<ActorParam>) -> Result<StatusCode, Response> {
     let removed = sqlx::query("DELETE FROM ap_follows WHERE user_id = $1 AND remote_actor_iri = $2")
         .bind(user.0.id)
         .bind(&q.actor)
@@ -698,10 +693,8 @@ pub async fn unfollow(
 
 /// When no local user follows a shelf any more: Undo{Follow} and forget its books.
 pub async fn end_follow_if_unused(state: &AppState, shelf_actor: &str) -> anyhow::Result<()> {
-    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ap_follows WHERE remote_actor_iri = $1")
-        .bind(shelf_actor)
-        .fetch_one(&state.db)
-        .await?;
+    let left: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM ap_follows WHERE remote_actor_iri = $1").bind(shelf_actor).fetch_one(&state.db).await?;
     if left > 0 {
         return Ok(());
     }
@@ -762,7 +755,12 @@ pub struct FoundBook {
 /// word of a search, in title, author, series or category. The shelves are
 /// kept here, so this is a look at the database; few enough to match in
 /// memory, folded.
-pub(crate) async fn search_followed(state: &AppState, user_id: i64, words: &[Vec<String>], limit: usize) -> Result<Vec<FoundBook>, Response> {
+pub(crate) async fn search_followed(
+    state: &AppState,
+    user_id: i64,
+    words: &[Vec<String>],
+    limit: usize,
+) -> Result<Vec<FoundBook>, Response> {
     if super::active(state).await.is_none() {
         return Ok(Vec::new());
     }
@@ -816,11 +814,7 @@ async fn user_follows(state: &AppState, user_id: i64, actor: &str) -> Result<boo
     Ok(n > 0)
 }
 
-pub async fn books(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Query(q): Query<ActorParam>,
-) -> Result<Json<Vec<RemoteBook>>, Response> {
+pub async fn books(State(state): State<AppState>, user: AuthUser, Query(q): Query<ActorParam>) -> Result<Json<Vec<RemoteBook>>, Response> {
     if !user_follows(&state, user.0.id, &q.actor).await? {
         return Err(err(StatusCode::NOT_FOUND, "not found"));
     }
@@ -944,12 +938,11 @@ pub async fn import(
     .execute(&state.db)
     .await
     .map_err(internal)?;
-    let book: crate::books::Book =
-        sqlx::query_as(&format!("SELECT {} FROM books WHERE id = $1", crate::books::BOOK_COLUMNS))
-            .bind(book.id)
-            .fetch_one(&state.db)
-            .await
-            .map_err(internal)?;
+    let book: crate::books::Book = sqlx::query_as(&format!("SELECT {} FROM books WHERE id = $1", crate::books::BOOK_COLUMNS))
+        .bind(book.id)
+        .fetch_one(&state.db)
+        .await
+        .map_err(internal)?;
     tracing::info!("fed: {} imported for user {}", req.object_iri, user.0.id);
     crate::audit::log(
         &state,

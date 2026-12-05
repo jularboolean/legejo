@@ -51,8 +51,7 @@ pub struct ShelfDetail {
 
 /// A restricted shelf is stored as private with the `restricted` flag set, so
 /// that a server without the flag treats it as private.
-pub(crate) const VISIBILITY_EXPR: &str =
-    "CASE WHEN s.visibility = 'private' AND s.restricted <> 0 THEN 'restricted' ELSE s.visibility END";
+pub(crate) const VISIBILITY_EXPR: &str = "CASE WHEN s.visibility = 'private' AND s.restricted <> 0 THEN 'restricted' ELSE s.visibility END";
 
 /// SQL condition: the shelf `s` is shared with the user bound to `user_param`,
 /// either with everyone on the instance or with them by name.
@@ -70,7 +69,6 @@ const SHELF_COLUMNS: &str = "s.id, s.name, \
      COUNT(sb.book_id) AS book_count, s.ap_slug, \
      (SELECT COUNT(*) FROM ap_followers f WHERE f.shelf_id = s.id) AS followers";
 
-
 fn internal(e: anyhow::Error) -> Response {
     tracing::error!("internal error: {e:#}");
     (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": "internal error" }))).into_response()
@@ -85,8 +83,7 @@ fn unprocessable(msg: &str) -> Response {
 }
 
 fn conflict() -> Response {
-    (StatusCode::CONFLICT, Json(serde_json::json!({ "error": "a shelf with that name already exists" })))
-        .into_response()
+    (StatusCode::CONFLICT, Json(serde_json::json!({ "error": "a shelf with that name already exists" }))).into_response()
 }
 
 /// Fill in the federation fields and the members the query can't.
@@ -104,11 +101,8 @@ async fn decorate(state: &AppState, user_id: i64, shelves: &mut [Shelf]) {
     .fetch_all(&state.db)
     .await
     .unwrap_or_default();
-    let username: String = sqlx::query_scalar("SELECT username FROM users WHERE id = $1")
-        .bind(user_id)
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or_default();
+    let username: String =
+        sqlx::query_scalar("SELECT username FROM users WHERE id = $1").bind(user_id).fetch_one(&state.db).await.unwrap_or_default();
     let host = state.fed.config().map(|c| c.host.clone());
     for shelf in shelves {
         shelf.suggested_slug = crate::fed::slugify(&format!("{username}-{}", shelf.name));
@@ -119,24 +113,20 @@ async fn decorate(state: &AppState, user_id: i64, shelves: &mut [Shelf]) {
         // The list is kept while the shelf is in another mode, but only a
         // restricted shelf reports it.
         if shelf.visibility == "restricted" {
-            shelf.members = members
-                .iter()
-                .filter(|m| m.0 == shelf.id)
-                .map(|m| Member { id: m.1, username: m.2.clone(), has_avatar: m.3 })
-                .collect();
+            shelf.members =
+                members.iter().filter(|m| m.0 == shelf.id).map(|m| Member { id: m.1, username: m.2.clone(), has_avatar: m.3 }).collect();
         }
     }
 }
 
 /// The books on a shelf that may not federate, with the reason for each.
 pub(crate) async fn blocking_books(state: &AppState, shelf_id: i64) -> Result<Vec<serde_json::Value>, Response> {
-    let books: Vec<Book> = sqlx::query_as(&format!(
-        "SELECT {BOOK_COLUMNS_B} FROM books b JOIN shelf_books sb ON sb.book_id = b.id WHERE sb.shelf_id = $1"
-    ))
-    .bind(shelf_id)
-    .fetch_all(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let books: Vec<Book> =
+        sqlx::query_as(&format!("SELECT {BOOK_COLUMNS_B} FROM books b JOIN shelf_books sb ON sb.book_id = b.id WHERE sb.shelf_id = $1"))
+            .bind(shelf_id)
+            .fetch_all(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
     Ok(books
         .iter()
         .filter_map(|b| match crate::license::federable(&b.license_facts(), crate::license::current_year()) {
@@ -147,11 +137,7 @@ pub(crate) async fn blocking_books(state: &AppState, shelf_id: i64) -> Result<Ve
 }
 
 pub(crate) fn not_federable(blocking: Vec<serde_json::Value>) -> Response {
-    (
-        StatusCode::UNPROCESSABLE_ENTITY,
-        Json(serde_json::json!({ "error": "books not federable", "blocking": blocking })),
-    )
-        .into_response()
+    (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": "books not federable", "blocking": blocking }))).into_response()
 }
 
 async fn fetch_shelf(state: &AppState, user_id: i64, shelf_id: i64) -> Result<Shelf, Response> {
@@ -187,11 +173,7 @@ pub async fn list(State(state): State<AppState>, user: AuthUser) -> Result<Json<
     Ok(Json(shelves))
 }
 
-pub async fn get_one(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<Json<ShelfDetail>, Response> {
+pub async fn get_one(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<Json<ShelfDetail>, Response> {
     let shelf = fetch_shelf(&state, user.0.id, id).await?;
     let books: Vec<Book> = sqlx::query_as(&format!(
         "SELECT {BOOK_COLUMNS_B}, {percent} AS progress_percent FROM books b
@@ -224,18 +206,22 @@ pub async fn create(
         return Err(unprocessable("name must not be empty"));
     }
 
-    let result = sqlx::query_scalar::<_, i64>(
-        "INSERT INTO shelves (owner_id, name) VALUES ($1, $2) RETURNING id",
-    )
-    .bind(user.0.id)
-    .bind(name)
-    .fetch_one(&state.db)
-    .await;
+    let result = sqlx::query_scalar::<_, i64>("INSERT INTO shelves (owner_id, name) VALUES ($1, $2) RETURNING id")
+        .bind(user.0.id)
+        .bind(name)
+        .fetch_one(&state.db)
+        .await;
 
     match result {
         Ok(id) => {
             let shelf = fetch_shelf(&state, user.0.id, id).await?;
-            crate::audit::log(&state, crate::audit::by(&user.0), "shelf.created", serde_json::json!({ "shelf_id": id, "name": shelf.name })).await;
+            crate::audit::log(
+                &state,
+                crate::audit::by(&user.0),
+                "shelf.created",
+                serde_json::json!({ "shelf_id": id, "name": shelf.name }),
+            )
+            .await;
             Ok((StatusCode::CREATED, Json(shelf)))
         }
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => Err(conflict()),
@@ -428,11 +414,7 @@ pub async fn search_users(
     Ok(Json(users))
 }
 
-pub async fn delete(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<StatusCode, Response> {
+pub async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<StatusCode, Response> {
     // Retract a federated shelf before deleting it: the follower rows needed
     // to address the Delete are removed along with the shelf.
     let existing = fetch_shelf(&state, user.0.id, id).await.ok();
@@ -460,9 +442,9 @@ pub async fn delete(
     .bind(id)
     .bind(user.0.id)
     .bind(now_ts())
-        .execute(&state.db)
-        .await
-        .map_err(|e| internal(e.into()))?;
+    .execute(&state.db)
+    .await
+    .map_err(|e| internal(e.into()))?;
     let path = shelf_cover_path(&state, id);
     let _ = tokio::fs::remove_file(&path).await;
     state.storage.remove(&path).await;
@@ -498,9 +480,7 @@ pub async fn upload_cover(
     fetch_shelf(&state, user.0.id, id).await?;
     let (bytes, mime) = crate::images::cover(&state, &mut multipart).await?;
 
-    tokio::fs::create_dir_all(state.data_dir.join("shelf_covers"))
-        .await
-        .map_err(|e| internal(e.into()))?;
+    tokio::fs::create_dir_all(state.data_dir.join("shelf_covers")).await.map_err(|e| internal(e.into()))?;
     let path = shelf_cover_path(&state, id);
     tokio::fs::write(&path, &bytes).await.map_err(|e| internal(e.into()))?;
     state.storage.persist(&path).await.map_err(internal)?;
@@ -516,11 +496,7 @@ pub async fn upload_cover(
     Ok(Json(fetch_shelf(&state, user.0.id, id).await?))
 }
 
-pub async fn delete_cover(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<Json<Shelf>, Response> {
+pub async fn delete_cover(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<Json<Shelf>, Response> {
     let result = sqlx::query("UPDATE shelves SET cover_mime = NULL WHERE id = $1 AND owner_id = $2")
         .bind(id)
         .bind(user.0.id)
@@ -536,18 +512,13 @@ pub async fn delete_cover(
     Ok(Json(fetch_shelf(&state, user.0.id, id).await?))
 }
 
-pub async fn cover(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<Response, Response> {
-    let mime: Option<Option<String>> =
-        sqlx::query_scalar("SELECT cover_mime FROM shelves WHERE id = $1 AND owner_id = $2")
-            .bind(id)
-            .bind(user.0.id)
-            .fetch_optional(&state.db)
-            .await
-            .map_err(|e| internal(e.into()))?;
+pub async fn cover(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<Response, Response> {
+    let mime: Option<Option<String>> = sqlx::query_scalar("SELECT cover_mime FROM shelves WHERE id = $1 AND owner_id = $2")
+        .bind(id)
+        .bind(user.0.id)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
     let mime = mime.flatten().ok_or_else(not_found)?;
     let data = tokio::fs::read(shelf_cover_on_disk(&state, id).await).await.map_err(|_| not_found())?;
     Ok((crate::images::headers(&mime), [(header::CACHE_CONTROL, "private, no-cache")], data).into_response())

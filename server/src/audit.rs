@@ -67,7 +67,11 @@ pub(crate) async fn prune(state: &AppState) {
     let steps = [
         ("log entries", "DELETE FROM activity_log WHERE at < $1", year_ago.clone()),
         ("shelf events", "DELETE FROM shelf_events WHERE at < $1", year_ago.clone()),
-        ("highlights in the trash", "DELETE FROM annotation_trash WHERE trashed_at < $1", crate::db::ts_in_days(-crate::annotations::TRASH_DAYS)),
+        (
+            "highlights in the trash",
+            "DELETE FROM annotation_trash WHERE trashed_at < $1",
+            crate::db::ts_in_days(-crate::annotations::TRASH_DAYS),
+        ),
         ("deleted books noted for Kobo", "DELETE FROM kobo_deleted_books WHERE deleted_at < $1", year_ago),
         ("sessions", "DELETE FROM sessions WHERE expires_at < $1", now.clone()),
         ("unconfirmed registrations", "DELETE FROM users WHERE verify_token IS NOT NULL AND verify_expires < $1", now),
@@ -119,7 +123,9 @@ pub async fn list(State(state): State<AppState>, _admin: AdminUser, Query(q): Qu
     let limit = q.limit.unwrap_or(50).clamp(1, 200);
     let action = q.action.unwrap_or_default();
     // "book" matches book.*; "book.uploaded" matches exactly.
-    let (exact, prefix) = if action.contains('.') { (action.clone(), String::new()) } else if action.is_empty() {
+    let (exact, prefix) = if action.contains('.') {
+        (action.clone(), String::new())
+    } else if action.is_empty() {
         (String::new(), String::new())
     } else {
         (String::new(), format!("{action}."))
@@ -165,12 +171,37 @@ mod tests {
         let (ada, _) = add_user(&db, "ada").await;
         let past = "2000-01-01T00:00:00.000Z";
         let future = "2999-01-01T00:00:00.000Z";
-        sqlx::query("INSERT INTO sessions (token, user_id, expires_at) VALUES ('old', ?, ?)").bind(ada).bind(past).execute(&db).await.unwrap();
-        sqlx::query("INSERT INTO users (username, password_hash, verify_token, verify_expires) VALUES ('pending', 'x', 't1', ?)").bind(future).execute(&db).await.unwrap();
-        sqlx::query("INSERT INTO users (username, password_hash, verify_token, verify_expires) VALUES ('stale', 'x', 't2', ?)").bind(past).execute(&db).await.unwrap();
-        sqlx::query("INSERT INTO users (username, password_hash, invite_token, invite_expires) VALUES ('invited', 'x', 't3', ?)").bind(past).execute(&db).await.unwrap();
-        sqlx::query("INSERT INTO activity_log (at, action, details) VALUES (?, 'user.registered', '{}')").bind(past).execute(&db).await.unwrap();
-        sqlx::query("INSERT INTO activity_log (at, action, details) VALUES (?, 'user.registered', '{}')").bind(crate::db::now_ts()).execute(&db).await.unwrap();
+        sqlx::query("INSERT INTO sessions (token, user_id, expires_at) VALUES ('old', ?, ?)")
+            .bind(ada)
+            .bind(past)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO users (username, password_hash, verify_token, verify_expires) VALUES ('pending', 'x', 't1', ?)")
+            .bind(future)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO users (username, password_hash, verify_token, verify_expires) VALUES ('stale', 'x', 't2', ?)")
+            .bind(past)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO users (username, password_hash, invite_token, invite_expires) VALUES ('invited', 'x', 't3', ?)")
+            .bind(past)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO activity_log (at, action, details) VALUES (?, 'user.registered', '{}')")
+            .bind(past)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO activity_log (at, action, details) VALUES (?, 'user.registered', '{}')")
+            .bind(crate::db::now_ts())
+            .execute(&db)
+            .await
+            .unwrap();
 
         super::prune(&state).await;
 

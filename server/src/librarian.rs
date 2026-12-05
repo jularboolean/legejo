@@ -288,17 +288,16 @@ pub(crate) async fn used_this_hour(state: &AppState, user_id: i64, kind: &str) -
 
 /// A request to the model, for the limit and the operator's view of the use.
 pub(crate) async fn record(state: &AppState, user_id: i64, kind: &str, model: &str, prompt_tokens: i64, completion_tokens: i64) {
-    let _ = sqlx::query(
-        "INSERT INTO ai_usage (user_id, at, model, prompt_tokens, completion_tokens, kind) VALUES ($1, $2, $3, $4, $5, $6)",
-    )
-    .bind(user_id)
-    .bind(now_ts())
-    .bind(model)
-    .bind(prompt_tokens)
-    .bind(completion_tokens)
-    .bind(kind)
-    .execute(&state.db)
-    .await;
+    let _ =
+        sqlx::query("INSERT INTO ai_usage (user_id, at, model, prompt_tokens, completion_tokens, kind) VALUES ($1, $2, $3, $4, $5, $6)")
+            .bind(user_id)
+            .bind(now_ts())
+            .bind(model)
+            .bind(prompt_tokens)
+            .bind(completion_tokens)
+            .bind(kind)
+            .execute(&state.db)
+            .await;
 }
 
 /// Whether the user has turned the librarian on for themselves.
@@ -331,11 +330,7 @@ pub struct Answer {
     completion_tokens: i64,
 }
 
-pub async fn ask(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Json(req): Json<Question>,
-) -> Result<Json<Answer>, Response> {
+pub async fn ask(State(state): State<AppState>, user: AuthUser, Json(req): Json<Question>) -> Result<Json<Answer>, Response> {
     let Some(ai) = state.live.ai() else {
         return Err(fail(StatusCode::NOT_FOUND, "off"));
     };
@@ -415,7 +410,9 @@ pub async fn ask(
         // Too many for that: a quick pass by title, author and shelves, and
         // a close reading of what it turns up.
         let mut briefs: Vec<String> = books.iter().map(|b| brief(b, &of(&shelves, b.id), &of(&tags, b.id), None)).collect();
-        briefs.extend(shared.iter().map(|h| brief(&h.book, &[], &[], Some(&format!("not the user's own: on the shared shelf {}", h.shelf_name)))));
+        briefs.extend(
+            shared.iter().map(|h| brief(&h.book, &[], &[], Some(&format!("not the user's own: on the shared shelf {}", h.shelf_name)))),
+        );
         let parts = briefs.chunks(QUICK_PART).map(|part| format!("CATALOGUE\n{}", part.join("\n"))).collect();
         ask_parts(&state, &ai, QUICK_PASS, parts, &question, &mut used).await
     };

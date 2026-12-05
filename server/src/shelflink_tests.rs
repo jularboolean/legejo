@@ -126,7 +126,11 @@ async fn a_link_gives_the_shelf_to_whoever_holds_it_until_it_is_taken_back() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // A link past its last day is not there.
-    sqlx::query("UPDATE shelf_links SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").bind(another["id"].as_i64().unwrap()).execute(&db).await.unwrap();
+    sqlx::query("UPDATE shelf_links SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?")
+        .bind(another["id"].as_i64().unwrap())
+        .execute(&db)
+        .await
+        .unwrap();
     let (status, _, _) = open(&app, &format!("/api/opds/shared/{}", another["token"].as_str().unwrap())).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
@@ -175,7 +179,14 @@ async fn a_followed_link_is_a_shelf_among_those_shared_with_you() {
         assert_eq!(v["error"], "not a shelf link");
     }
     // A link nobody made.
-    let (status, v) = send(&app, Method::POST, "/api/linked-shelves", Some(&b), Some(json!({ "url": format!("{there}/api/opds/shared/{}", "ab".repeat(32)) }))).await;
+    let (status, v) = send(
+        &app,
+        Method::POST,
+        "/api/linked-shelves",
+        Some(&b),
+        Some(json!({ "url": format!("{there}/api/opds/shared/{}", "ab".repeat(32)) })),
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_GATEWAY, "{v}");
     assert_eq!(v["error"], "missing");
 
@@ -217,12 +228,20 @@ async fn a_followed_link_is_a_shelf_among_those_shared_with_you() {
     let enc = |s: &str| url::form_urlencoded::byte_serialize(s.as_bytes()).collect::<String>();
     let res = app
         .clone()
-        .oneshot(Request::builder().uri(format!("/api/linked-shelves/{id}/image?url={}", enc(&cover))).header(header::COOKIE, &b).body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/linked-shelves/{id}/image?url={}", enc(&cover)))
+                .header(header::COOKIE, &b)
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     assert!(res.headers()[header::CONTENT_TYPE].to_str().unwrap().starts_with("image/"));
-    let (status, v) = send(&app, Method::GET, &format!("/api/linked-shelves/{id}/image?url={}", enc(&format!("{there}/api/health"))), Some(&b), None).await;
+    let (status, v) =
+        send(&app, Method::GET, &format!("/api/linked-shelves/{id}/image?url={}", enc(&format!("{there}/api/health"))), Some(&b), None)
+            .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
     let outside = json!({ "href": format!("{there}/api/books/{manual}/file"), "title": "x", "format": "epub" });
     let (status, _) = send(&app, Method::POST, &format!("/api/linked-shelves/{id}/import"), Some(&b), Some(outside)).await;
@@ -264,7 +283,12 @@ async fn a_followed_link_is_a_shelf_among_those_shared_with_you() {
 
     // It answers again. The list finds out by itself, in the background, once
     // what it knew has grown old: it answers at once with the old, then with the new.
-    sqlx::query("UPDATE linked_shelves SET url = ?, checked_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").bind(&address).bind(id).execute(&db).await.unwrap();
+    sqlx::query("UPDATE linked_shelves SET url = ?, checked_at = '2020-01-01T00:00:00.000Z' WHERE id = ?")
+        .bind(&address)
+        .bind(id)
+        .execute(&db)
+        .await
+        .unwrap();
     let (_, v) = send(&app, Method::GET, "/api/linked-shelves", Some(&b), None).await;
     assert_eq!(v[0]["state"], "unreachable", "not waited for");
     let mut state_now = String::new();

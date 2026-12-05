@@ -25,8 +25,7 @@ const MAX_TEXT_CHARS: usize = 500;
 
 /// Joins the three position tables onto `books b`. `$1` must be the user id.
 /// kosync_progress has at most one row per user and book (see the migration).
-pub(crate) const PROGRESS_JOINS: &str =
-    "LEFT JOIN reading_progress rp ON rp.book_id = b.id AND rp.user_id = $1
+pub(crate) const PROGRESS_JOINS: &str = "LEFT JOIN reading_progress rp ON rp.book_id = b.id AND rp.user_id = $1
      LEFT JOIN kobo_reading_state ks ON ks.book_id = b.id AND ks.user_id = $1
      LEFT JOIN kosync_progress kp ON kp.book_id = b.id AND kp.user_id = $1";
 
@@ -68,10 +67,7 @@ pub(crate) fn koreader_wins(backend: Backend) -> String {
 /// True when the Kobo position is the most recent one that carries a percent.
 pub(crate) fn kobo_wins(backend: Backend) -> String {
     let percent = kobo_percent(backend);
-    format!(
-        "({percent} IS NOT NULL AND (rp.updated_at IS NULL OR ks.updated_at > rp.updated_at) AND NOT {})",
-        koreader_wins(backend)
-    )
+    format!("({percent} IS NOT NULL AND (rp.updated_at IS NULL OR ks.updated_at > rp.updated_at) AND NOT {})", koreader_wins(backend))
 }
 
 /// True when the device's last word on the book is that it is unread
@@ -205,11 +201,7 @@ async fn kobo_line(state: &AppState, uuid: &str, reading_state: &str) -> Option<
     }
 }
 
-pub async fn get(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<Json<Progress>, Response> {
+pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<Json<Progress>, Response> {
     type Row = (Option<String>, Option<f64>, Option<String>, Option<String>, String, Option<String>, String);
     let row: Option<Row> = sqlx::query_as(&format!(
         "SELECT CASE WHEN {kobo_wins} OR {ko_wins} THEN NULL ELSE rp.cfi END,
@@ -402,10 +394,7 @@ mod tests {
             req = req.header(header::COOKIE, cookie);
         }
         let req = match body {
-            Some(body) => req
-                .header(header::CONTENT_TYPE, "application/json")
-                .body(Body::from(body.to_string()))
-                .unwrap(),
+            Some(body) => req.header(header::CONTENT_TYPE, "application/json").body(Body::from(body.to_string())).unwrap(),
             None => req.body(Body::empty()).unwrap(),
         };
         let res = app.clone().oneshot(req).await.unwrap();
@@ -628,9 +617,7 @@ mod tests {
         let bo_book = add_book(&db, bo, "Bos").await;
         put(&app, &format!("/api/books/{anna_book}/progress"), &anna_cookie, json!({ "cfi": "a", "percent": 0.1 })).await;
         put(&app, &format!("/api/books/{bo_book}/progress"), &bo_cookie, json!({ "cfi": "b", "percent": 0.2 })).await;
-        let count = || async {
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM reading_progress").fetch_one(&db).await.unwrap()
-        };
+        let count = || async { sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM reading_progress").fetch_one(&db).await.unwrap() };
         assert_eq!(count().await, 2);
 
         let (status, _) = send(&app, Method::DELETE, &format!("/api/books/{anna_book}"), Some(&anna_cookie), None).await;
@@ -657,12 +644,13 @@ pub async fn set_read(
     Path(book_id): Path<i64>,
     Json(req): Json<SetRead>,
 ) -> Result<StatusCode, Response> {
-    let book: Option<(String, String, String)> = sqlx::query_as("SELECT uuid, title, created_at FROM books WHERE id = $1 AND owner_id = $2")
-        .bind(book_id)
-        .bind(user.0.id)
-        .fetch_optional(&state.db)
-        .await
-        .map_err(|e| internal(e.into()))?;
+    let book: Option<(String, String, String)> =
+        sqlx::query_as("SELECT uuid, title, created_at FROM books WHERE id = $1 AND owner_id = $2")
+            .bind(book_id)
+            .bind(user.0.id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
     let Some((uuid, title, created_at)) = book else { return Err(not_found()) };
     let has_kobo = sqlx::query_scalar::<_, Option<String>>("SELECT kobo_token FROM users WHERE id = $1")
         .bind(user.0.id)
@@ -673,9 +661,18 @@ pub async fn set_read(
     let now = now_ts();
     let mut tx = state.db.begin().await.map_err(|e| internal(e.into()))?;
     if req.read {
-        sqlx::query("UPDATE books SET read_at = $1 WHERE id = $2").bind(&now).bind(book_id).execute(&mut *tx).await.map_err(|e| internal(e.into()))?;
+        sqlx::query("UPDATE books SET read_at = $1 WHERE id = $2")
+            .bind(&now)
+            .bind(book_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| internal(e.into()))?;
     } else {
-        sqlx::query("UPDATE books SET read_at = NULL WHERE id = $1").bind(book_id).execute(&mut *tx).await.map_err(|e| internal(e.into()))?;
+        sqlx::query("UPDATE books SET read_at = NULL WHERE id = $1")
+            .bind(book_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| internal(e.into()))?;
         for table in ["reading_progress", "kosync_progress"] {
             sqlx::query(&format!("DELETE FROM {table} WHERE user_id = $1 AND book_id = $2"))
                 .bind(user.0.id)

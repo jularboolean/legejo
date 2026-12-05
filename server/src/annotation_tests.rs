@@ -23,12 +23,21 @@ async fn highlights_and_notes_belong_to_the_owner_of_the_book() {
     assert_eq!(v["annotation_count"], 0);
 
     // A highlight, and one with a note. The passage is tidied, the note trimmed.
-    let (status, h) = send(&app, Method::POST, &url, Some(&a), Some(json!({ "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:9)", "text": "  Det var\n en afton " }))).await;
+    let (status, h) =
+        send(&app, Method::POST, &url, Some(&a), Some(json!({ "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:9)", "text": "  Det var\n en afton " })))
+            .await;
     assert_eq!(status, StatusCode::CREATED, "{h}");
     assert_eq!(h["text"], "Det var en afton");
     assert_eq!(h["source"], "web");
     assert!(h["note"].is_null());
-    let (status, n) = send(&app, Method::POST, &url, Some(&a), Some(json!({ "cfi": "epubcfi(/6/4!/4/4,/1:0,/1:5)", "text": "Stockholm", "note": "  Början.  " }))).await;
+    let (status, n) = send(
+        &app,
+        Method::POST,
+        &url,
+        Some(&a),
+        Some(json!({ "cfi": "epubcfi(/6/4!/4/4,/1:0,/1:5)", "text": "Stockholm", "note": "  Början.  " })),
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{n}");
     assert_eq!(n["note"], "Början.");
     let (_, v) = send(&app, Method::GET, &url, Some(&a), None).await;
@@ -48,7 +57,8 @@ async fn highlights_and_notes_belong_to_the_owner_of_the_book() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // The note of a highlight: added, then taken away with an empty one.
-    let (status, v) = send(&app, Method::PUT, &format!("/api/annotations/{hid}"), Some(&a), Some(json!({ "note": "En kväll i augusti" }))).await;
+    let (status, v) =
+        send(&app, Method::PUT, &format!("/api/annotations/{hid}"), Some(&a), Some(json!({ "note": "En kväll i augusti" }))).await;
     assert_eq!(status, StatusCode::OK, "{v}");
     assert_eq!(v["note"], "En kväll i augusti");
     assert_eq!(v["text"], "Det var en afton", "the passage is not touched");
@@ -85,8 +95,22 @@ async fn the_export_is_a_markdown_file_of_quotes_and_notes() {
     let (book, _) = add_book(&db, alice, "Röda rummet: en skildring").await;
     sqlx::query("UPDATE books SET author = 'August Strindberg' WHERE id = ?").bind(book).execute(&db).await.unwrap();
     let url = format!("/api/books/{book}/annotations");
-    send(&app, Method::POST, &url, Some(&a), Some(json!({ "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:9)", "text": "Det var en afton i början af maj." }))).await;
-    send(&app, Method::POST, &url, Some(&a), Some(json!({ "cfi": "epubcfi(/6/4!/4/4,/1:0,/1:5)", "text": "Stockholm", "note": "Staden som huvudperson." }))).await;
+    send(
+        &app,
+        Method::POST,
+        &url,
+        Some(&a),
+        Some(json!({ "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:9)", "text": "Det var en afton i början af maj." })),
+    )
+    .await;
+    send(
+        &app,
+        Method::POST,
+        &url,
+        Some(&a),
+        Some(json!({ "cfi": "epubcfi(/6/4!/4/4,/1:0,/1:5)", "text": "Stockholm", "note": "Staden som huvudperson." })),
+    )
+    .await;
 
     let req = Request::builder().uri(format!("{url}/export")).header(header::COOKIE, &a).body(Body::empty()).unwrap();
     let res = app.clone().oneshot(req).await.unwrap();
@@ -129,12 +153,17 @@ async fn all_of_a_users_notes_come_together_with_their_books() {
     let (rr, _) = add_book(&db, alice, "Röda rummet").await;
     let (hb, _) = add_book(&db, alice, "Hemsöborna").await;
     let (bobs, _) = add_book(&db, bob, "Bobs bok").await;
-    for (book, cookie, text, note) in [
-        (rr, &a, "Det var en afton", None),
-        (hb, &a, "Han kom som ett yrväder", Some("Början.")),
-        (bobs, &b, "Bobs mening", None),
-    ] {
-        let (status, _) = send(&app, Method::POST, &format!("/api/books/{book}/annotations"), Some(cookie), Some(json!({ "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:9)", "text": text, "note": note }))).await;
+    for (book, cookie, text, note) in
+        [(rr, &a, "Det var en afton", None), (hb, &a, "Han kom som ett yrväder", Some("Början.")), (bobs, &b, "Bobs mening", None)]
+    {
+        let (status, _) = send(
+            &app,
+            Method::POST,
+            &format!("/api/books/{book}/annotations"),
+            Some(cookie),
+            Some(json!({ "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:9)", "text": text, "note": note })),
+        )
+        .await;
         assert_eq!(status, StatusCode::CREATED);
     }
 
@@ -172,24 +201,40 @@ async fn a_highlight_knows_its_chapter_share_and_page_without_seeming_changed() 
     let url = format!("/api/books/{book}/annotations");
 
     // Made with its place; what is not a place is left out.
-    let (status, h) = send(&app, Method::POST, &url, Some(&a), Some(json!({
-        "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:9)", "text": "Det var en afton",
-        "place": { "chapter": " Första kapitlet ", "percent": 0.12345, "page": 7, "secret": "x" }
-    }))).await;
+    let (status, h) = send(
+        &app,
+        Method::POST,
+        &url,
+        Some(&a),
+        Some(json!({
+            "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:9)", "text": "Det var en afton",
+            "place": { "chapter": " Första kapitlet ", "percent": 0.12345, "page": 7, "secret": "x" }
+        })),
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{h}");
     assert_eq!(h["place"], json!({ "chapter": "Första kapitlet", "percent": 0.123, "page": "7" }));
 
     // One made before places were kept is given its place later, and does
     // not count as changed: a device goes by updated_at.
-    let (_, old) = send(&app, Method::POST, &url, Some(&a), Some(json!({ "cfi": "epubcfi(/6/8!/4/2,/1:0,/1:5)", "text": "Stockholm" }))).await;
+    let (_, old) =
+        send(&app, Method::POST, &url, Some(&a), Some(json!({ "cfi": "epubcfi(/6/8!/4/2,/1:0,/1:5)", "text": "Stockholm" }))).await;
     assert!(old["place"].is_null());
     tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    let (status, placed) = send(&app, Method::PUT, &format!("/api/annotations/{}", old["id"]), Some(&a), Some(json!({ "place": { "chapter": "Andra", "percent": 0.5 } }))).await;
+    let (status, placed) = send(
+        &app,
+        Method::PUT,
+        &format!("/api/annotations/{}", old["id"]),
+        Some(&a),
+        Some(json!({ "place": { "chapter": "Andra", "percent": 0.5 } })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(placed["place"]["chapter"], "Andra");
     assert_eq!(placed["updated_at"], old["updated_at"]);
     // Nonsense is no place, and changes nothing.
-    let (_, same) = send(&app, Method::PUT, &format!("/api/annotations/{}", old["id"]), Some(&a), Some(json!({ "place": { "percent": 7 } }))).await;
+    let (_, same) =
+        send(&app, Method::PUT, &format!("/api/annotations/{}", old["id"]), Some(&a), Some(json!({ "place": { "percent": 7 } }))).await;
     assert_eq!(same["place"]["chapter"], "Andra");
 
     // The list of all of them carries it.

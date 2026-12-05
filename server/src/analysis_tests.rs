@@ -159,5 +159,9 @@ async fn a_pack_with_extras_gives_grammar_a_level_and_tables_of_forms() {
     assert_eq!(status, StatusCode::OK, "{f}");
     assert_eq!(f["word"], "blorp");
     let tables = f["tables"].as_array().unwrap();
-    assert!(tables.iter().any(|t| t["title"] == serde_json::json!(["past"]) && t["rows"].as_array().unwrap().iter().any(|r| r["form"] == "blorped" && r["this"] == true)), "{f}");
+    assert!(
+        tables.iter().any(|t| t["title"] == serde_json::json!(["past"])
+            && t["rows"].as_array().unwrap().iter().any(|r| r["form"] == "blorped" && r["this"] == true)),
+        "{f}"
+    );
 }

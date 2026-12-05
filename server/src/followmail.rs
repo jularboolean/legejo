@@ -91,14 +91,13 @@ pub(crate) async fn round(state: &AppState) -> anyhow::Result<usize> {
         }
         // Claimed by this process, or already by another.
         let now = now_ts();
-        let claimed = sqlx::query(
-            "UPDATE users SET follow_mailed_at = $1 WHERE id = $2 AND (follow_mailed_at IS NULL OR follow_mailed_at < $3)",
-        )
-        .bind(&now)
-        .bind(user_id)
-        .bind(&due_before)
-        .execute(&state.db)
-        .await?;
+        let claimed =
+            sqlx::query("UPDATE users SET follow_mailed_at = $1 WHERE id = $2 AND (follow_mailed_at IS NULL OR follow_mailed_at < $3)")
+                .bind(&now)
+                .bind(user_id)
+                .bind(&due_before)
+                .execute(&state.db)
+                .await?;
         if claimed.rows_affected() == 0 {
             continue;
         }

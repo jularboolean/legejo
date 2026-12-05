@@ -44,13 +44,8 @@ async fn build(fed: std::sync::Arc<crate::fed::Fed>, settings: crate::settings::
     sqlx::any::install_default_drivers();
     // One connection that never retires: every query must see the same
     // in-memory database for the whole test.
-    let db = sqlx::any::AnyPoolOptions::new()
-        .max_connections(1)
-        .idle_timeout(None)
-        .max_lifetime(None)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
+    let db =
+        sqlx::any::AnyPoolOptions::new().max_connections(1).idle_timeout(None).max_lifetime(None).connect("sqlite::memory:").await.unwrap();
     sqlx::query("PRAGMA foreign_keys = ON").execute(&db).await.unwrap();
     crate::db::SQLITE_MIGRATOR.run(&db).await.unwrap();
     let data_dir = std::env::temp_dir().join(format!("legejo-test-{}", crate::books::new_uuid()));
@@ -118,10 +113,7 @@ pub async fn send(app: &Router, method: Method, uri: &str, cookie: Option<&str>,
         req = req.header(header::COOKIE, cookie);
     }
     let req = match body {
-        Some(body) => req
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap(),
+        Some(body) => req.header(header::CONTENT_TYPE, "application/json").body(Body::from(body.to_string())).unwrap(),
         None => req.body(Body::empty()).unwrap(),
     };
     let res = app.clone().oneshot(req).await.unwrap();

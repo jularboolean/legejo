@@ -136,7 +136,12 @@ pub struct ConcordanceQuery {
 /// GET /api/books/{id}/analysis/concordance?q=&exact=: the lines of the book
 /// with the word or phrase. Read from the text the search inside the books
 /// keeps when it has the book, else from the file.
-pub async fn concordance(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<ConcordanceQuery>) -> Response {
+pub async fn concordance(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Query(q): Query<ConcordanceQuery>,
+) -> Response {
     let query = q.q.trim().to_string();
     if query.is_empty() || query.chars().count() > QUERY_MAX {
         return bad_request("a word or a phrase");
@@ -176,7 +181,8 @@ mod tests {
 
     #[test]
     fn a_word_is_found_in_its_forms_with_the_text_around_it() {
-        let text = "La hundo dormis. Poste Petro vidis la grandan hundon en la ĝardeno de la domo, kaj du hundoj bojis.\nLa kato ne vidis ĝin.";
+        let text =
+            "La hundo dormis. Poste Petro vidis la grandan hundon en la ĝardeno de la domo, kaj du hundoj bojis.\nLa kato ne vidis ĝin.";
         let stemmer = Stemmer::for_language("eo");
         let found = find(text, "hundo", false, stemmer.as_ref(), None);
         assert_eq!(found.total, 3);

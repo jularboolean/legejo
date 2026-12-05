@@ -47,7 +47,14 @@ async fn a_book_is_read_when_marked_so_and_unread_again_everywhere_when_marked_u
     let dashed = format!("{}-{}-{}-{}-{}", &uuid[0..8], &uuid[8..12], &uuid[12..16], &uuid[16..20], &uuid[20..32]);
 
     // Half read in the web reader, and on the Kobo.
-    let (status, _) = send(&app, Method::PUT, &format!("/api/books/{book}/progress"), Some(&a), Some(json!({ "cfi": "epubcfi(/6/4!/4/2/1:0)", "percent": 0.5 }))).await;
+    let (status, _) = send(
+        &app,
+        Method::PUT,
+        &format!("/api/books/{book}/progress"),
+        Some(&a),
+        Some(json!({ "cfi": "epubcfi(/6/4!/4/2/1:0)", "percent": 0.5 })),
+    )
+    .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     sqlx::query("INSERT INTO kosync_progress (user_id, document, book_id, progress, percentage, updated_at) VALUES (?, 'doc', ?, '/body/p[3]', 0.4, '2026-10-01T00:00:00.000Z')")
         .bind(alice)
@@ -96,7 +103,14 @@ async fn a_book_is_read_when_marked_so_and_unread_again_everywhere_when_marked_u
 
     // Marked as unread on the device: the web's place and the mark by hand go, being older.
     send(&app, Method::PUT, &format!("/api/books/{book}/read"), Some(&a), Some(json!({ "read": true }))).await;
-    send(&app, Method::PUT, &format!("/api/books/{book}/progress"), Some(&a), Some(json!({ "cfi": "epubcfi(/6/4!/4/2/1:0)", "percent": 0.3 }))).await;
+    send(
+        &app,
+        Method::PUT,
+        &format!("/api/books/{book}/progress"),
+        Some(&a),
+        Some(json!({ "cfi": "epubcfi(/6/4!/4/2/1:0)", "percent": 0.3 })),
+    )
+    .await;
     tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     let unread = json!({ "ReadingStates": [{ "StatusInfo": { "Status": "ReadyToRead", "LastModified": crate::db::now_ts(), "TimesStartedReading": 0 },
                                               "CurrentBookmark": { "ProgressPercent": 30, "LastModified": crate::db::now_ts() } }] });
@@ -112,7 +126,14 @@ async fn a_book_is_read_when_marked_so_and_unread_again_everywhere_when_marked_u
         .execute(&db)
         .await
         .unwrap();
-    send(&app, Method::PUT, &format!("/api/books/{book}/progress"), Some(&a), Some(json!({ "cfi": "epubcfi(/6/4!/4/2/1:0)", "percent": 0.6 }))).await;
+    send(
+        &app,
+        Method::PUT,
+        &format!("/api/books/{book}/progress"),
+        Some(&a),
+        Some(json!({ "cfi": "epubcfi(/6/4!/4/2/1:0)", "percent": 0.6 })),
+    )
+    .await;
     let old = json!({ "ReadingStates": [{ "StatusInfo": { "Status": "ReadyToRead", "LastModified": "2020-01-01T00:00:00Z" } }] });
     send(&app, Method::PUT, &format!("/api/kobo/{token}/v1/library/{dashed}/state"), None, Some(old)).await;
     let (_, v) = send(&app, Method::GET, &format!("/api/books/{book}"), Some(&a), None).await;
@@ -120,7 +141,14 @@ async fn a_book_is_read_when_marked_so_and_unread_again_everywhere_when_marked_u
 
     // A stored "unread" from the device that is newer than the web's place counts, even
     // before the device says it again (what an upgrade finds in the database).
-    send(&app, Method::PUT, &format!("/api/books/{book}/progress"), Some(&a), Some(json!({ "cfi": "epubcfi(/6/4!/4/2/1:0)", "percent": 0.7 }))).await;
+    send(
+        &app,
+        Method::PUT,
+        &format!("/api/books/{book}/progress"),
+        Some(&a),
+        Some(json!({ "cfi": "epubcfi(/6/4!/4/2/1:0)", "percent": 0.7 })),
+    )
+    .await;
     sqlx::query("UPDATE kobo_reading_state SET state = ?, updated_at = ? WHERE book_id = ?")
         .bind(json!({ "StatusInfo": { "Status": "ReadyToRead", "LastModified": crate::db::ts_in_hours(1).replace(".000Z", "Z") }, "CurrentBookmark": { "ProgressPercent": 70 } }).to_string())
         .bind(crate::db::ts_in_hours(1))
@@ -139,7 +167,8 @@ async fn a_book_is_read_when_marked_so_and_unread_again_everywhere_when_marked_u
     let (cecilias, _) = add_book(&db, 3, "Hemsöborna").await;
     let (status, _) = send(&app, Method::PUT, &format!("/api/books/{cecilias}/read"), Some(&c), Some(json!({ "read": true }))).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let states: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM kobo_reading_state WHERE book_id = ?").bind(cecilias).fetch_one(&db).await.unwrap();
+    let states: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM kobo_reading_state WHERE book_id = ?").bind(cecilias).fetch_one(&db).await.unwrap();
     assert_eq!(states, 0);
 }
 
@@ -241,11 +270,13 @@ async fn a_place_read_in_the_web_points_the_device_to_the_same_sentence() {
 
     // Read in the web as far as the Gryphon's line: the device is pointed to
     // the sentence those words begin, dated by the web's time.
-    let web = json!({ "cfi": "epubcfi(/6/4[ch1]!/4/4/1:0)", "percent": 0.42, "text": "“Why,” said the Gryphon, “you first form\n into a line" });
+    let web =
+        json!({ "cfi": "epubcfi(/6/4[ch1]!/4/4/1:0)", "percent": 0.42, "text": "“Why,” said the Gryphon, “you first form\n into a line" });
     let (status, _) = send(&app, Method::PUT, &progress_url, Some(&a), Some(web)).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, v) = send(&app, Method::GET, &state_url, None, None).await;
-    let read_at: String = sqlx::query_scalar("SELECT updated_at FROM reading_progress WHERE book_id = ?").bind(book).fetch_one(&db).await.unwrap();
+    let read_at: String =
+        sqlx::query_scalar("SELECT updated_at FROM reading_progress WHERE book_id = ?").bind(book).fetch_one(&db).await.unwrap();
     assert_eq!(v[0]["StatusInfo"]["Status"], "Reading", "{v}");
     assert_eq!(v[0]["StatusInfo"]["TimesStartedReading"], 1);
     assert_eq!(v[0]["LastModified"], read_at);
@@ -256,7 +287,8 @@ async fn a_place_read_in_the_web_points_the_device_to_the_same_sentence() {
     let in_chapter = bookmark["ContentSourceProgressPercent"].as_i64().unwrap();
     assert!((1..50).contains(&in_chapter), "early in the chapter: {bookmark}");
     assert_eq!(bookmark["Location"], json!({ "Value": "kobo.5.1", "Type": "KoboSpan", "Source": "OEBPS/xhtml/ch1.xhtml" }));
-    let placed: Option<String> = sqlx::query_scalar("SELECT kobo_json FROM reading_progress WHERE book_id = ?").bind(book).fetch_one(&db).await.unwrap();
+    let placed: Option<String> =
+        sqlx::query_scalar("SELECT kobo_json FROM reading_progress WHERE book_id = ?").bind(book).fetch_one(&db).await.unwrap();
     assert!(placed.is_some_and(|p| p.contains("kobo.5.1")), "placed once, kept for later syncs");
     let (_, p) = send(&app, Method::GET, &progress_url, Some(&a), None).await;
     assert_eq!(p["cfi"], "epubcfi(/6/4[ch1]!/4/4/1:0)", "the web keeps its own position");
@@ -445,15 +477,18 @@ async fn a_device_that_only_opened_a_book_does_not_outvote_the_web() {
     let token = kobo_token(&app, &a).await;
     let dashed = format!("{}-{}-{}-{}-{}", &uuid[0..8], &uuid[8..12], &uuid[12..16], &uuid[16..20], &uuid[20..32]);
     let state_url = format!("/api/kobo/{token}/v1/library/{dashed}/state");
-    let place = |value: &str, percent: i64| json!({ "ReadingStates": [{
+    let place = |value: &str, percent: i64| {
+        json!({ "ReadingStates": [{
         "StatusInfo": { "Status": "Reading" },
         "CurrentBookmark": { "ProgressPercent": percent, "Location": { "Value": value, "Type": "KoboSpan", "Source": "OEBPS/xhtml/ch1.xhtml" } },
-    }] });
+    }] })
+    };
 
     // The device has been at the start; then the book is read on in the web.
     send(&app, Method::PUT, &state_url, None, Some(place("kobo.1.1", 5))).await;
     tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    let web = json!({ "cfi": "epubcfi(/6/4[ch1]!/4/4/1:0)", "percent": 0.42, "text": "“Why,” said the Gryphon, “you first form\n into a line" });
+    let web =
+        json!({ "cfi": "epubcfi(/6/4[ch1]!/4/4/1:0)", "percent": 0.42, "text": "“Why,” said the Gryphon, “you first form\n into a line" });
     send(&app, Method::PUT, &format!("/api/books/{book}/progress"), Some(&a), Some(web)).await;
 
     // The device reports the place it already had: the web's still stands.

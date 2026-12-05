@@ -276,7 +276,11 @@ impl Pack {
         let count = offsets.len() as u64;
         let ambiguous = ambiguous.unwrap_or_default();
         for (i, line) in ambiguous.iter().enumerate() {
-            anyhow::ensure!(line.iter().all(|n| (*n as u64) < count), "ambiguous.tsv line {}: a lemma number beyond the {count} lemmas", i + 1);
+            anyhow::ensure!(
+                line.iter().all(|n| (*n as u64) < count),
+                "ambiguous.tsv line {}: a lemma number beyond the {count} lemmas",
+                i + 1
+            );
         }
         use fst::Streamer;
         let mut stream = forms.stream();
@@ -595,8 +599,13 @@ pub(crate) fn write_xx(dir: &Path, gloss_for_blorp: &str, version: &str) {
         ),
     )
     .unwrap();
-    std::fs::write(dir.join("lemmas.tsv"), format!("zam\tnoun\tcat\nblorp\tverb\t{gloss_for_blorp}\nko\tprep\tto\nflib\tnoun\tbox\n")).unwrap();
-    std::fs::write(dir.join("forms.tsv"), "zams\tzam\nblorped\tblorp\nflib\tflib,blorp\nblorping\tblorp\nzam\tzam\nblorp\tblorp\nko\tko\nflib\tblorp\nglorf\tnothing\n").unwrap();
+    std::fs::write(dir.join("lemmas.tsv"), format!("zam\tnoun\tcat\nblorp\tverb\t{gloss_for_blorp}\nko\tprep\tto\nflib\tnoun\tbox\n"))
+        .unwrap();
+    std::fs::write(
+        dir.join("forms.tsv"),
+        "zams\tzam\nblorped\tblorp\nflib\tflib,blorp\nblorping\tblorp\nzam\tzam\nblorp\tblorp\nko\tko\nflib\tblorp\nglorf\tnothing\n",
+    )
+    .unwrap();
 }
 
 /// Extras for the made-up pack of `write_xx`: "flib" is the past of blorp
@@ -605,7 +614,11 @@ pub(crate) fn write_xx(dir: &Path, gloss_for_blorp: &str, version: &str) {
 pub(crate) fn write_xx_extras(dir: &Path) {
     std::fs::write(dir.join("tags.tsv"), "blorped\tblorp\tpast\nblorping\tblorp\tgerund\nflib\tblorp\tthird-person singular past;first-person singular past\nzams\tzam\tplural\nbroken line\n").unwrap();
     std::fs::write(dir.join("frequency.tsv"), "ko\nblorp\nnothing\nzam\n").unwrap();
-    std::fs::write(dir.join("extras.json"), r#"{"format": 1, "language": "xx", "version": "1", "tags": true, "frequency": "A word list, CC0"}"#).unwrap();
+    std::fs::write(
+        dir.join("extras.json"),
+        r#"{"format": 1, "language": "xx", "version": "1", "tags": true, "frequency": "A word list, CC0"}"#,
+    )
+    .unwrap();
 }
 
 /// Where the packs the tests use are: Spanish, French and German as
@@ -732,7 +745,11 @@ mod tests {
         // A pre-built index whose fst has forms of several lemmas needs ambiguous.tsv.
         let broken = dir.join("languages/yy");
         std::fs::create_dir_all(&broken).unwrap();
-        std::fs::write(broken.join("pack.json"), r#"{"format": 1, "language": "yy", "name": "Yy", "version": "1", "source": "", "license": "", "attribution": ""}"#).unwrap();
+        std::fs::write(
+            broken.join("pack.json"),
+            r#"{"format": 1, "language": "yy", "name": "Yy", "version": "1", "source": "", "license": "", "attribution": ""}"#,
+        )
+        .unwrap();
         std::fs::write(broken.join("lemmas.tsv"), "a\tnoun\tx\nb\tnoun\ty\n").unwrap();
         let mut fst = fst::MapBuilder::memory();
         fst.insert("a", 0).unwrap();

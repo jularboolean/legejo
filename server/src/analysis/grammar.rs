@@ -100,7 +100,11 @@ fn shape(word: &str) -> Option<Shape> {
     let bare = word.strip_suffix('n').unwrap_or(word);
     let plural = bare.ends_with('j');
     let bare = bare.strip_suffix('j').unwrap_or(bare);
-    if FIXED.contains(&bare) || esperanto::is_correlative(bare) || PRONOUNS.contains(&bare) || bare.strip_suffix('a').is_some_and(|p| PRONOUNS.contains(&p)) {
+    if FIXED.contains(&bare)
+        || esperanto::is_correlative(bare)
+        || PRONOUNS.contains(&bare)
+        || bare.strip_suffix('a').is_some_and(|p| PRONOUNS.contains(&p))
+    {
         return None;
     }
     if !accusative && !plural {
@@ -274,7 +278,8 @@ pub(super) fn grammar(p: &Prepared, language: &str, pack: Option<&Pack>, names: 
     if language != "eo" {
         return grammar_by_pack(p, pack?, names);
     }
-    let shapes: Vec<Option<Shape>> = (0..p.lower.len() as u32).map(|id| if names.contains(&id) { None } else { shape(p.word(id)) }).collect();
+    let shapes: Vec<Option<Shape>> =
+        (0..p.lower.len() as u32).map(|id| if names.contains(&id) { None } else { shape(p.word(id)) }).collect();
     // Per kind of form: its count and the forms it was seen in.
     let mut seen: HashMap<(&str, &str), (u64, HashMap<u32, u32>)> = HashMap::new();
     let mut of: HashMap<&str, u64> = HashMap::new();
@@ -308,7 +313,14 @@ pub(super) fn grammar(p: &Prepared, language: &str, pack: Option<&Pack>, names: 
     let mut group = |key: &'static str, tags: &[&'static str]| {
         let items: Vec<Counted> = tags
             .iter()
-            .filter_map(|tag| seen.remove(&(key, *tag)).map(|(count, forms)| Counted { tag: tag.to_string(), count, possible: 0, examples: examples(forms, p) }))
+            .filter_map(|tag| {
+                seen.remove(&(key, *tag)).map(|(count, forms)| Counted {
+                    tag: tag.to_string(),
+                    count,
+                    possible: 0,
+                    examples: examples(forms, p),
+                })
+            })
             .collect();
         Group { key: key.to_string(), of: of.get(key).copied().unwrap_or(0), items }
     };
@@ -380,7 +392,8 @@ fn forms_eo(written: &str) -> Option<Forms> {
             let ending = VERB_ENDINGS.iter().find(|(e, _)| bare.ends_with(e)).map(|(e, _)| e.len()).unwrap_or(0);
             let root = &bare[..bare.len() - ending];
             let verb = table("verb", VERB_ENDINGS.iter().rev().map(|(e, tag)| row(vec![tag], format!("{root}{e}"))).collect());
-            let participles = table("participle", PARTICIPLES.iter().map(|(suffix, tag)| row(vec![tag], format!("{root}{suffix}a"))).collect());
+            let participles =
+                table("participle", PARTICIPLES.iter().map(|(suffix, tag)| row(vec![tag], format!("{root}{suffix}a"))).collect());
             (root, format!("{root}i"), vec![verb, participles])
         }
         Class::Noun => {
@@ -517,7 +530,8 @@ mod tests {
 
     #[test]
     fn a_books_forms_are_counted_by_kind() {
-        let text = "La hundo vidis la grandajn katojn kaj kuris hejmen. Poste diris Petro ke li venos morgaŭ, kaj la hundo bojas. ".repeat(40);
+        let text =
+            "La hundo vidis la grandajn katojn kaj kuris hejmen. Poste diris Petro ke li venos morgaŭ, kaj la hundo bojas. ".repeat(40);
         let p = prepare(&text);
         let names = super::super::phrases::name_words(&p, "eo");
         let g = grammar(&p, "eo", None, &names).unwrap();
@@ -559,9 +573,14 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("legejo-grammar-{}", crate::books::new_uuid()));
         let xx = dir.join("languages/xx");
         std::fs::create_dir_all(&xx).unwrap();
-        std::fs::write(xx.join("pack.json"), r#"{"format": 1, "language": "xx", "name": "Xxish", "version": "1", "source": "", "license": "", "attribution": ""}"#).unwrap();
+        std::fs::write(
+            xx.join("pack.json"),
+            r#"{"format": 1, "language": "xx", "name": "Xxish", "version": "1", "source": "", "license": "", "attribution": ""}"#,
+        )
+        .unwrap();
         std::fs::write(xx.join("lemmas.tsv"), "blorp\tverb\tto run\nflib\tnoun\tbox\nko\tprep\tto\n").unwrap();
-        std::fs::write(xx.join("forms.tsv"), "blorp\tblorp\nblorps\tblorp\nblorped\tblorp\nblorpe\tblorp\nflib\tflib,blorp\nko\tko\n").unwrap();
+        std::fs::write(xx.join("forms.tsv"), "blorp\tblorp\nblorps\tblorp\nblorped\tblorp\nblorpe\tblorp\nflib\tflib,blorp\nko\tko\n")
+            .unwrap();
         std::fs::write(
             xx.join("tags.tsv"),
             "blorp\tblorp\tinfinitive\nblorps\tblorp\tthird-person singular present indicative\nblorped\tblorp\tthird-person singular past indicative\n\

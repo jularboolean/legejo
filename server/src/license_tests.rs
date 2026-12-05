@@ -53,7 +53,9 @@ async fn licence_facts_are_validated_and_stored() {
         Method::PUT,
         &uri,
         Some(&cookie),
-        Some(book_body(json!({ "license": "pd", "source_url": "https://runeberg.org/rodarummet/", "author_death_year": 1912, "cover_is_free": true }))),
+        Some(book_body(
+            json!({ "license": "pd", "source_url": "https://runeberg.org/rodarummet/", "author_death_year": 1912, "cover_is_free": true }),
+        )),
     )
     .await;
     assert_eq!(v["federable"], json!({ "ok": true }));
@@ -89,8 +91,7 @@ async fn shelf_visibility_replaces_is_public() {
     assert_eq!(v["is_public"], false);
 
     // The new field
-    let (status, v) =
-        send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "name": "Klassiker", "visibility": "instance" }))).await;
+    let (status, v) = send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "name": "Klassiker", "visibility": "instance" }))).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(v["visibility"], "instance");
     assert_eq!(v["is_public"], true);
@@ -101,11 +102,9 @@ async fn shelf_visibility_replaces_is_public() {
     assert_eq!(v["is_public"], false);
 
     // Without a federation config, federated visibility is refused.
-    let (status, _) =
-        send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "name": "Klassiker", "visibility": "federated" }))).await;
+    let (status, _) = send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "name": "Klassiker", "visibility": "federated" }))).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    let (status, _) =
-        send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "name": "Klassiker", "visibility": "everyone" }))).await;
+    let (status, _) = send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "name": "Klassiker", "visibility": "everyone" }))).await;
     assert!(status.is_client_error());
 }
 
@@ -119,21 +118,18 @@ async fn instance_shelves_have_no_licence_gate() {
     let (_, carol_cookie) = add_user(&db, "carol").await;
     let (book, uuid) = add_book(&db, alice, "Skyddad").await;
     crate::testutil::put(&state, state.data_dir.join("books").join(format!("{uuid}.epub")), b"epub bytes").await;
-    sqlx::query("UPDATE books SET license = 'copyright', file_sha256 = 'abc' WHERE id = ?")
-        .bind(book)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query("UPDATE books SET license = 'copyright', file_sha256 = 'abc' WHERE id = ?").bind(book).execute(&db).await.unwrap();
 
     let shelf = create_shelf(&app, &alice_cookie, "privat-skyddad").await;
-    send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&alice_cookie),
-         Some(json!({ "name": "privat-skyddad", "visibility": "instance" }))).await;
-    sqlx::query("INSERT INTO shelf_books (shelf_id, book_id) VALUES (?, ?)")
-        .bind(shelf)
-        .bind(book)
-        .execute(&db)
-        .await
-        .unwrap();
+    send(
+        &app,
+        Method::PUT,
+        &format!("/api/shelves/{shelf}"),
+        Some(&alice_cookie),
+        Some(json!({ "name": "privat-skyddad", "visibility": "instance" })),
+    )
+    .await;
+    sqlx::query("INSERT INTO shelf_books (shelf_id, book_id) VALUES (?, ?)").bind(shelf).bind(book).execute(&db).await.unwrap();
 
     let (status, v) = send(&app, Method::GET, "/api/public/shelves", Some(&carol_cookie), None).await;
     assert_eq!(status, StatusCode::OK);
@@ -143,21 +139,22 @@ async fn instance_shelves_have_no_licence_gate() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(v["books"][0]["license"], "copyright");
 
-    let (status, v) =
-        send(&app, Method::POST, &format!("/api/public/books/{book}/import"), Some(&carol_cookie), None).await;
+    let (status, v) = send(&app, Method::POST, &format!("/api/public/books/{book}/import"), Some(&carol_cookie), None).await;
     assert_eq!(status, StatusCode::CREATED, "{v}");
     assert_eq!(v["license"], "copyright");
     let copy = v["id"].as_i64().unwrap();
-    let hash: Option<String> = sqlx::query_scalar("SELECT file_sha256 FROM books WHERE id = ?")
-        .bind(copy)
-        .fetch_one(&db)
-        .await
-        .unwrap();
+    let hash: Option<String> = sqlx::query_scalar("SELECT file_sha256 FROM books WHERE id = ?").bind(copy).fetch_one(&db).await.unwrap();
     assert_eq!(hash.as_deref(), Some("abc"));
 
     // A private shelf is not visible at all.
-    send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&alice_cookie),
-         Some(json!({ "name": "privat-skyddad", "visibility": "private" }))).await;
+    send(
+        &app,
+        Method::PUT,
+        &format!("/api/shelves/{shelf}"),
+        Some(&alice_cookie),
+        Some(json!({ "name": "privat-skyddad", "visibility": "private" })),
+    )
+    .await;
     let (_, v) = send(&app, Method::GET, "/api/public/shelves", Some(&carol_cookie), None).await;
     assert_eq!(v.as_array().unwrap().len(), 0);
 }
@@ -172,12 +169,9 @@ async fn sha256_backfill_hashes_existing_files() {
 
     crate::books::backfill_sha256(state.clone()).await;
 
-    let hash: Option<String> =
-        sqlx::query_scalar("SELECT file_sha256 FROM books WHERE id = ?").bind(book).fetch_one(&db).await.unwrap();
+    let hash: Option<String> = sqlx::query_scalar("SELECT file_sha256 FROM books WHERE id = ?").bind(book).fetch_one(&db).await.unwrap();
     // SHA-256("abc")
     assert_eq!(hash.as_deref(), Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
-    let none: Option<String> =
-        sqlx::query_scalar("SELECT file_sha256 FROM books WHERE id = ?").bind(missing).fetch_one(&db).await.unwrap();
+    let none: Option<String> = sqlx::query_scalar("SELECT file_sha256 FROM books WHERE id = ?").bind(missing).fetch_one(&db).await.unwrap();
     assert_eq!(none, None);
 }
-

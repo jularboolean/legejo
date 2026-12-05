@@ -153,10 +153,7 @@ impl El {
 
 fn parse_xml(bytes: &[u8]) -> Result<El, String> {
     use xml::reader::XmlEvent;
-    let mut reader = xml::ParserConfig::new()
-        .cdata_to_characters(true)
-        .ignore_comments(true)
-        .create_reader(bytes);
+    let mut reader = xml::ParserConfig::new().cdata_to_characters(true).ignore_comments(true).create_reader(bytes);
     let mut stack: Vec<El> = Vec::new();
     loop {
         match reader.next().map_err(|e| e.to_string())? {
@@ -334,7 +331,8 @@ fn summary_of(entry: &El) -> Option<String> {
         Some("xhtml") => {
             let mut paragraphs = Vec::new();
             el.descendants("p", &mut paragraphs);
-            let summary = paragraphs.iter().map(|p| squeeze(&p.text())).find_map(|p| p.strip_prefix("Summary:").map(|s| s.trim().to_string()));
+            let summary =
+                paragraphs.iter().map(|p| squeeze(&p.text())).find_map(|p| p.strip_prefix("Summary:").map(|s| s.trim().to_string()));
             summary.unwrap_or_else(|| squeeze(&el.text()))
         }
         Some("html") => squeeze(&strip_html(&el.text())),
@@ -370,12 +368,7 @@ fn is_feed_type(mime: &str) -> bool {
 fn parse_entry(entry: &El, base: &Url) -> Entry {
     let mut out = Entry {
         title: squeeze(&entry.child("title").map(El::text).unwrap_or_default()),
-        authors: entry
-            .children("author")
-            .filter_map(|a| a.child("name"))
-            .map(|n| squeeze(&n.text()))
-            .filter(|n| !n.is_empty())
-            .collect(),
+        authors: entry.children("author").filter_map(|a| a.child("name")).map(|n| squeeze(&n.text())).filter(|n| !n.is_empty()).collect(),
         summary: summary_of(entry),
         description: description_of(entry),
         publisher: entry.child("publisher").map(|p| squeeze(&p.text())).filter(|p| !p.is_empty()),
@@ -490,10 +483,7 @@ fn absolute_template(base: &Url, template: &str) -> String {
 /// The Atom search template of an OpenSearch description document.
 pub fn opensearch_template(bytes: &[u8], base: &Url) -> Option<String> {
     let root = parse_xml(bytes).ok()?;
-    let template = root
-        .children("Url")
-        .find(|u| is_feed_type(u.attr("type").unwrap_or("")))
-        .and_then(|u| u.attr("template"))?;
+    let template = root.children("Url").find(|u| is_feed_type(u.attr("type").unwrap_or(""))).and_then(|u| u.attr("template"))?;
     template.contains("{searchTerms}").then(|| absolute_template(base, template))
 }
 
@@ -652,16 +642,15 @@ pub async fn create(
     if let Some(id) = existing {
         return Err((StatusCode::CONFLICT, Json(json!({ "error": "already added", "id": id }))).into_response());
     }
-    let id: i64 = sqlx::query_scalar(
-        "INSERT INTO opds_catalogs (user_id, title, url, search_template) VALUES ($1, $2, $3, $4) RETURNING id",
-    )
-    .bind(user.0.id)
-    .bind(&title)
-    .bind(&url)
-    .bind(&template)
-    .fetch_one(&state.db)
-    .await
-    .map_err(internal)?;
+    let id: i64 =
+        sqlx::query_scalar("INSERT INTO opds_catalogs (user_id, title, url, search_template) VALUES ($1, $2, $3, $4) RETURNING id")
+            .bind(user.0.id)
+            .bind(&title)
+            .bind(&url)
+            .bind(&template)
+            .fetch_one(&state.db)
+            .await
+            .map_err(internal)?;
     Ok((StatusCode::CREATED, Json(Catalog { id, title, url, searchable: template.is_some(), search_template: template })))
 }
 
@@ -790,14 +779,13 @@ pub async fn import(
         .await
         .map_err(|e| fetch_failed(&req.href, e))?;
     let sha = crate::books::sha256_hex(&got.bytes);
-    let same: Option<i64> = sqlx::query_scalar(
-        "SELECT MIN(id) FROM books WHERE owner_id = $1 AND (file_sha256 = $2 OR upload_sha256 = $2)",
-    )
-    .bind(user.0.id)
-    .bind(&sha)
-    .fetch_one(&state.db)
-    .await
-    .map_err(internal)?;
+    let same: Option<i64> =
+        sqlx::query_scalar("SELECT MIN(id) FROM books WHERE owner_id = $1 AND (file_sha256 = $2 OR upload_sha256 = $2)")
+            .bind(user.0.id)
+            .bind(&sha)
+            .fetch_one(&state.db)
+            .await
+            .map_err(internal)?;
     if let Some(book_id) = same {
         return Err((StatusCode::CONFLICT, Json(json!({ "error": "already in library", "book_id": book_id }))).into_response());
     }

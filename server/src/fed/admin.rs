@@ -96,7 +96,8 @@ pub async fn update_settings(
     }
     if before != req.mode {
         tracing::info!("fed: mode changed {} -> {} by {}", before.as_str(), req.mode.as_str(), admin.0.username);
-        crate::audit::log(&state, crate::audit::by(&admin.0), "fed.mode", json!({ "from": before.as_str(), "to": req.mode.as_str() })).await;
+        crate::audit::log(&state, crate::audit::by(&admin.0), "fed.mode", json!({ "from": before.as_str(), "to": req.mode.as_str() }))
+            .await;
     }
     state.fed.wake.notify_one();
     Ok(Json(current(&state).await))
@@ -128,9 +129,7 @@ pub struct DomainRequest {
 
 fn clean_domain(d: &str) -> Option<String> {
     let d = d.trim().trim_start_matches("https://").trim_start_matches("http://").trim_end_matches('/').to_ascii_lowercase();
-    let ok = !d.is_empty()
-        && d.len() <= 253
-        && d.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == ':');
+    let ok = !d.is_empty() && d.len() <= 253 && d.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == ':');
     ok.then_some(d)
 }
 
@@ -146,9 +145,7 @@ pub struct Preview {
 async fn fetch_nodeinfo(state: &AppState, domain: &str) -> Result<Preview, &'static str> {
     let config = state.fed.config().ok_or("no public url")?;
     let scheme = if config.allow_private && (domain.starts_with("127.") || domain.starts_with("localhost")) { "http" } else { "https" };
-    let links = net::get_plain_json(state, &format!("{scheme}://{domain}/.well-known/nodeinfo"))
-        .await
-        .map_err(|_| "no nodeinfo")?;
+    let links = net::get_plain_json(state, &format!("{scheme}://{domain}/.well-known/nodeinfo")).await.map_err(|_| "no nodeinfo")?;
     let href = links
         .get("links")
         .and_then(Value::as_array)
@@ -169,11 +166,7 @@ async fn fetch_nodeinfo(state: &AppState, domain: &str) -> Result<Preview, &'sta
     })
 }
 
-pub async fn preview(
-    State(state): State<AppState>,
-    _admin: AdminUser,
-    Json(req): Json<DomainRequest>,
-) -> Result<Json<Preview>, Response> {
+pub async fn preview(State(state): State<AppState>, _admin: AdminUser, Json(req): Json<DomainRequest>) -> Result<Json<Preview>, Response> {
     let domain = clean_domain(&req.domain).ok_or_else(|| err(StatusCode::UNPROCESSABLE_ENTITY, "invalid domain"))?;
     if super::active(&state).await.is_none() {
         return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "federation is off"));
@@ -263,11 +256,7 @@ async fn cut_off(state: &AppState, domain: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-pub async fn delete_instance(
-    State(state): State<AppState>,
-    admin: AdminUser,
-    Path(domain): Path<String>,
-) -> Result<StatusCode, Response> {
+pub async fn delete_instance(State(state): State<AppState>, admin: AdminUser, Path(domain): Path<String>) -> Result<StatusCode, Response> {
     let domain = clean_domain(&domain).ok_or_else(|| err(StatusCode::UNPROCESSABLE_ENTITY, "invalid domain"))?;
     let r = sqlx::query("DELETE FROM ap_instances WHERE domain = $1").bind(&domain).execute(&state.db).await.map_err(internal)?;
     if r.rows_affected() == 0 {
@@ -314,12 +303,11 @@ pub async fn overview(State(state): State<AppState>, _admin: AdminUser) -> Resul
     }
     let (length, oldest): (i64, Option<String>) =
         sqlx::query_as("SELECT COUNT(*), MIN(created_at) FROM ap_deliveries").fetch_one(&state.db).await.map_err(internal)?;
-    let rejections: Vec<Rejection> = sqlx::query_as(
-        "SELECT at, activity_type, actor, domain, reason FROM ap_rejections ORDER BY id DESC LIMIT 50",
-    )
-    .fetch_all(&state.db)
-    .await
-    .map_err(internal)?;
+    let rejections: Vec<Rejection> =
+        sqlx::query_as("SELECT at, activity_type, actor, domain, reason FROM ap_rejections ORDER BY id DESC LIMIT 50")
+            .fetch_all(&state.db)
+            .await
+            .map_err(internal)?;
     let requests = super::requests::list(&state).await.map_err(internal)?;
     Ok(Json(json!({
         "requests": requests,

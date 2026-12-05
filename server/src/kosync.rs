@@ -81,20 +81,22 @@ fn unauthorized() -> Response {
 async fn user_from_headers(state: &AppState, headers: &HeaderMap) -> Result<i64, Response> {
     let user = headers.get("x-auth-user").and_then(|v| v.to_str().ok()).ok_or_else(unauthorized)?;
     let key = headers.get("x-auth-key").and_then(|v| v.to_str().ok()).ok_or_else(unauthorized)?;
-    let row: Option<(i64, Option<String>)> =
-        sqlx::query_as("SELECT id, kosync_key FROM users WHERE LOWER(username) = LOWER($1)")
-            .bind(user.trim())
-            .fetch_optional(&state.db)
-            .await
-            .map_err(|_| unauthorized())?;
+    let row: Option<(i64, Option<String>)> = sqlx::query_as("SELECT id, kosync_key FROM users WHERE LOWER(username) = LOWER($1)")
+        .bind(user.trim())
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|_| unauthorized())?;
     let (id, stored) = row.ok_or_else(unauthorized)?;
     let stored = stored.ok_or_else(unauthorized)?;
     let expected = md5_hex(&stored);
     // Constant-time comparison.
     let given = key.trim().to_ascii_lowercase();
-    let same = expected.len() == given.len()
-        && expected.bytes().zip(given.bytes()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0;
-    if same { Ok(id) } else { Err(unauthorized()) }
+    let same = expected.len() == given.len() && expected.bytes().zip(given.bytes()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0;
+    if same {
+        Ok(id)
+    } else {
+        Err(unauthorized())
+    }
 }
 
 async fn auth(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<Value>, Response> {
@@ -124,11 +126,7 @@ fn valid_document(d: &str) -> bool {
     !d.is_empty() && d.len() <= 64 && d.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
-async fn put_progress(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(req): Json<PutProgress>,
-) -> Result<Json<Value>, Response> {
+async fn put_progress(State(state): State<AppState>, headers: HeaderMap, Json(req): Json<PutProgress>) -> Result<Json<Value>, Response> {
     let user_id = user_from_headers(&state, &headers).await?;
     if !valid_document(&req.document) || req.progress.len() > 4000 || !(0.0..=1.0).contains(&req.percentage) {
         return Err(kerr(StatusCode::FORBIDDEN, 2003, "Invalid request"));
@@ -210,16 +208,10 @@ fn unix_now() -> i64 {
 }
 
 fn unix_of(ts: &str) -> i64 {
-    time::OffsetDateTime::parse(ts, &time::format_description::well_known::Rfc3339)
-        .map(|t| t.unix_timestamp())
-        .unwrap_or(0)
+    time::OffsetDateTime::parse(ts, &time::format_description::well_known::Rfc3339).map(|t| t.unix_timestamp()).unwrap_or(0)
 }
 
-async fn get_progress(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(document): Path<String>,
-) -> Result<Json<Value>, Response> {
+async fn get_progress(State(state): State<AppState>, headers: HeaderMap, Path(document): Path<String>) -> Result<Json<Value>, Response> {
     let user_id = user_from_headers(&state, &headers).await?;
     if !valid_document(&document) {
         return Err(kerr(StatusCode::FORBIDDEN, 2003, "Invalid request"));
@@ -307,11 +299,7 @@ pub async fn create_key(State(state): State<AppState>, user: AuthUser) -> Result
 }
 
 pub async fn delete_key(State(state): State<AppState>, user: AuthUser) -> Result<StatusCode, Response> {
-    sqlx::query("UPDATE users SET kosync_key = NULL WHERE id = $1")
-        .bind(user.0.id)
-        .execute(&state.db)
-        .await
-        .map_err(|e| internal(e))?;
+    sqlx::query("UPDATE users SET kosync_key = NULL WHERE id = $1").bind(user.0.id).execute(&state.db).await.map_err(|e| internal(e))?;
     crate::audit::log(&state, crate::audit::by(&user.0), "account.kosync_key_removed", json!({})).await;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -328,14 +316,14 @@ pub async fn get_key(State(state): State<AppState>, user: AuthUser) -> Result<Js
 
 /// Compute koreader_md5 for books that lack it (older books, changed files).
 pub async fn backfill(state: AppState) {
-    let rows: Vec<(i64, String)> =
-        match sqlx::query_as("SELECT id, uuid FROM books WHERE koreader_md5 IS NULL").fetch_all(&state.db).await {
-            Ok(r) => r,
-            Err(e) => {
-                tracing::warn!("koreader md5 backfill skipped: {e}");
-                return;
-            }
-        };
+    let rows: Vec<(i64, String)> = match sqlx::query_as("SELECT id, uuid FROM books WHERE koreader_md5 IS NULL").fetch_all(&state.db).await
+    {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::warn!("koreader md5 backfill skipped: {e}");
+            return;
+        }
+    };
     let mut done = 0;
     for (id, uuid) in rows {
         if set_md5(&state, id, &uuid).await {
@@ -377,12 +365,7 @@ pub async fn set_md5(state: &AppState, id: i64, uuid: &str) -> bool {
         .bind(id)
         .execute(&state.db)
         .await;
-    sqlx::query("UPDATE books SET koreader_md5 = $1 WHERE id = $2")
-        .bind(md5)
-        .bind(id)
-        .execute(&state.db)
-        .await
-        .is_ok()
+    sqlx::query("UPDATE books SET koreader_md5 = $1 WHERE id = $2").bind(md5).bind(id).execute(&state.db).await.is_ok()
 }
 
 #[cfg(test)]

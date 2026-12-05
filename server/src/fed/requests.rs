@@ -109,10 +109,8 @@ pub async fn list(state: &AppState) -> Result<Vec<Request>, sqlx::Error> {
 
 /// GET /api/admin/federation/pending: how many instances await a decision.
 pub async fn pending(State(state): State<AppState>, _admin: AdminUser) -> Result<Json<serde_json::Value>, Response> {
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(DISTINCT domain) FROM ap_instance_requests")
-        .fetch_one(&state.db)
-        .await
-        .map_err(internal)?;
+    let count: i64 =
+        sqlx::query_scalar("SELECT COUNT(DISTINCT domain) FROM ap_instance_requests").fetch_one(&state.db).await.map_err(internal)?;
     Ok(Json(json!({ "count": count })))
 }
 
@@ -167,11 +165,7 @@ pub async fn send_follow(state: &AppState, actor: &str) -> anyhow::Result<()> {
         .inbox
         .ok_or_else(|| anyhow::anyhow!("actor has no inbox"))?;
     super::deliver::enqueue(state, &[inbox], &c.instance_actor(), &remote::follow_activity(&c, actor)).await?;
-    sqlx::query("UPDATE ap_follows SET sent_at = $1 WHERE remote_actor_iri = $2")
-        .bind(now_ts())
-        .bind(actor)
-        .execute(&state.db)
-        .await?;
+    sqlx::query("UPDATE ap_follows SET sent_at = $1 WHERE remote_actor_iri = $2").bind(now_ts()).bind(actor).execute(&state.db).await?;
     tracing::info!("fed: Follow {actor}");
     Ok(())
 }
@@ -268,9 +262,8 @@ pub async fn check_if_stale(state: &AppState, actor: &str, max_age_minutes: i64)
         .ok()
         .flatten()
         .flatten();
-    let cutoff = (time::OffsetDateTime::now_utc() - time::Duration::minutes(max_age_minutes))
-        .format(&crate::db::TS_FORMAT)
-        .unwrap_or_default();
+    let cutoff =
+        (time::OffsetDateTime::now_utc() - time::Duration::minutes(max_age_minutes)).format(&crate::db::TS_FORMAT).unwrap_or_default();
     if checked.is_none_or(|c| c < cutoff) {
         check(state, actor).await;
     }

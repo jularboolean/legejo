@@ -125,16 +125,15 @@ pub async fn create(
         return Err((StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": "too many app passwords" }))).into_response());
     }
     let secret = generate();
-    let id: i64 = sqlx::query_scalar(
-        "INSERT INTO app_passwords (user_id, name, secret_hash, created_at) VALUES ($1, $2, $3, $4) RETURNING id",
-    )
-    .bind(user.0.id)
-    .bind(name)
-    .bind(hash(&secret))
-    .bind(now_ts())
-    .fetch_one(&state.db)
-    .await
-    .map_err(internal)?;
+    let id: i64 =
+        sqlx::query_scalar("INSERT INTO app_passwords (user_id, name, secret_hash, created_at) VALUES ($1, $2, $3, $4) RETURNING id")
+            .bind(user.0.id)
+            .bind(name)
+            .bind(hash(&secret))
+            .bind(now_ts())
+            .fetch_one(&state.db)
+            .await
+            .map_err(internal)?;
     crate::audit::log(&state, crate::audit::by(&user.0), "account.app_password_created", json!({ "name": name })).await;
     Ok((StatusCode::CREATED, Json(json!({ "id": id, "name": name, "secret": secret }))))
 }

@@ -49,12 +49,12 @@ pub const PRONOUNS: [&str; 10] = ["mi", "vi", "li", "ŝi", "ĝi", "ni", "ili", "
 /// Words that take no grammatical ending and must not lose a letter that
 /// looks like one ("pri", "tre", "tro").
 pub const FIXED: &[&str] = &[
-    "la", "kaj", "de", "en", "al", "ne", "ke", "sed", "por", "kun", "el", "pri", "sur", "sub", "tra", "ĉe", "ĝis", "post", "antaŭ",
-    "ĉar", "se", "ankaŭ", "nur", "jam", "tre", "tro", "pli", "plej", "ol", "aŭ", "ĉu", "eĉ", "ja", "do", "tamen", "nun", "hodiaŭ",
-    "morgaŭ", "hieraŭ", "ankoraŭ", "baldaŭ", "apenaŭ", "preskaŭ", "ĉirkaŭ", "kontraŭ", "laŭ", "malgraŭ", "krom", "inter", "per",
-    "pro", "sen", "super", "apud", "ekster", "je", "po", "ĉi", "for", "ju", "des", "mem", "nek", "plu", "tuj", "ambaŭ", "jen",
-    "jes", "ho", "ve", "unu", "du", "tri", "kvar", "kvin", "ses", "sep", "ok", "naŭ", "dek", "cent", "mil", "adiaŭ", "almenaŭ",
-    "kvazaŭ", "ĉiam", "neniam", "ajn", "eble", "dum", "kiam", "tiam", "iam",
+    "la", "kaj", "de", "en", "al", "ne", "ke", "sed", "por", "kun", "el", "pri", "sur", "sub", "tra", "ĉe", "ĝis", "post", "antaŭ", "ĉar",
+    "se", "ankaŭ", "nur", "jam", "tre", "tro", "pli", "plej", "ol", "aŭ", "ĉu", "eĉ", "ja", "do", "tamen", "nun", "hodiaŭ", "morgaŭ",
+    "hieraŭ", "ankoraŭ", "baldaŭ", "apenaŭ", "preskaŭ", "ĉirkaŭ", "kontraŭ", "laŭ", "malgraŭ", "krom", "inter", "per", "pro", "sen",
+    "super", "apud", "ekster", "je", "po", "ĉi", "for", "ju", "des", "mem", "nek", "plu", "tuj", "ambaŭ", "jen", "jes", "ho", "ve", "unu",
+    "du", "tri", "kvar", "kvin", "ses", "sep", "ok", "naŭ", "dek", "cent", "mil", "adiaŭ", "almenaŭ", "kvazaŭ", "ĉiam", "neniam", "ajn",
+    "eble", "dum", "kiam", "tiam", "iam",
 ];
 
 const CORRELATIVE_STARTS: [&str; 5] = ["neni", "ĉi", "ki", "ti", "i"];

@@ -2,125 +2,125 @@
 #![recursion_limit = "256"]
 
 mod account;
-mod pdfnotes;
-mod directory;
 mod admin;
 mod analysis;
-mod annotations;
-mod app_passwords;
-mod oidc;
-mod importdir;
-mod mcp;
-mod metrics;
-mod ratelimit;
-mod settings;
-mod librarian;
-mod audiobooks;
-mod audioimport;
-mod audit;
-mod auth;
-mod books;
-mod booktext;
-mod catalogs;
-mod epubfix;
-mod db;
-mod export;
-mod follows;
-mod fed;
-mod formats;
-mod fulltext;
-mod healthcheck;
-mod images;
-mod invite;
-mod kobo;
-mod kosync;
-mod libris;
-mod live;
-mod license;
-mod mail;
-mod opds;
-mod people;
-mod openlibrary;
-mod progress;
-mod public;
-mod pubdate;
-mod readingtime;
-mod register;
-mod search;
-mod setup;
-mod shelves;
-mod storage;
-#[cfg(test)]
-mod testutil;
-#[cfg(test)]
-mod license_tests;
-#[cfg(test)]
-mod fed_tests;
-#[cfg(test)]
-mod library_tests;
-#[cfg(test)]
-mod oidc_tests;
-#[cfg(test)]
-mod selfhost_tests;
-#[cfg(test)]
-mod mcp_tests;
-#[cfg(test)]
-mod fulltext_tests;
-#[cfg(test)]
-mod audioimport_tests;
-#[cfg(test)]
-mod audiobook_tests;
-#[cfg(test)]
-mod kindle_tests;
-#[cfg(test)]
-mod shelf_mail_tests;
-#[cfg(test)]
-mod format_tests;
-#[cfg(test)]
-mod librarian_tests;
-#[cfg(test)]
-mod catalog_tests;
-#[cfg(test)]
-mod kobo_annotations_tests;
-mod kobospan;
-mod kobotrace;
-#[cfg(test)]
-mod connections_tests;
-mod esperanto;
-mod dictionary;
-mod espdic;
-mod language;
-mod langpack;
-mod langadmin;
-mod langcatalogue;
-#[cfg(test)]
-mod langadmin_tests;
-mod vocabulary;
-#[cfg(test)]
-mod email_change_tests;
-#[cfg(test)]
-mod readingtime_tests;
-#[cfg(test)]
-mod dictionary_tests;
-#[cfg(test)]
-mod vocabulary_tests;
-mod kobostore;
-#[cfg(test)]
-mod kobo_store_tests;
-mod welcome;
-mod shelflinks;
-mod shelfevents;
-mod robots;
-mod followmail;
-mod authorfacts;
-mod authorfacts_tests;
-mod changelog;
-mod read_state_tests;
-mod shelflink_tests;
 #[cfg(test)]
 mod analysis_tests;
 #[cfg(test)]
 mod annotation_tests;
+mod annotations;
+mod app_passwords;
+#[cfg(test)]
+mod audiobook_tests;
+mod audiobooks;
+mod audioimport;
+#[cfg(test)]
+mod audioimport_tests;
+mod audit;
+mod auth;
+mod authorfacts;
+mod authorfacts_tests;
+mod books;
+mod booktext;
+#[cfg(test)]
+mod catalog_tests;
+mod catalogs;
+mod changelog;
+#[cfg(test)]
+mod connections_tests;
+mod db;
+mod dictionary;
+#[cfg(test)]
+mod dictionary_tests;
+mod directory;
+#[cfg(test)]
+mod email_change_tests;
+mod epubfix;
+mod espdic;
+mod esperanto;
+mod export;
+mod fed;
+#[cfg(test)]
+mod fed_tests;
+mod followmail;
+mod follows;
+#[cfg(test)]
+mod format_tests;
+mod formats;
+mod fulltext;
+#[cfg(test)]
+mod fulltext_tests;
+mod healthcheck;
+mod images;
+mod importdir;
+mod invite;
+#[cfg(test)]
+mod kindle_tests;
+mod kobo;
+#[cfg(test)]
+mod kobo_annotations_tests;
+#[cfg(test)]
+mod kobo_store_tests;
+mod kobospan;
+mod kobostore;
+mod kobotrace;
+mod kosync;
+mod langadmin;
+#[cfg(test)]
+mod langadmin_tests;
+mod langcatalogue;
+mod langpack;
+mod language;
+mod librarian;
+#[cfg(test)]
+mod librarian_tests;
+#[cfg(test)]
+mod library_tests;
+mod libris;
+mod license;
+#[cfg(test)]
+mod license_tests;
+mod live;
+mod mail;
+mod mcp;
+#[cfg(test)]
+mod mcp_tests;
+mod metrics;
+mod oidc;
+#[cfg(test)]
+mod oidc_tests;
+mod opds;
+mod openlibrary;
+mod pdfnotes;
+mod people;
+mod progress;
+mod pubdate;
+mod public;
+mod ratelimit;
+mod read_state_tests;
+mod readingtime;
+#[cfg(test)]
+mod readingtime_tests;
+mod register;
+mod robots;
+mod search;
+#[cfg(test)]
+mod selfhost_tests;
+mod settings;
+mod setup;
+#[cfg(test)]
+mod shelf_mail_tests;
+mod shelfevents;
+mod shelflink_tests;
+mod shelflinks;
+mod shelves;
+mod storage;
+#[cfg(test)]
+mod testutil;
+mod vocabulary;
+#[cfg(test)]
+mod vocabulary_tests;
+mod welcome;
 
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
@@ -169,11 +169,7 @@ fn find_kepubify() -> Option<PathBuf> {
         }
         return Some(PathBuf::from(path));
     }
-    std::env::var_os("PATH").and_then(|paths| {
-        std::env::split_paths(&paths)
-            .map(|dir| dir.join("kepubify"))
-            .find(|p| p.is_file())
-    })
+    std::env::var_os("PATH").and_then(|paths| std::env::split_paths(&paths).map(|dir| dir.join("kepubify")).find(|p| p.is_file()))
 }
 
 /// Unknown paths under /api are a 404, never the SPA's index.html: OPDS
@@ -200,10 +196,7 @@ fn router(state: AppState) -> Router {
     let api = Router::new()
         .route("/health", get(|| async { "ok" }))
         .route("/directory", get(directory::instance))
-        .route(
-            "/auth/login",
-            post(auth::login).layer(axum::middleware::from_fn_with_state(state.clone(), ratelimit::login)),
-        )
+        .route("/auth/login", post(auth::login).layer(axum::middleware::from_fn_with_state(state.clone(), ratelimit::login)))
         .route("/auth/logout", post(auth::logout))
         .route("/auth/me", get(auth::me))
         .route("/config", get(admin::config))
@@ -239,10 +232,7 @@ fn router(state: AppState) -> Router {
         .route("/mcp", post(mcp::post).layer(DefaultBodyLimit::max(1024 * 1024)))
         .route("/account/app-passwords", get(app_passwords::list).post(app_passwords::create))
         .route("/account/app-passwords/{id}", axum::routing::delete(app_passwords::delete))
-        .route(
-            "/account/kosync-key",
-            get(kosync::get_key).post(kosync::create_key).delete(kosync::delete_key),
-        )
+        .route("/account/kosync-key", get(kosync::get_key).post(kosync::create_key).delete(kosync::delete_key))
         .route("/account/export", get(export::status).post(export::start).delete(export::discard))
         .route("/account/export/{id}/{part}", get(export::download))
         .route("/account/kobo/devices", get(account::kobo_devices))
@@ -278,15 +268,9 @@ fn router(state: AppState) -> Router {
         .route("/auth/oidc/start", get(oidc::start))
         .route("/auth/oidc/callback", get(oidc::callback))
         .route("/account/oidc", get(oidc::account_status))
-        .route(
-            "/account/kobo-token",
-            post(account::create_kobo_token).delete(account::delete_kobo_token),
-        )
+        .route("/account/kobo-token", post(account::create_kobo_token).delete(account::delete_kobo_token))
         .route("/audiobooks", get(audiobooks::list).post(audiobooks::create))
-        .route(
-            "/audiobooks/{id}",
-            get(audiobooks::get_one).put(audiobooks::update).delete(audiobooks::delete),
-        )
+        .route("/audiobooks/{id}", get(audiobooks::get_one).put(audiobooks::update).delete(audiobooks::delete))
         .route("/audiobooks/{id}/files", post(audiobooks::add_files).layer(upload))
         .route("/audiobooks/{id}/files/{file}", axum::routing::delete(audiobooks::delete_file))
         .route("/audiobooks/{id}/files/{file}/audio", get(audiobooks::audio))
@@ -331,9 +315,18 @@ fn router(state: AppState) -> Router {
         .route("/librarian", post(librarian::ask))
         // A Kobo's highlights and notes, which the device sends to the site
         // root (kobo::reading_services); the same routes exist under the token.
-        .route("/v3/{*rest}", axum::routing::any(kobo::reading_services).layer(axum::middleware::from_fn_with_state(state.clone(), kobotrace::trace)))
-        .route("/UserStorage/{*rest}", axum::routing::any(kobo::reading_services).layer(axum::middleware::from_fn_with_state(state.clone(), kobotrace::trace)))
-        .route("/internal/{*rest}", axum::routing::any(kobo::reading_services).layer(axum::middleware::from_fn_with_state(state.clone(), kobotrace::trace)))
+        .route(
+            "/v3/{*rest}",
+            axum::routing::any(kobo::reading_services).layer(axum::middleware::from_fn_with_state(state.clone(), kobotrace::trace)),
+        )
+        .route(
+            "/UserStorage/{*rest}",
+            axum::routing::any(kobo::reading_services).layer(axum::middleware::from_fn_with_state(state.clone(), kobotrace::trace)),
+        )
+        .route(
+            "/internal/{*rest}",
+            axum::routing::any(kobo::reading_services).layer(axum::middleware::from_fn_with_state(state.clone(), kobotrace::trace)),
+        )
         .route("/shelves/{id}/links", get(shelflinks::list).post(shelflinks::create))
         .route("/shelves/{id}/events", get(shelfevents::list))
         .route("/shelves/{id}/links/{link}", axum::routing::delete(shelflinks::remove))
@@ -359,10 +352,7 @@ fn router(state: AppState) -> Router {
         .route("/fed/import", post(fed::remote::import))
         .route("/admin/federation", get(fed::admin::get_settings).put(fed::admin::update_settings))
         .route("/admin/federation/instances", get(fed::admin::list_instances))
-        .route(
-            "/admin/federation/instances/{domain}",
-            axum::routing::put(fed::admin::set_instance).delete(fed::admin::delete_instance),
-        )
+        .route("/admin/federation/instances/{domain}", axum::routing::put(fed::admin::set_instance).delete(fed::admin::delete_instance))
         .route("/admin/federation/preview", post(fed::admin::preview))
         .route("/admin/federation/pending", get(fed::requests::pending))
         .route("/admin/federation/requests/{domain}", axum::routing::delete(fed::requests::dismiss))
@@ -378,14 +368,8 @@ fn router(state: AppState) -> Router {
         .route("/public/{owner}/{shelf}", get(public::shelf))
         .route("/public/{owner}/{shelf}/{uuid}", get(public::shelf_book))
         .route("/shelves", get(shelves::list).post(shelves::create))
-        .route(
-            "/shelves/{id}",
-            get(shelves::get_one).put(shelves::update).delete(shelves::delete),
-        )
-        .route(
-            "/shelves/{id}/cover",
-            get(shelves::cover).post(shelves::upload_cover).delete(shelves::delete_cover).layer(cover),
-        )
+        .route("/shelves/{id}", get(shelves::get_one).put(shelves::update).delete(shelves::delete))
+        .route("/shelves/{id}/cover", get(shelves::cover).post(shelves::upload_cover).delete(shelves::delete_cover).layer(cover))
         .fallback(api_not_found)
         .layer(DefaultBodyLimit::max(API_BODY_LIMIT));
 
@@ -415,17 +399,11 @@ fn router(state: AppState) -> Router {
         .route("/v1/auth/refresh", post(kobo::auth_device))
         .route("/v1/library/sync", get(kobo::library_sync))
         .route("/v1/library/{uuid}/metadata", get(kobo::library_metadata))
-        .route(
-            "/v1/library/{uuid}/state",
-            get(kobo::reading_state_get).put(kobo::reading_state_put),
-        )
+        .route("/v1/library/{uuid}/state", get(kobo::reading_state_get).put(kobo::reading_state_put))
         // The other methods here are the list's own paths (/v1/library/items).
         .route("/v1/library/{uuid}", axum::routing::delete(kobo::library_delete).fallback(kobostore::fallback))
         .route("/v1/library/tags", post(kobo::create_tag))
-        .route(
-            "/v1/library/tags/{tag_id}",
-            axum::routing::put(kobo::rename_tag).delete(kobo::delete_tag),
-        )
+        .route("/v1/library/tags/{tag_id}", axum::routing::put(kobo::rename_tag).delete(kobo::delete_tag))
         .route("/v1/library/tags/{tag_id}/items", post(kobo::add_tag_items))
         .route("/v1/library/tags/{tag_id}/items/delete", post(kobo::delete_tag_items))
         .route("/v1/analytics/event", post(kobo::analytics_event))
@@ -454,7 +432,8 @@ fn router(state: AppState) -> Router {
         .layer(TraceLayer::new_for_http());
     // Tests with a bucket forget the disk after every request (storage.rs).
     #[cfg(test)]
-    let app = if state.storage.forgets() { app.layer(axum::middleware::from_fn_with_state(state.clone(), storage::forget_after)) } else { app };
+    let app =
+        if state.storage.forgets() { app.layer(axum::middleware::from_fn_with_state(state.clone(), storage::forget_after)) } else { app };
     app.with_state(state)
 }
 
@@ -534,8 +513,7 @@ async fn main() -> anyhow::Result<()> {
             }
         }
     }
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| "legejo=debug,tower_http=info".into());
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "legejo=debug,tower_http=info".into());
     // LEGEJO_LOG_FORMAT=json emits one JSON object per line for log
     // shippers. ANSI colours only when stdout is a terminal.
     let ansi = std::io::IsTerminal::is_terminal(&std::io::stdout());
@@ -592,7 +570,10 @@ async fn main() -> anyhow::Result<()> {
         ),
     }
     if settings.metrics != settings::Metrics::Off {
-        tracing::info!("metrics at /metrics ({})", if matches!(settings.metrics, settings::Metrics::Token(_)) { "bearer token" } else { "open" });
+        tracing::info!(
+            "metrics at /metrics ({})",
+            if matches!(settings.metrics, settings::Metrics::Token(_)) { "bearer token" } else { "open" }
+        );
     }
     let storage = std::sync::Arc::new(storage::Storage::from_env(data_dir.clone())?);
     if let Some(label) = storage.remote_label() {
@@ -639,9 +620,7 @@ async fn main() -> anyhow::Result<()> {
         app = app.layer(axum::middleware::from_fn_with_state(state, robots::tag));
     }
 
-    let addr: SocketAddr = settings::var("LEGEJO_ADDR")?
-        .unwrap_or_else(|| "127.0.0.1:3000".into())
-        .parse()?;
+    let addr: SocketAddr = settings::var("LEGEJO_ADDR")?.unwrap_or_else(|| "127.0.0.1:3000".into()).parse()?;
     tracing::info!("listening on http://{addr}");
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app).with_graceful_shutdown(shutdown_signal()).await?;

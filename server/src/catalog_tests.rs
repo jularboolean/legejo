@@ -119,7 +119,10 @@ fn the_search_address_is_read_from_the_description_and_filled_in() {
 </OpenSearchDescription>"#;
     let template = opensearch_template(osd, &base()).unwrap();
     assert_eq!(template, "https://books.example/search.opds/?query={searchTerms}&page={startPage?}");
-    assert_eq!(fill_template(&template, "röda rummet & co"), "https://books.example/search.opds/?query=r%C3%B6da%20rummet%20%26%20co&page=1");
+    assert_eq!(
+        fill_template(&template, "röda rummet & co"),
+        "https://books.example/search.opds/?query=r%C3%B6da%20rummet%20%26%20co&page=1"
+    );
     assert_eq!(fill_template("https://b.example/s/{searchTerms}/{count}/{startIndex}", "a/b"), "https://b.example/s/a%2Fb/25/1");
 }
 
@@ -318,10 +321,14 @@ async fn from_an_added_catalog_to_a_book_in_the_library() {
     // The cover comes by way of this server; an SVG does not.
     let (status, _) = send(&app, Method::GET, &format!("/api/catalogs/{id}/image?url={}", enc(&cover)), Some(&alice), None).await;
     assert_eq!(status, StatusCode::OK);
-    let (status, _) = send(&app, Method::GET, &format!("/api/catalogs/{id}/image?url={}", enc(&format!("{there}/covers/rr.svg"))), Some(&alice), None).await;
+    let (status, _) =
+        send(&app, Method::GET, &format!("/api/catalogs/{id}/image?url={}", enc(&format!("{there}/covers/rr.svg"))), Some(&alice), None)
+            .await;
     assert_eq!(status, StatusCode::BAD_GATEWAY);
     // A cover the catalog names but does not have is simply not there.
-    let (status, _) = send(&app, Method::GET, &format!("/api/catalogs/{id}/image?url={}", enc(&format!("{there}/covers/none.png"))), Some(&alice), None).await;
+    let (status, _) =
+        send(&app, Method::GET, &format!("/api/catalogs/{id}/image?url={}", enc(&format!("{there}/covers/none.png"))), Some(&alice), None)
+            .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // Fetching the book: an ordinary book, named by its own file, and logged.
@@ -330,7 +337,8 @@ async fn from_an_added_catalog_to_a_book_in_the_library() {
     assert_eq!(status, StatusCode::CREATED, "{v}");
     assert_eq!(v["title"], "Röda rummet");
     let book_id = v["id"].as_i64().unwrap();
-    let logged: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'book.catalog_imported'").fetch_one(&db).await.unwrap();
+    let logged: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'book.catalog_imported'").fetch_one(&db).await.unwrap();
     assert_eq!(logged, 1);
 
     // The same file again is not a second book.
@@ -430,12 +438,13 @@ async fn legejos_own_catalog_calls_an_html_description_html() {
     let (_, db, _) = test_app().await;
     let (alice, _) = add_user(&db, "alice").await;
     let (book, _) = crate::testutil::add_book(&db, alice, "The Ice Master").await;
-    sqlx::query("UPDATE books SET description = '<p><b>True</b> story.</p>', publisher = 'Hyperion' WHERE id = ?").bind(book).execute(&db).await.unwrap();
-    let book: crate::books::Book = sqlx::query_as(&format!("SELECT {} FROM books WHERE id = ?", crate::books::BOOK_COLUMNS))
+    sqlx::query("UPDATE books SET description = '<p><b>True</b> story.</p>', publisher = 'Hyperion' WHERE id = ?")
         .bind(book)
-        .fetch_one(&db)
+        .execute(&db)
         .await
         .unwrap();
+    let book: crate::books::Book =
+        sqlx::query_as(&format!("SELECT {} FROM books WHERE id = ?", crate::books::BOOK_COLUMNS)).bind(book).fetch_one(&db).await.unwrap();
     let entry = crate::opds::book_entry_under(&book, "/api/opds", true);
     assert!(entry.contains(r#"<summary type="html">&lt;p&gt;&lt;b&gt;True&lt;/b&gt; story.&lt;/p&gt;</summary>"#), "{entry}");
     assert!(entry.contains("<dc:publisher>Hyperion</dc:publisher>"), "{entry}");

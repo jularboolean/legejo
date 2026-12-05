@@ -72,17 +72,17 @@ impl Stemmer {
             // A form of several lemmas: the one spelt like it, else a content
             // word over a little one and the longer over the shorter. The
             // study list weighs the book's use of each (study_by_lemma).
-            Stemmer::Pack(p) => match p.lemmas_of(word).as_slice() {
-                [] => None,
-                [one] => Some(*one),
-                many => many
-                    .iter()
-                    .copied()
-                    .find(|l| p.lemma(*l).is_some_and(|x| x.word == word))
-                    .or_else(|| many.iter().copied().max_by_key(|l| (!p.is_little(*l), p.lemma(*l).map(|x| x.word.len()).unwrap_or(0)))),
+            Stemmer::Pack(p) => {
+                match p.lemmas_of(word).as_slice() {
+                    [] => None,
+                    [one] => Some(*one),
+                    many => many.iter().copied().find(|l| p.lemma(*l).is_some_and(|x| x.word == word)).or_else(|| {
+                        many.iter().copied().max_by_key(|l| (!p.is_little(*l), p.lemma(*l).map(|x| x.word.len()).unwrap_or(0)))
+                    }),
+                }
+                .and_then(|l| p.lemma(l).map(|x| x.word.to_string()))
+                .unwrap_or_else(|| word.to_string())
             }
-            .and_then(|l| p.lemma(l).map(|x| x.word.to_string()))
-            .unwrap_or_else(|| word.to_string()),
         }
     }
 }
@@ -96,9 +96,7 @@ pub(crate) fn words(text: &str) -> Vec<&str> {
     let mut start: Option<usize> = None;
     let chars: Vec<(usize, char)> = text.char_indices().collect();
     for (i, &(at, c)) in chars.iter().enumerate() {
-        let joins = (c == '\'' || c == '’')
-            && start.is_some()
-            && chars.get(i + 1).is_some_and(|(_, next)| next.is_alphabetic());
+        let joins = (c == '\'' || c == '’') && start.is_some() && chars.get(i + 1).is_some_and(|(_, next)| next.is_alphabetic());
         if c.is_alphabetic() || joins {
             start.get_or_insert(at);
         } else if let Some(s) = start.take() {
@@ -222,7 +220,9 @@ pub fn compute(text: &str, language: &str, pack: Option<Arc<Pack>>) -> Option<Co
         // Names: capitalised where a sentence does not begin (mid-sentence
         // occurrences only, since every word is capitalised first in a sentence).
         let mid_sentence = text[..at]
-            .trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '“' | '”' | '‘' | '’' | '«' | '»' | '(' | '—' | '–' | '-'))
+            .trim_end_matches(|c: char| {
+                c.is_whitespace() || matches!(c, '"' | '\'' | '“' | '”' | '‘' | '’' | '«' | '»' | '(' | '—' | '–' | '-')
+            })
             .chars()
             .next_back()
             .is_some_and(|c| !matches!(c, '.' | '!' | '?' | ':' | '…'));

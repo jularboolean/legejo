@@ -194,24 +194,16 @@ pub(crate) async fn shelf_detail(
     Ok(PublicShelfDetail { shelf, books })
 }
 
-pub async fn shelf_cover(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<Response, Response> {
-    let mime: Option<Option<String>> = sqlx::query_scalar(&format!(
-        "SELECT s.cover_mime FROM shelves s WHERE s.id = $1 AND {visible}",
-        visible = visible_to("$2"),
-    ))
-    .bind(id)
-    .bind(user.0.id)
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+pub async fn shelf_cover(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<Response, Response> {
+    let mime: Option<Option<String>> =
+        sqlx::query_scalar(&format!("SELECT s.cover_mime FROM shelves s WHERE s.id = $1 AND {visible}", visible = visible_to("$2"),))
+            .bind(id)
+            .bind(user.0.id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
     let mime = mime.flatten().ok_or_else(not_found)?;
-    let data = tokio::fs::read(crate::shelves::shelf_cover_on_disk(&state, id).await)
-        .await
-        .map_err(|_| not_found())?;
+    let data = tokio::fs::read(crate::shelves::shelf_cover_on_disk(&state, id).await).await.map_err(|_| not_found())?;
     Ok((crate::images::headers(&mime), [(header::CACHE_CONTROL, "private, no-cache")], data).into_response())
 }
 
@@ -234,7 +226,6 @@ async fn public_book(state: &AppState, user_id: i64, book_id: i64) -> Result<Boo
     .map_err(|e| internal(e.into()))?;
     book.ok_or_else(not_found)
 }
-
 
 #[derive(Serialize)]
 pub struct ShelfBookDetail {
@@ -285,34 +276,19 @@ pub async fn book_cover(
 /// Copy a publicly visible book into the caller's library: new uuid, the
 /// EPUB and cover duplicated on disk, metadata carried over. Reading
 /// progress and shelf assignments do not follow.
-pub async fn import_book(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<(StatusCode, Json<Book>), Response> {
+pub async fn import_book(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<(StatusCode, Json<Book>), Response> {
     let source = public_book(&state, user.0.id, id).await?;
     if source_owner(&state, source.id).await? == user.0.id {
-        return Err((
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Json(serde_json::json!({ "error": "the book is already yours" })),
-        )
-            .into_response());
+        return Err((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": "the book is already yours" }))).into_response());
     }
-    let already: i64 = sqlx::query_scalar(&format!(
-        "SELECT {owned} FROM books b WHERE b.id = $1",
-        owned = owned_expr("$2"),
-    ))
-    .bind(source.id)
-    .bind(user.0.id)
-    .fetch_one(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let already: i64 = sqlx::query_scalar(&format!("SELECT {owned} FROM books b WHERE b.id = $1", owned = owned_expr("$2"),))
+        .bind(source.id)
+        .bind(user.0.id)
+        .fetch_one(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
     if already != 0 {
-        return Err((
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({ "error": "you already have this book" })),
-        )
-            .into_response());
+        return Err((StatusCode::CONFLICT, Json(serde_json::json!({ "error": "you already have this book" }))).into_response());
     }
 
     let uuid = new_uuid();
@@ -424,9 +400,5 @@ pub async fn import_book(
 }
 
 async fn source_owner(state: &AppState, book_id: i64) -> Result<i64, Response> {
-    sqlx::query_scalar("SELECT owner_id FROM books WHERE id = $1")
-        .bind(book_id)
-        .fetch_one(&state.db)
-        .await
-        .map_err(|e| internal(e.into()))
+    sqlx::query_scalar("SELECT owner_id FROM books WHERE id = $1").bind(book_id).fetch_one(&state.db).await.map_err(|e| internal(e.into()))
 }

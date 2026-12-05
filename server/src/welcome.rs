@@ -72,7 +72,9 @@ pub async fn add_manual(
 ) -> Result<axum::Json<serde_json::Value>, axum::response::Response> {
     use axum::response::IntoResponse;
     let Some((file, file_name, title)) = edition(&req.language) else {
-        return Err((axum::http::StatusCode::NOT_FOUND, axum::Json(serde_json::json!({ "error": "no manual in that language" }))).into_response());
+        return Err(
+            (axum::http::StatusCode::NOT_FOUND, axum::Json(serde_json::json!({ "error": "no manual in that language" }))).into_response()
+        );
     };
     let there: Option<i64> = sqlx::query_scalar("SELECT id FROM books WHERE owner_id = $1 AND title = $2 ORDER BY id LIMIT 1")
         .bind(user.0.id)
@@ -127,7 +129,8 @@ mod tests {
     async fn the_manual_in_esperanto_is_added_once_on_request() {
         let (app, db, _) = test_app().await;
         let (_, cookie) = add_user(&db, "zamenhof").await;
-        let (status, v) = send(&app, Method::POST, "/api/account/manual", Some(&cookie), Some(serde_json::json!({ "language": "eo" }))).await;
+        let (status, v) =
+            send(&app, Method::POST, "/api/account/manual", Some(&cookie), Some(serde_json::json!({ "language": "eo" }))).await;
         assert_eq!(status, StatusCode::OK, "{v}");
         assert_eq!(v["added"], true);
         let id = v["book_id"].as_i64().unwrap();
@@ -139,9 +142,11 @@ mod tests {
         let issues = book["health"]["issues"].as_array().map(Vec::len).unwrap_or(0);
         assert_eq!(issues, 0, "{}", book["health"]);
         // Asked again: the same book, not a second one.
-        let (_, again) = send(&app, Method::POST, "/api/account/manual", Some(&cookie), Some(serde_json::json!({ "language": "eo" }))).await;
+        let (_, again) =
+            send(&app, Method::POST, "/api/account/manual", Some(&cookie), Some(serde_json::json!({ "language": "eo" }))).await;
         assert_eq!((again["book_id"].as_i64(), again["added"].as_bool()), (Some(id), Some(false)));
-        let (status, _) = send(&app, Method::POST, "/api/account/manual", Some(&cookie), Some(serde_json::json!({ "language": "tlh" }))).await;
+        let (status, _) =
+            send(&app, Method::POST, "/api/account/manual", Some(&cookie), Some(serde_json::json!({ "language": "tlh" }))).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
 

@@ -65,13 +65,12 @@ pub fn wants_html(headers: &HeaderMap) -> bool {
 }
 
 pub async fn fed_shelf(state: &AppState, slug: &str) -> Result<FedShelf, Response> {
-    let shelf: Option<FedShelf> = sqlx::query_as(&format!(
-        "{FED_SHELF_SELECT} WHERE lower(s.ap_slug) = lower($1) AND s.visibility = 'federated'"
-    ))
-    .bind(slug)
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    let shelf: Option<FedShelf> =
+        sqlx::query_as(&format!("{FED_SHELF_SELECT} WHERE lower(s.ap_slug) = lower($1) AND s.visibility = 'federated'"))
+            .bind(slug)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
     shelf.ok_or_else(not_found)
 }
 
@@ -84,8 +83,7 @@ async fn webfinger(State(state): State<AppState>, Query(q): Query<Resource>) -> 
     let c = on(&state).await?;
     let acct = q.resource.strip_prefix("acct:").unwrap_or(&q.resource);
     let jrd = |doc: Value| {
-        ([(header::CONTENT_TYPE, "application/jrd+json"), (header::CACHE_CONTROL, "private, max-age=60")], doc.to_string())
-            .into_response()
+        ([(header::CONTENT_TYPE, "application/jrd+json"), (header::CACHE_CONTROL, "private, max-age=60")], doc.to_string()).into_response()
     };
     if acct == c.instance_actor() {
         return Ok(jrd(objects::instance_webfinger(&c)));
@@ -137,12 +135,11 @@ async fn nodeinfo(State(state): State<AppState>) -> Result<Response, Response> {
 /// and not who keeps them.
 async fn shelf_list(State(state): State<AppState>) -> Result<Response, Response> {
     let c = on(&state).await?;
-    let shelves: Vec<FedShelf> = sqlx::query_as(&format!(
-        "{FED_SHELF_SELECT} WHERE s.visibility = 'federated' AND s.ap_slug IS NOT NULL ORDER BY LOWER(s.name)"
-    ))
-    .fetch_all(&state.db)
-    .await
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    let shelves: Vec<FedShelf> =
+        sqlx::query_as(&format!("{FED_SHELF_SELECT} WHERE s.visibility = 'federated' AND s.ap_slug IS NOT NULL ORDER BY LOWER(s.name)"))
+            .fetch_all(&state.db)
+            .await
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
     let counts: Vec<(i64, i64)> = sqlx::query_as("SELECT shelf_id, COUNT(*) FROM ap_published GROUP BY shelf_id")
         .fetch_all(&state.db)
         .await
@@ -164,9 +161,7 @@ async fn shelf_list(State(state): State<AppState>) -> Result<Response, Response>
 
 async fn instance_actor(State(state): State<AppState>) -> Result<Response, Response> {
     let c = on(&state).await?;
-    let (_, pem) = super::sig::key_for(&state, &c.instance_actor())
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    let (_, pem) = super::sig::key_for(&state, &c.instance_actor()).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
     Ok(ap_json(objects::instance_actor(&c, &pem)))
 }
 
@@ -185,9 +180,8 @@ async fn shelf_actor(State(state): State<AppState>, headers: HeaderMap, Path(slu
     if wants_html(&headers) {
         return Ok(Redirect::to(&format!("/f/{}", shelf.ap_slug)).into_response());
     }
-    let (_, pem) = super::sig::key_for(&state, &c.shelf_actor(&shelf.ap_slug))
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    let (_, pem) =
+        super::sig::key_for(&state, &c.shelf_actor(&shelf.ap_slug)).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
     Ok(ap_json(objects::shelf_actor(&c, &shelf, &pem)))
 }
 
@@ -201,9 +195,7 @@ const PAGE_SIZE: usize = 20;
 async fn outbox(State(state): State<AppState>, Path(slug): Path<String>, Query(q): Query<PageParam>) -> Result<Response, Response> {
     let c = on(&state).await?;
     let shelf = fed_shelf(&state, &slug).await?;
-    let books = super::reconcile::shelf_books(&state, shelf.id)
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    let books = super::reconcile::shelf_books(&state, shelf.id).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
     let actor = c.shelf_actor(&shelf.ap_slug);
     let id = format!("{actor}/outbox");
     let Some(page) = q.page else {
@@ -227,7 +219,11 @@ async fn outbox(State(state): State<AppState>, Path(slug): Path<String>, Query(q
         .skip((page - 1) * PAGE_SIZE)
         .take(PAGE_SIZE)
         .map(|p| {
-            let mut object = objects::book_object(&c, &shelf.ap_slug, &OutBook { book: &p.book, sha256: &p.sha256, cover_mime: p.cover_mime.as_deref() });
+            let mut object = objects::book_object(
+                &c,
+                &shelf.ap_slug,
+                &OutBook { book: &p.book, sha256: &p.sha256, cover_mime: p.cover_mime.as_deref() },
+            );
             let when = published.iter().find(|(id, _)| *id == p.book.id).map(|(_, t)| t.clone()).unwrap_or(p.book.created_at.clone());
             object["published"] = json!(when);
             let mut a = objects::activity(&c, "Create", &actor, object);
@@ -257,11 +253,8 @@ async fn outbox(State(state): State<AppState>, Path(slug): Path<String>, Query(q
 async fn followers(State(state): State<AppState>, Path(slug): Path<String>) -> Result<Response, Response> {
     let c = on(&state).await?;
     let shelf = fed_shelf(&state, &slug).await?;
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ap_followers WHERE shelf_id = $1")
-        .bind(shelf.id)
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(0);
+    let n: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM ap_followers WHERE shelf_id = $1").bind(shelf.id).fetch_one(&state.db).await.unwrap_or(0);
     // Only the count: who follows a shelf is nobody else's business.
     Ok(ap_json(json!({
         "@context": "https://www.w3.org/ns/activitystreams",
@@ -317,12 +310,11 @@ pub async fn fed_book(state: &AppState, uuid: &str) -> Result<FedBook, Response>
         );
         return Err(not_found());
     }
-    let (sha256, cover_mime): (Option<String>, Option<String>) =
-        sqlx::query_as("SELECT file_sha256, cover_mime FROM books WHERE id = $1")
-            .bind(id)
-            .fetch_one(&state.db)
-            .await
-            .map_err(|_| not_found())?;
+    let (sha256, cover_mime): (Option<String>, Option<String>) = sqlx::query_as("SELECT file_sha256, cover_mime FROM books WHERE id = $1")
+        .bind(id)
+        .fetch_one(&state.db)
+        .await
+        .map_err(|_| not_found())?;
     Ok(FedBook { book, sha256: sha256.ok_or_else(not_found)?, slug, cover_mime })
 }
 
@@ -341,7 +333,8 @@ async fn book_epub(State(state): State<AppState>, Path(uuid): Path<String>) -> R
     on(&state).await?;
     let b = fed_book(&state, &uuid).await?;
     // The original file, never the kepub.
-    let data = tokio::fs::read(crate::books::book_on_disk(&state, &uuid, crate::formats::Format::Epub).await).await.map_err(|_| not_found())?;
+    let data =
+        tokio::fs::read(crate::books::book_on_disk(&state, &uuid, crate::formats::Format::Epub).await).await.map_err(|_| not_found())?;
     // Who fetched it is not known; that it was, goes in the log of each
     // federated shelf the book is on.
     let event = crate::shelfevents::Event {

@@ -96,7 +96,8 @@ async fn off_by_default_the_device_is_not_told_about_us_and_keeps_its_highlights
     // The highlights are refused, never answered as "none".
     let (status, _) = from_device(&app, Method::GET, "/api/v3/content/abc/annotations?limit=100", DEVICE, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = from_device(&app, Method::PATCH, "/api/v3/content/abc/annotations", DEVICE, Some(patch(json!([highlight()]), json!([])))).await;
+    let (status, _) =
+        from_device(&app, Method::PATCH, "/api/v3/content/abc/annotations", DEVICE, Some(patch(json!([highlight()]), json!([])))).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     for uri in ["/api/UserStorage/Metadata", "/api/internal/notebooks", "/api/v3/content/checkforchanges"] {
         let (status, _) = from_device(&app, Method::POST, uri, DEVICE, Some(json!({}))).await;
@@ -120,7 +121,11 @@ async fn what_the_device_sends_for_a_book_lands_among_the_owners_annotations_and
     assert_eq!(status, StatusCode::OK, "{v}");
     let host = v["Resources"]["reading_services_host"].as_str().unwrap();
     assert!(!host.ends_with('/') && !host.contains("/api/"), "{host}");
-    let known = || sqlx::query_as::<_, (i64, Option<String>)>("SELECT user_id, model FROM kobo_devices WHERE device_id = ?").bind(DEVICE).fetch_optional(&db);
+    let known = || {
+        sqlx::query_as::<_, (i64, Option<String>)>("SELECT user_id, model FROM kobo_devices WHERE device_id = ?")
+            .bind(DEVICE)
+            .fetch_optional(&db)
+    };
     assert_eq!(known().await.unwrap(), None, "the initialization did not name the device");
     let (status, _) = from_device(&app, Method::GET, &format!("/api/kobo/{token}/v1/user/profile"), DEVICE, None).await;
     assert_eq!(status, StatusCode::OK);
@@ -227,7 +232,9 @@ async fn what_the_device_sends_for_a_book_lands_among_the_owners_annotations_and
 
     // The reader places it; the place stays through the next update from the device.
     let placed = list[1]["id"].as_i64().unwrap();
-    let (status, v) = send(&app, Method::PUT, &format!("/api/annotations/{placed}"), Some(&a), Some(json!({ "cfi": "epubcfi(/6/20!/4/12,/1:0,/1:6)" }))).await;
+    let (status, v) =
+        send(&app, Method::PUT, &format!("/api/annotations/{placed}"), Some(&a), Some(json!({ "cfi": "epubcfi(/6/20!/4/12,/1:0,/1:6)" })))
+            .await;
     assert_eq!(status, StatusCode::OK, "{v}");
     assert_eq!(v["cfi"], "epubcfi(/6/20!/4/12,/1:0,/1:6)");
     assert_eq!(v["note"], "Moose", "the note is not touched by placing");
@@ -284,7 +291,14 @@ async fn what_the_device_sends_for_a_book_lands_among_the_owners_annotations_and
     let (status, v) = from_device(&app, Method::POST, "/api/v3/content/checkforchanges", "unknown-device", Some(json!([]))).await;
     assert_eq!((status, v), (StatusCode::OK, json!([])));
     // A book that is not the user's is not there.
-    let (status, _) = from_device(&app, Method::PATCH, &format!("/api/v3/content/{bobs_content}/annotations"), DEVICE, Some(patch(json!([highlight()]), json!([])))).await;
+    let (status, _) = from_device(
+        &app,
+        Method::PATCH,
+        &format!("/api/v3/content/{bobs_content}/annotations"),
+        DEVICE,
+        Some(patch(json!([highlight()]), json!([]))),
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, _) = from_device(&app, Method::GET, &format!("/api/v3/content/{bobs_content}/annotations?limit=100"), DEVICE, None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -292,7 +306,14 @@ async fn what_the_device_sends_for_a_book_lands_among_the_owners_annotations_and
     assert_eq!(total, 0);
 
     // Under the token too, for a device that keeps the path: known from that very request.
-    let (status, v) = from_device(&app, Method::PATCH, &format!("/api/kobo/{token}/api/v3/content/{content}/annotations"), OTHER_DEVICE, Some(patch(json!([highlight()]), json!([])))).await;
+    let (status, v) = from_device(
+        &app,
+        Method::PATCH,
+        &format!("/api/kobo/{token}/api/v3/content/{content}/annotations"),
+        OTHER_DEVICE,
+        Some(patch(json!([highlight()]), json!([]))),
+    )
+    .await;
     assert_eq!((status, v), (StatusCode::NO_CONTENT, Value::Null));
     let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM annotations").fetch_one(&db).await.unwrap();
     assert_eq!(total, 1);

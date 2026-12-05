@@ -69,8 +69,8 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("index.html"), "<html></html>").unwrap();
         // As main() puts it together: the API, then the web, then the tag over all.
-        let app = crate::serve_web(crate::router(state.clone()), &dir)
-            .layer(axum::middleware::from_fn_with_state(state.clone(), super::tag));
+        let app =
+            crate::serve_web(crate::router(state.clone()), &dir).layer(axum::middleware::from_fn_with_state(state.clone(), super::tag));
         let noindex = Some("noindex, nofollow".to_string());
 
         // By default nothing is to be indexed: the sign-in page, the API, a public shelf page.

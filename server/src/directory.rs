@@ -64,7 +64,11 @@ pub fn announce(state: &AppState) {
 /// POST /api/admin/connections/public-url/test-outside: have the service try
 /// the address from the internet. Only when an admin asks: this is the one
 /// thing besides the list that leaves the instance, and it sends the address.
-pub async fn test_outside(State(state): State<AppState>, _admin: AdminUser, Json(form): Json<PublicUrlForm>) -> Result<Json<Value>, Response> {
+pub async fn test_outside(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+    Json(form): Json<PublicUrlForm>,
+) -> Result<Json<Value>, Response> {
     let Some(url) = clean_url(&form.url)? else {
         return Err((StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": "url" }))).into_response());
     };

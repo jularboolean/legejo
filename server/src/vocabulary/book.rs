@@ -63,10 +63,8 @@ const DF_BATCH: usize = 500;
 /// each of these stems is a candidate word (vocabulary_df, kept by the
 /// worker): a stem in none is absent.
 async fn spread(state: &AppState, language: &str, stems: &[&str]) -> anyhow::Result<(HashMap<String, i64>, i64)> {
-    let (books,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM vocabulary WHERE language = $1 AND words > 0")
-        .bind(language)
-        .fetch_one(&state.db)
-        .await?;
+    let (books,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM vocabulary WHERE language = $1 AND words > 0").bind(language).fetch_one(&state.db).await?;
     let mut df: HashMap<String, i64> = HashMap::with_capacity(stems.len());
     for chunk in stems.chunks(DF_BATCH) {
         let marks: Vec<String> = (0..chunk.len()).map(|i| format!("${}", i + 2)).collect();
@@ -210,17 +208,14 @@ async fn answer(state: &AppState, user: i64, stored: Stored) -> anyhow::Result<V
 
     // Difficulty: where the book's sample need falls among the others'.
     let difficulty = if need > 0 && books >= RATED_FROM {
-        let needs: Vec<(i64,)> =
-            sqlx::query_as("SELECT sample_need FROM vocabulary WHERE language = $1 AND words > 0 AND sample_need > 0")
-                .bind(&language)
-                .fetch_all(&state.db)
-                .await?;
+        let needs: Vec<(i64,)> = sqlx::query_as("SELECT sample_need FROM vocabulary WHERE language = $1 AND words > 0 AND sample_need > 0")
+            .bind(&language)
+            .fetch_all(&state.db)
+            .await?;
         let at_most = needs.iter().filter(|(n,)| *n <= need).count() as f64;
         let share = at_most / needs.len().max(1) as f64;
-        (needs.len() as i64 >= RATED_FROM).then(|| Difficulty {
-            level: ((share * 5.0).ceil() as u32).clamp(1, 5),
-            compared_with: needs.len() as i64 - 1,
-        })
+        (needs.len() as i64 >= RATED_FROM)
+            .then(|| Difficulty { level: ((share * 5.0).ceil() as u32).clamp(1, 5), compared_with: needs.len() as i64 - 1 })
     } else {
         None
     };
@@ -443,7 +438,10 @@ pub(super) async fn set_many(state: &AppState, user: i64, language: &str, stems:
     for chunk in stems.chunks(SET_BATCH) {
         let sql = if known {
             let rows: Vec<String> = (0..chunk.len()).map(|i| format!("($1, $2, ${})", i + 3)).collect();
-            format!("INSERT INTO known_words (user_id, language, stem) VALUES {} ON CONFLICT (user_id, language, stem) DO NOTHING", rows.join(", "))
+            format!(
+                "INSERT INTO known_words (user_id, language, stem) VALUES {} ON CONFLICT (user_id, language, stem) DO NOTHING",
+                rows.join(", ")
+            )
         } else {
             let marks: Vec<String> = (0..chunk.len()).map(|i| format!("${}", i + 3)).collect();
             format!("DELETE FROM known_words WHERE user_id = $1 AND language = $2 AND stem IN ({})", marks.join(", "))
@@ -532,10 +530,7 @@ pub async fn word_in_book(State(state): State<AppState>, user: AuthUser, Path(id
         Glossary::Espdic => Some(esperanto::stem(&written)),
         Glossary::None => None,
     };
-    let found = list
-        .iter()
-        .find(|s| s.forms.contains(&written))
-        .or_else(|| key.as_ref().and_then(|k| list.iter().find(|s| &s.stem == k)));
+    let found = list.iter().find(|s| s.forms.contains(&written)).or_else(|| key.as_ref().and_then(|k| list.iter().find(|s| &s.stem == k)));
     let (stem, word, count, name) = match (found, &key) {
         (Some(s), _) => (s.stem.clone(), s.word.clone(), s.count, s.name),
         (None, Some(k)) => {

@@ -61,11 +61,9 @@ struct ShelfRow {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let sqlite_path = std::env::args()
-        .nth(1)
-        .ok_or_else(|| anyhow::anyhow!("usage: import-sqlite <path/to/legejo.db> (target in DATABASE_URL)"))?;
-    let pg_url = std::env::var("DATABASE_URL")
-        .map_err(|_| anyhow::anyhow!("set DATABASE_URL to the Postgres target"))?;
+    let sqlite_path =
+        std::env::args().nth(1).ok_or_else(|| anyhow::anyhow!("usage: import-sqlite <path/to/legejo.db> (target in DATABASE_URL)"))?;
+    let pg_url = std::env::var("DATABASE_URL").map_err(|_| anyhow::anyhow!("set DATABASE_URL to the Postgres target"))?;
     if !pg_url.starts_with("postgres") {
         anyhow::bail!("DATABASE_URL must be postgres://…");
     }
@@ -80,18 +78,13 @@ async fn main() -> anyhow::Result<()> {
     sqlx::migrate!("./migrations/postgres").run(&pg).await?;
     let existing: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users").fetch_one(&pg).await?;
     if existing > 0 {
-        anyhow::bail!(
-            "target database already has {existing} user(s); import only into an empty database"
-        );
+        anyhow::bail!("target database already has {existing} user(s); import only into an empty database");
     }
 
     let mut tx = pg.begin().await?;
 
-    let users: Vec<User> = sqlx::query_as(
-        "SELECT id, username, password_hash, is_admin, kobo_token, created_at FROM users",
-    )
-    .fetch_all(&sqlite)
-    .await?;
+    let users: Vec<User> =
+        sqlx::query_as("SELECT id, username, password_hash, is_admin, kobo_token, created_at FROM users").fetch_all(&sqlite).await?;
     for u in &users {
         sqlx::query(
             "INSERT INTO users (id, username, password_hash, is_admin, kobo_token, created_at)
@@ -149,11 +142,10 @@ async fn main() -> anyhow::Result<()> {
     }
     println!("books: {}", books.len());
 
-    let shelves: Vec<ShelfRow> = sqlx::query_as(
-        "SELECT id, owner_id, name, is_public, description, cover_mime, created_at, updated_at FROM shelves",
-    )
-    .fetch_all(&sqlite)
-    .await?;
+    let shelves: Vec<ShelfRow> =
+        sqlx::query_as("SELECT id, owner_id, name, is_public, description, cover_mime, created_at, updated_at FROM shelves")
+            .fetch_all(&sqlite)
+            .await?;
     for s in &shelves {
         sqlx::query(
             "INSERT INTO shelves (id, owner_id, name, is_public, description, cover_mime, created_at, updated_at)
@@ -180,15 +172,9 @@ async fn main() -> anyhow::Result<()> {
         ("reading_progress", vec!["user_id", "book_id", "cfi", "percent", "updated_at"]),
         ("book_tags", vec!["book_id", "tag"]),
     ] {
-        let rows = sqlx::query(&format!("SELECT {} FROM {table}", columns.join(", ")))
-            .fetch_all(&sqlite)
-            .await?;
+        let rows = sqlx::query(&format!("SELECT {} FROM {table}", columns.join(", "))).fetch_all(&sqlite).await?;
         let placeholders: Vec<String> = (1..=columns.len()).map(|i| format!("${i}")).collect();
-        let insert = format!(
-            "INSERT INTO {table} ({}) VALUES ({})",
-            columns.join(", "),
-            placeholders.join(", ")
-        );
+        let insert = format!("INSERT INTO {table} ({}) VALUES ({})", columns.join(", "), placeholders.join(", "));
         for row in &rows {
             let mut query = sqlx::query(&insert);
             for (i, _) in columns.iter().enumerate() {

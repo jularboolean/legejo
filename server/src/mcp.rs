@@ -179,7 +179,8 @@ async fn modern_request(
     version_header: Option<&str>,
     meta_version: Option<&str>,
 ) -> Response {
-    let mismatch = |message: &str| reply(StatusCode::BAD_REQUEST, rpc_error(id, HEADER_MISMATCH, &format!("Header mismatch: {message}"), None));
+    let mismatch =
+        |message: &str| reply(StatusCode::BAD_REQUEST, rpc_error(id, HEADER_MISMATCH, &format!("Header mismatch: {message}"), None));
     let Some(version) = version_header else {
         return mismatch("the MCP-Protocol-Version header is missing");
     };
@@ -191,7 +192,12 @@ async fn modern_request(
         supported.extend(LEGACY);
         return reply(
             StatusCode::BAD_REQUEST,
-            rpc_error(id, UNSUPPORTED_VERSION, "Unsupported protocol version", Some(json!({ "supported": supported, "requested": version }))),
+            rpc_error(
+                id,
+                UNSUPPORTED_VERSION,
+                "Unsupported protocol version",
+                Some(json!({ "supported": supported, "requested": version })),
+            ),
         );
     }
     if header_str(headers, "mcp-method") != Some(method) {
@@ -515,7 +521,8 @@ fn shared_shelf_summary(shelf: &crate::public::PublicShelf) -> Value {
 }
 
 async fn list_shared_shelves(state: &AppState, user: &UserInfo) -> ToolResult {
-    let Json(shelves) = crate::public::shelves(State(state.clone()), as_user(user), axum::http::HeaderMap::new()).await.map_err(handler_error)?;
+    let Json(shelves) =
+        crate::public::shelves(State(state.clone()), as_user(user), axum::http::HeaderMap::new()).await.map_err(handler_error)?;
     Ok(json!({ "shelves": shelves.iter().map(shared_shelf_summary).collect::<Vec<_>>() }))
 }
 
@@ -524,10 +531,16 @@ const SHARED_DESCRIPTION_CHARS: usize = 600;
 
 async fn get_shared_shelf(state: &AppState, user: &UserInfo, args: &Map<String, Value>) -> ToolResult {
     let text = |name: &str| {
-        args.get(name).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty()).map(str::to_string).ok_or_else(|| format!("{name} is required"))
+        args.get(name)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+            .ok_or_else(|| format!("{name} is required"))
     };
     let (owner, name) = (text("owner")?, text("name")?);
-    let detail = crate::public::shelf_detail(state, &as_user(user), &axum::http::HeaderMap::new(), &owner, &name).await.map_err(handler_error)?;
+    let detail =
+        crate::public::shelf_detail(state, &as_user(user), &axum::http::HeaderMap::new(), &owner, &name).await.map_err(handler_error)?;
     let books: Vec<Value> = detail
         .books
         .iter()
@@ -628,7 +641,10 @@ async fn table_of_contents(state: &AppState, user: &UserInfo, args: &Map<String,
 async fn read_section(state: &AppState, user: &UserInfo, args: &Map<String, Value>) -> ToolResult {
     let (_, _, sections) = book_text(state, user, required_int(args, "book_id")?).await?;
     let index = required_int(args, "section")?;
-    let section = usize::try_from(index).ok().and_then(|i| sections.get(i)).ok_or_else(|| format!("the book has sections 0 to {}", sections.len().saturating_sub(1)))?;
+    let section = usize::try_from(index)
+        .ok()
+        .and_then(|i| sections.get(i))
+        .ok_or_else(|| format!("the book has sections 0 to {}", sections.len().saturating_sub(1)))?;
     let max_chars = int_arg(args, "max_chars").map_or(DEFAULT_CHARS, |n| n.clamp(500, MAX_CHARS as i64) as usize);
     let start = booktext::floor_boundary(&section.text, int_arg(args, "offset").unwrap_or(0).max(0) as usize);
     let rest = &section.text[start..];

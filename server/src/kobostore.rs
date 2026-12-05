@@ -183,7 +183,10 @@ pub async fn sync(state: &AppState, headers: &HeaderMap, kobo_token: &str) -> an
 enum Subject<'a> {
     Book(&'a str),
     Tag(&'a str),
-    Cover { id: &'a str, rest: &'a [&'a str] },
+    Cover {
+        id: &'a str,
+        rest: &'a [&'a str],
+    },
     /// Kobo's sign-in: the device gets Kobo's tokens, not Legejo's.
     Auth,
 }

@@ -4,9 +4,9 @@
 
 use crate::testutil::{add_user, send, test_app};
 use axum::body::Body;
-use base64::Engine;
 use axum::http::{header, HeaderMap, Method, Request, StatusCode};
 use axum::Router;
+use base64::Engine;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use tower::ServiceExt;
@@ -60,7 +60,8 @@ fn kobo_answer(method: &Method, path: &str, headers: &HeaderMap, body: &str) -> 
         }})),
         ("GET", ["v1", "library", "sync"]) => {
             let token = headers.get("x-kobo-synctoken").and_then(|v| v.to_str().ok()).unwrap_or("");
-            let entitlement = |id: &str| json!({ "NewEntitlement": { "BookEntitlement": { "Id": id, "Created": "2026-01-02T03:04:05.1234567Z" } } });
+            let entitlement =
+                |id: &str| json!({ "NewEntitlement": { "BookEntitlement": { "Id": id, "Created": "2026-01-02T03:04:05.1234567Z" } } });
             let (items, next, more) = match token {
                 "" => (json!([entitlement(BOUGHT)]), "kobo-1", true),
                 "kobo-1" => (json!([entitlement("7a1b2c3d-0000-4000-8000-00000000b0b1")]), "kobo-2", false),
@@ -73,12 +74,18 @@ fn kobo_answer(method: &Method, path: &str, headers: &HeaderMap, body: &str) -> 
             (StatusCode::OK, extra, items.to_string())
         }
         ("GET", ["v1", "library", id, "state"]) => ok(json!([{ "EntitlementId": id, "From": "kobo" }])),
-        ("PUT", ["v1", "library", _, "state"]) => ok(json!({ "RequestResult": "Success", "Got": serde_json::from_str::<Value>(body).unwrap_or(Value::Null) })),
+        ("PUT", ["v1", "library", _, "state"]) => {
+            ok(json!({ "RequestResult": "Success", "Got": serde_json::from_str::<Value>(body).unwrap_or(Value::Null) }))
+        }
         ("GET", ["v1", "library", id, "metadata"]) => ok(json!([{ "EntitlementId": id, "Title": "Bought" }])),
         ("DELETE", ["v1", "library", _]) => (StatusCode::NO_CONTENT, vec![], String::new()),
         ("PUT", ["v1", "library", "tags", _]) => ok(json!("kobo-tag")),
         ("POST", ["v1", "auth", "device"]) => ok(json!({ "AccessToken": "from-kobo", "RefreshToken": "from-kobo", "TokenType": "Bearer" })),
-        ("GET", ["v1", "products", id]) => (StatusCode::OK, vec![("content-type", "application/json".into()), ("etag", "\"p1\"".into())], json!({ "Product": id }).to_string()),
+        ("GET", ["v1", "products", id]) => (
+            StatusCode::OK,
+            vec![("content-type", "application/json".into()), ("etag", "\"p1\"".into())],
+            json!({ "Product": id }).to_string(),
+        ),
         ("GET", ["api", "v3", "content", id, "annotations"]) => (
             StatusCode::OK,
             vec![("content-type", "application/json".into()), ("etag", "\"kobo-etag\"".into())],
@@ -141,7 +148,8 @@ struct Setup {
 /// is at `kobo`; the store beside Legejo and the highlights as given.
 async fn setup(kobo: &str, store: bool, highlights: bool) -> Setup {
     let (_, db, mut state) = test_app().await;
-    let services = crate::settings::KoboServices { store: kobo.into(), reading: kobo.into(), images: "https://cdn.test/book-images".into() };
+    let services =
+        crate::settings::KoboServices { store: kobo.into(), reading: kobo.into(), images: "https://cdn.test/book-images".into() };
     state.settings = Arc::new(crate::settings::Settings { kobo: services, ..crate::settings::Settings::default() });
     let app = crate::router(state);
     let (alice, cookie) = add_user(&db, "alice").await;
@@ -206,7 +214,8 @@ async fn off_by_default_kobo_is_never_asked() {
     assert_eq!(v, json!({}), "anything else: the empty object");
     let (status, _, _) = device(&s.app, Method::GET, &format!("/api/kobo/{}/v1/library/{BOUGHT}/state", s.token), None, None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (status, _, _) = device(&s.app, Method::POST, &format!("/api/kobo/{}/v1/auth/device", s.token), None, Some(json!({ "UserKey": "u" }))).await;
+    let (status, _, _) =
+        device(&s.app, Method::POST, &format!("/api/kobo/{}/v1/auth/device", s.token), None, Some(json!({ "UserKey": "u" }))).await;
     assert_eq!(status, StatusCode::OK);
     assert!(kobo.seen().is_empty(), "{:?}", kobo.seen());
 }
@@ -312,7 +321,10 @@ async fn a_failed_kobo_sync_loses_nothing() {
     assert_eq!(ids(&v), vec![OURS_DASHED.to_string()], "Legejo's own part, from its own database");
     let after = headers.get("x-kobo-synctoken").unwrap().to_str().unwrap().to_string();
     let (_, log) = send(&down.app, Method::GET, "/api/admin/log", Some(&down.cookie), None).await;
-    assert!(log["entries"].as_array().unwrap().iter().any(|e| e["action"] == "kobo.synced" && e["details"]["store_failed"] == true), "{log}");
+    assert!(
+        log["entries"].as_array().unwrap().iter().any(|e| e["action"] == "kobo.synced" && e["details"]["store_failed"] == true),
+        "{log}"
+    );
 
     // Back with Kobo: it is asked from the same place as before the failure.
     let (_, _, v) = device(&s.app, Method::GET, &uri, Some(&after), None).await;
@@ -340,7 +352,8 @@ async fn requests_about_kobos_books_go_to_kobo_and_legejos_stay_here() {
     assert_eq!(asked.headers.get(header::AUTHORIZATION).unwrap(), KOBO_ACCESS);
     assert!(!asked.uri.contains(t.as_str()));
     let state = json!({ "ReadingStates": [{ "EntitlementId": BOUGHT, "CurrentBookmark": { "ProgressPercent": 42 } }] });
-    let (status, _, v) = device(&s.app, Method::PUT, &format!("/api/kobo/{t}/v1/library/{BOUGHT}/state"), Some("legejo-token"), Some(state.clone())).await;
+    let (status, _, v) =
+        device(&s.app, Method::PUT, &format!("/api/kobo/{t}/v1/library/{BOUGHT}/state"), Some("legejo-token"), Some(state.clone())).await;
     assert_eq!(status, StatusCode::OK, "{v}");
     assert_eq!(v["Got"], state);
     let put = kobo.asked("PUT", &format!("/v1/library/{BOUGHT}/state")).unwrap();
@@ -352,7 +365,8 @@ async fn requests_about_kobos_books_go_to_kobo_and_legejos_stay_here() {
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert!(kobo.asked("DELETE", &format!("/v1/library/{BOUGHT}")).is_some());
     // A collection made in the store.
-    let (_, _, v) = device(&s.app, Method::PUT, &format!("/api/kobo/{t}/v1/library/tags/kobo-tag"), None, Some(json!({ "Name": "Köpta" }))).await;
+    let (_, _, v) =
+        device(&s.app, Method::PUT, &format!("/api/kobo/{t}/v1/library/tags/kobo-tag"), None, Some(json!({ "Name": "Köpta" }))).await;
     assert_eq!(v, json!("kobo-tag"));
     // Sign-in, products and the rest: Kobo's.
     let (_, _, v) = device(&s.app, Method::POST, &format!("/api/kobo/{t}/v1/auth/device"), None, Some(json!({ "UserKey": "u" }))).await;
@@ -369,7 +383,8 @@ async fn requests_about_kobos_books_go_to_kobo_and_legejos_stay_here() {
     assert_ne!(status, StatusCode::TEMPORARY_REDIRECT);
 
     // Legejo's own collections and books are still Legejo's.
-    let (status, _, v) = device(&s.app, Method::POST, &format!("/api/kobo/{t}/v1/library/tags"), None, Some(json!({ "Name": "Hylla", "Items": [] }))).await;
+    let (status, _, v) =
+        device(&s.app, Method::POST, &format!("/api/kobo/{t}/v1/library/tags"), None, Some(json!({ "Name": "Hylla", "Items": [] }))).await;
     assert_eq!(status, StatusCode::CREATED, "{v}");
     let (status, _, _) = device(&s.app, Method::DELETE, &format!("/api/kobo/{t}/v1/library/{OURS_DASHED}"), None, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
@@ -386,7 +401,9 @@ async fn kobo_out_of_reach_is_an_error_not_an_empty_answer() {
     device(&s.app, Method::GET, &format!("/api/kobo/{}/v1/library/sync", s.token), None, None).await;
     let (status, _, v) = device(&s.app, Method::GET, &format!("/api/v3/content/{BOUGHT}/annotations?limit=100"), None, None).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY, "{v}");
-    let (status, _, _) = device(&s.app, Method::PATCH, &format!("/api/v3/content/{BOUGHT}/annotations"), None, Some(json!({ "updatedAnnotations": [] }))).await;
+    let (status, _, _) =
+        device(&s.app, Method::PATCH, &format!("/api/v3/content/{BOUGHT}/annotations"), None, Some(json!({ "updatedAnnotations": [] })))
+            .await;
     assert_eq!(status, StatusCode::BAD_GATEWAY);
     // Told nothing about Kobo's books, the device keeps what it has; the sync goes on.
     let asks = json!([{ "ContentId": BOUGHT, "etag": "W/\"0\"" }]);
@@ -414,7 +431,8 @@ async fn highlights_of_kobos_books_are_kobos() {
     let patched = kobo.asked("PATCH", &format!("/api/v3/content/{BOUGHT}/annotations")).unwrap();
     assert_eq!(serde_json::from_str::<Value>(&patched.body).unwrap(), patch);
     // Under the token as well, without it at Kobo.
-    let (status, _, _) = device(&s.app, Method::GET, &format!("/api/kobo/{}/api/v3/content/{BOUGHT}/annotations", s.token), None, None).await;
+    let (status, _, _) =
+        device(&s.app, Method::GET, &format!("/api/kobo/{}/api/v3/content/{BOUGHT}/annotations", s.token), None, None).await;
     assert_eq!(status, StatusCode::OK);
     assert!(kobo.asked("GET", &format!("/api/v3/content/{BOUGHT}/annotations")).is_some());
 
@@ -481,7 +499,14 @@ async fn what_the_device_asks_of_a_book_or_path_this_library_does_not_have() {
     assert_eq!((status, v), (StatusCode::OK, json!({})));
 
     // A failed sync reported is taken, and goes nowhere.
-    let (status, _, _) = device(&s.app, Method::POST, &format!("{root}/v1/analytics/event"), None, Some(json!({ "Events": [{ "EventType": "FailedSync" }] }))).await;
+    let (status, _, _) = device(
+        &s.app,
+        Method::POST,
+        &format!("{root}/v1/analytics/event"),
+        None,
+        Some(json!({ "Events": [{ "EventType": "FailedSync" }] })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
 
     // Without highlights here, the device is told so and not left with another server's host.
@@ -496,8 +521,12 @@ async fn a_book_deleted_from_the_library_leaves_the_device_too() {
     let s = setup(&base, false, false).await;
     let uri = format!("/api/kobo/{}/v1/library/sync", s.token);
     let removed = |v: &Value| -> Vec<String> {
-        v.as_array().unwrap().iter().filter(|i| i["ChangedEntitlement"]["BookEntitlement"]["IsRemoved"] == true)
-            .map(|i| i["ChangedEntitlement"]["BookEntitlement"]["Id"].as_str().unwrap().to_string()).collect()
+        v.as_array()
+            .unwrap()
+            .iter()
+            .filter(|i| i["ChangedEntitlement"]["BookEntitlement"]["IsRemoved"] == true)
+            .map(|i| i["ChangedEntitlement"]["BookEntitlement"]["Id"].as_str().unwrap().to_string())
+            .collect()
     };
     let (_, headers, v) = device(&s.app, Method::GET, &uri, None, None).await;
     assert_eq!(ids(&v), vec![OURS_DASHED.to_string()]);

@@ -168,8 +168,11 @@ pub async fn list(
         tracing::error!("internal error: {e}");
         fail(StatusCode::INTERNAL_SERVER_ERROR, "internal error")
     };
-    let owner: Option<i64> =
-        sqlx::query_scalar("SELECT owner_id FROM shelves WHERE id = $1").bind(shelf_id).fetch_optional(&state.db).await.map_err(internal)?;
+    let owner: Option<i64> = sqlx::query_scalar("SELECT owner_id FROM shelves WHERE id = $1")
+        .bind(shelf_id)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(internal)?;
     if owner != Some(user.0.id) {
         return Err(fail(StatusCode::NOT_FOUND, "not found"));
     }

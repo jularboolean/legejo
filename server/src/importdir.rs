@@ -91,10 +91,7 @@ pub(crate) fn free_name(dir: &Path, name: &str) -> PathBuf {
         Some((s, e)) => (s.to_string(), format!(".{e}")),
         None => (name.to_string(), String::new()),
     };
-    (2..)
-        .map(|n| dir.join(format!("{stem} ({n}){ext}")))
-        .find(|p| !p.exists())
-        .unwrap_or(first)
+    (2..).map(|n| dir.join(format!("{stem} ({n}){ext}"))).find(|p| !p.exists()).unwrap_or(first)
 }
 
 pub(crate) fn move_to(root: &Path, from: &Path, sub: &str, name: &str) -> std::io::Result<()> {
@@ -111,13 +108,13 @@ fn original_name(claimed: &Path) -> String {
 
 async fn owner(state: &AppState, config: &ImportDir) -> anyhow::Result<(i64, String)> {
     let row: Option<(i64, String)> = match &config.user {
-        Some(name) => sqlx::query_as("SELECT id, username FROM users WHERE LOWER(username) = LOWER($1)")
-            .bind(name.trim())
-            .fetch_optional(&state.db)
-            .await?,
-        None => sqlx::query_as("SELECT id, username FROM users WHERE is_admin <> 0 ORDER BY id LIMIT 1")
-            .fetch_optional(&state.db)
-            .await?,
+        Some(name) => {
+            sqlx::query_as("SELECT id, username FROM users WHERE LOWER(username) = LOWER($1)")
+                .bind(name.trim())
+                .fetch_optional(&state.db)
+                .await?
+        }
+        None => sqlx::query_as("SELECT id, username FROM users WHERE is_admin <> 0 ORDER BY id LIMIT 1").fetch_optional(&state.db).await?,
     };
     row.ok_or_else(|| match &config.user {
         Some(name) => anyhow::anyhow!("LEGEJO_IMPORT_USER={name}: no such user"),
@@ -211,11 +208,12 @@ async fn import_one(state: &AppState, owner_id: i64, owner_name: &str, path: &Pa
         return Outcome::Failed(format!("larger than LEGEJO_MAX_UPLOAD_MB ({} MB)", state.settings.max_upload_bytes / (1024 * 1024)));
     }
     let sha = crate::books::sha256_hex(&bytes);
-    let same: Result<Option<i64>, _> = sqlx::query_scalar("SELECT id FROM books WHERE owner_id = $1 AND (file_sha256 = $2 OR upload_sha256 = $2) LIMIT 1")
-        .bind(owner_id)
-        .bind(&sha)
-        .fetch_optional(&state.db)
-        .await;
+    let same: Result<Option<i64>, _> =
+        sqlx::query_scalar("SELECT id FROM books WHERE owner_id = $1 AND (file_sha256 = $2 OR upload_sha256 = $2) LIMIT 1")
+            .bind(owner_id)
+            .bind(&sha)
+            .fetch_optional(&state.db)
+            .await;
     match same {
         Ok(Some(_)) => return Outcome::Duplicate,
         Ok(None) => {}

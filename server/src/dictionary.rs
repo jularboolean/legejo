@@ -102,8 +102,13 @@ pub async fn lookup(State(state): State<AppState>, user: crate::auth::AuthUser, 
     let language = params.language.as_deref().map(primary).unwrap_or("en").to_string();
     // Esperanto as the dictionary writes it, whichever way it was typed.
     let word = if language == "eo" { crate::esperanto::supersigned(&word).unwrap_or(word).to_lowercase() } else { word };
-    let locale: Option<String> =
-        sqlx::query_scalar("SELECT locale FROM users WHERE id = $1").bind(user.0.id).fetch_optional(&state.db).await.ok().flatten().flatten();
+    let locale: Option<String> = sqlx::query_scalar("SELECT locale FROM users WHERE id = $1")
+        .bind(user.0.id)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten()
+        .flatten();
     let reader = locale.as_deref().map(primary).unwrap_or("en").to_string();
     let key = format!("{language}|{reader}|{word}");
     if let Some((at, answer)) = cache().lock().unwrap().get(&key) {
@@ -138,10 +143,7 @@ pub async fn lookup(State(state): State<AppState>, user: crate::auth::AuthUser, 
 /// has it, else in English from ESPDIC.
 async fn word_parts(state: &AppState, answer: &Answer, reader: &str) -> Option<Vec<WordPart>> {
     let is_root = |r: &str| ["o", "a", "i", "e"].iter().any(|e| crate::espdic::lookup(&format!("{r}{e}")).is_some_and(|f| !f.derived));
-    let parts = answer
-        .entries
-        .iter()
-        .find_map(|e| crate::esperanto::parts_from_mark(e.mark.as_deref()?, &e.headword, is_root))?;
+    let parts = answer.entries.iter().find_map(|e| crate::esperanto::parts_from_mark(e.mark.as_deref()?, &e.headword, is_root))?;
     let mut out = Vec::with_capacity(parts.len());
     for p in parts {
         let meaning = if p.kind == "root" { root_meaning(state, &p.text, reader).await } else { None };
@@ -254,7 +256,10 @@ pub fn esperanto_forms(word: &str) -> Vec<String> {
         }
     }
     push(bare.clone());
-    for participle in ["anta", "inta", "onta", "ata", "ita", "ota", "ante", "inte", "onte", "ate", "ite", "ote", "anto", "into", "onto", "ato", "ito", "oto"] {
+    for participle in [
+        "anta", "inta", "onta", "ata", "ita", "ota", "ante", "inte", "onte", "ate", "ite", "ote", "anto", "into", "onto", "ato", "ito",
+        "oto",
+    ] {
         if let Some(root) = bare.strip_suffix(participle) {
             push(format!("{root}i"));
         }
@@ -366,12 +371,7 @@ async fn wiktionary(state: &AppState, word: &str, language: &str) -> anyhow::Res
             .get("definitions")
             .and_then(Value::as_array)
             .map(|ds| {
-                ds.iter()
-                    .filter_map(|d| d.get("definition").and_then(Value::as_str))
-                    .map(plain)
-                    .filter(|d| !d.is_empty())
-                    .take(6)
-                    .collect()
+                ds.iter().filter_map(|d| d.get("definition").and_then(Value::as_str)).map(plain).filter(|d| !d.is_empty()).take(6).collect()
             })
             .unwrap_or_default();
         if definitions.is_empty() {
@@ -402,7 +402,13 @@ fn plain(html: &str) -> String {
             _ => {}
         }
     }
-    let out = out.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ");
+    let out = out
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&nbsp;", " ");
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
@@ -432,4 +438,3 @@ mod tests {
         assert_eq!(plain(r#"A <a href="/wiki/room">room</a>, a &amp; b"#), "A room, a & b");
     }
 }
-

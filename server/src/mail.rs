@@ -36,8 +36,7 @@ pub fn from_env() -> anyhow::Result<Option<MailConfig>> {
     let Some(host) = var("LEGEJO_SMTP_HOST")? else {
         return Ok(None);
     };
-    let from = var("LEGEJO_MAIL_FROM")?
-        .ok_or_else(|| anyhow::anyhow!("LEGEJO_SMTP_HOST is set but LEGEJO_MAIL_FROM is missing"))?;
+    let from = var("LEGEJO_MAIL_FROM")?.ok_or_else(|| anyhow::anyhow!("LEGEJO_SMTP_HOST is set but LEGEJO_MAIL_FROM is missing"))?;
     let port: u16 = var("LEGEJO_SMTP_PORT")?.and_then(|p| p.parse().ok()).unwrap_or(587);
     // The password may also come from a file (LEGEJO_SMTP_PASSWORD_FILE).
     let user = var("LEGEJO_SMTP_USER")?;
@@ -133,15 +132,13 @@ pub async fn send_file(
     data: Vec<u8>,
 ) -> anyhow::Result<()> {
     let message = Message::builder().from(config.from.parse()?).to(to.parse()?).subject(subject).multipart(
-        MultiPart::mixed()
-            .singlepart(SinglePart::plain(text.to_string()))
-            .singlepart(
-                SinglePart::builder()
-                    .header(ContentType::parse(mime)?)
-                    .header(PlainAttachment(filename.to_string()))
-                    .header(ContentTransferEncoding::Base64)
-                    .body(data),
-            ),
+        MultiPart::mixed().singlepart(SinglePart::plain(text.to_string())).singlepart(
+            SinglePart::builder()
+                .header(ContentType::parse(mime)?)
+                .header(PlainAttachment(filename.to_string()))
+                .header(ContentTransferEncoding::Base64)
+                .body(data),
+        ),
     )?;
     deliver(config, message).await
 }

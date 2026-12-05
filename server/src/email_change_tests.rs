@@ -94,7 +94,8 @@ async fn without_mail_the_address_is_set_at_once_but_not_with_single_sign_on() {
     assert_eq!(v["email"], "alice@example.org");
     assert_eq!(v["mail_configured"], false);
     // Older clients send no email: it stays.
-    let (_, v) = send(&app, Method::PUT, "/api/account", Some(&cookie), Some(json!({ "username": "alice", "current_password": PASSWORD }))).await;
+    let (_, v) =
+        send(&app, Method::PUT, "/api/account", Some(&cookie), Some(json!({ "username": "alice", "current_password": PASSWORD }))).await;
     assert_eq!(v["email"], "alice@example.org");
 
     // With single sign-on, an address nobody confirmed could join another's sign-in to this account.

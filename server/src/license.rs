@@ -76,7 +76,10 @@ pub enum NotFederable {
     MissingSource,
     MissingDeathYear,
     /// Public domain claimed, but the Swedish term has not run out yet.
-    StillProtected { died: i64, free_from: i64 },
+    StillProtected {
+        died: i64,
+        free_from: i64,
+    },
 }
 
 /// The first year a work is free in Sweden: protection lasts until the end
@@ -87,11 +90,7 @@ pub fn free_from(death_year: i64) -> i64 {
 
 /// The gate: Ok when the book may leave the instance in `year`.
 pub fn federable(facts: &LicenseFacts, year: i64) -> Result<(), NotFederable> {
-    let license = facts
-        .license
-        .as_deref()
-        .and_then(License::parse)
-        .ok_or(NotFederable::UnknownLicense)?;
+    let license = facts.license.as_deref().and_then(License::parse).ok_or(NotFederable::UnknownLicense)?;
     if license == License::Copyright {
         return Err(NotFederable::Copyrighted);
     }
@@ -113,10 +112,7 @@ pub fn current_year() -> i64 {
 
 /// A source must be an absolute http(s) URL with a host.
 pub fn valid_source_url(url: &str) -> Result<(), &'static str> {
-    let rest = url
-        .strip_prefix("https://")
-        .or_else(|| url.strip_prefix("http://"))
-        .ok_or("the source must be an http(s) address")?;
+    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")).ok_or("the source must be an http(s) address")?;
     let host = rest.split(['/', '?', '#']).next().unwrap_or("");
     if host.is_empty() || url.chars().any(char::is_whitespace) || url.len() > 2000 {
         return Err("the source must be an http(s) address");
@@ -138,11 +134,7 @@ mod tests {
     use super::*;
 
     fn facts(license: &str, source: Option<&str>, died: Option<i64>) -> LicenseFacts {
-        LicenseFacts {
-            license: Some(license.into()),
-            source_url: source.map(Into::into),
-            author_death_year: died,
-        }
+        LicenseFacts { license: Some(license.into()), source_url: source.map(Into::into), author_death_year: died }
     }
 
     const SRC: Option<&str> = Some("https://runeberg.org/rodarummet/");
@@ -164,15 +156,9 @@ mod tests {
         assert_eq!(federable(&facts("pd", SRC, Some(1912)), 2026), Ok(()));
         // Died 1955: protected through 2025, free from 2026.
         assert_eq!(federable(&facts("pd", SRC, Some(1955)), 2026), Ok(()));
-        assert_eq!(
-            federable(&facts("pd", SRC, Some(1955)), 2025),
-            Err(NotFederable::StillProtected { died: 1955, free_from: 2026 })
-        );
+        assert_eq!(federable(&facts("pd", SRC, Some(1955)), 2025), Err(NotFederable::StillProtected { died: 1955, free_from: 2026 }));
         // Died 1960: free from 2031.
-        assert_eq!(
-            federable(&facts("pd", SRC, Some(1960)), 2026),
-            Err(NotFederable::StillProtected { died: 1960, free_from: 2031 })
-        );
+        assert_eq!(federable(&facts("pd", SRC, Some(1960)), 2026), Err(NotFederable::StillProtected { died: 1960, free_from: 2031 }));
         assert_eq!(free_from(1961), 2032);
         assert_eq!(federable(&facts("pd", SRC, None), 2026), Err(NotFederable::MissingDeathYear));
     }
@@ -182,10 +168,7 @@ mod tests {
         for l in License::ALL.into_iter().filter(|l| !matches!(l, License::Copyright | License::Pd)) {
             assert_eq!(federable(&facts(l.as_str(), SRC, None), 2026), Ok(()), "{l:?}");
             assert_eq!(federable(&facts(l.as_str(), None, None), 2026), Err(NotFederable::MissingSource));
-            assert_eq!(
-                federable(&facts(l.as_str(), Some("runeberg.org"), None), 2026),
-                Err(NotFederable::MissingSource)
-            );
+            assert_eq!(federable(&facts(l.as_str(), Some("runeberg.org"), None), 2026), Err(NotFederable::MissingSource));
         }
     }
 

@@ -86,7 +86,11 @@ pub struct UpdateFollowMail {
 }
 
 /// PUT /api/account/follow-mail: mail about followed shelves, on or off.
-pub async fn set_follow_mail(State(state): State<AppState>, user: AuthUser, Json(req): Json<UpdateFollowMail>) -> Result<Json<Account>, Response> {
+pub async fn set_follow_mail(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Json(req): Json<UpdateFollowMail>,
+) -> Result<Json<Account>, Response> {
     sqlx::query("UPDATE users SET follow_mail = $1 WHERE id = $2")
         .bind(crate::db::DbFlag::from(req.enabled))
         .bind(user.0.id)
@@ -192,11 +196,7 @@ fn kindle_address(email: &str) -> bool {
         && ["@kindle.com", "@free.kindle.com", "@kindle.cn"].iter().any(|domain| email.ends_with(domain))
 }
 
-pub async fn set_kindle(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Json(req): Json<UpdateKindle>,
-) -> Result<Json<Account>, Response> {
+pub async fn set_kindle(State(state): State<AppState>, user: AuthUser, Json(req): Json<UpdateKindle>) -> Result<Json<Account>, Response> {
     let email = req.email.map(|e| e.trim().to_string()).filter(|e| !e.is_empty());
     if email.as_deref().is_some_and(|e| !kindle_address(e)) {
         return Err(unprocessable("not-kindle"));
@@ -272,19 +272,11 @@ pub async fn update(
 
     prove_owner(&state, user.0.id, &jar, &req.current_password).await?;
 
-    let result = sqlx::query("UPDATE users SET username = $1 WHERE id = $2")
-        .bind(username)
-        .bind(user.0.id)
-        .execute(&state.db)
-        .await;
+    let result = sqlx::query("UPDATE users SET username = $1 WHERE id = $2").bind(username).bind(user.0.id).execute(&state.db).await;
     match result {
         Ok(_) => {}
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
-            return Err((
-                StatusCode::CONFLICT,
-                Json(serde_json::json!({ "error": "that username is taken" })),
-            )
-                .into_response());
+            return Err((StatusCode::CONFLICT, Json(serde_json::json!({ "error": "that username is taken" }))).into_response());
         }
         Err(e) => return Err(internal(e.into())),
     }
@@ -387,11 +379,12 @@ async fn change_email(
         if state.oidc.is_some() {
             return Err(unprocessable("email cannot be confirmed without mail"));
         }
-        let set = sqlx::query("UPDATE users SET email = $1, pending_email = NULL, email_token = NULL, email_token_expires = NULL WHERE id = $2")
-            .bind(wanted)
-            .bind(user_id)
-            .execute(&state.db)
-            .await;
+        let set =
+            sqlx::query("UPDATE users SET email = $1, pending_email = NULL, email_token = NULL, email_token_expires = NULL WHERE id = $2")
+                .bind(wanted)
+                .bind(user_id)
+                .execute(&state.db)
+                .await;
         return match set {
             Ok(_) => Ok(Some("set")),
             Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
@@ -429,7 +422,9 @@ async fn change_email(
             .bind(user_id)
             .execute(&state.db)
             .await;
-        return Err((StatusCode::BAD_GATEWAY, Json(serde_json::json!({ "error": "could not send the confirmation email" }))).into_response());
+        return Err(
+            (StatusCode::BAD_GATEWAY, Json(serde_json::json!({ "error": "could not send the confirmation email" }))).into_response()
+        );
     }
     // The old address hears of it, so that a change nobody asked for shows.
     if let Some(old) = current {
@@ -468,11 +463,12 @@ pub async fn confirm_email(State(state): State<AppState>, Json(req): Json<Confir
     let Some((id, username, email)) = row else {
         return Err((StatusCode::GONE, Json(serde_json::json!({ "error": "the link is invalid or has expired" }))).into_response());
     };
-    let set = sqlx::query("UPDATE users SET email = $1, pending_email = NULL, email_token = NULL, email_token_expires = NULL WHERE id = $2")
-        .bind(&email)
-        .bind(id)
-        .execute(&state.db)
-        .await;
+    let set =
+        sqlx::query("UPDATE users SET email = $1, pending_email = NULL, email_token = NULL, email_token_expires = NULL WHERE id = $2")
+            .bind(&email)
+            .bind(id)
+            .execute(&state.db)
+            .await;
     match set {
         Ok(_) => {}
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
@@ -488,15 +484,9 @@ fn avatar_path(state: &AppState, user_id: i64) -> std::path::PathBuf {
     state.data_dir.join("avatars").join(user_id.to_string())
 }
 
-pub async fn upload_avatar(
-    State(state): State<AppState>,
-    user: AuthUser,
-    mut multipart: Multipart,
-) -> Result<StatusCode, Response> {
+pub async fn upload_avatar(State(state): State<AppState>, user: AuthUser, mut multipart: Multipart) -> Result<StatusCode, Response> {
     let (bytes, mime) = crate::images::avatar(&state, &mut multipart).await?;
-    tokio::fs::create_dir_all(state.data_dir.join("avatars"))
-        .await
-        .map_err(|e| internal(e.into()))?;
+    tokio::fs::create_dir_all(state.data_dir.join("avatars")).await.map_err(|e| internal(e.into()))?;
     let path = avatar_path(&state, user.0.id);
     tokio::fs::write(&path, &bytes).await.map_err(|e| internal(e.into()))?;
     state.storage.persist(&path).await.map_err(internal)?;
@@ -509,10 +499,7 @@ pub async fn upload_avatar(
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn delete_avatar(
-    State(state): State<AppState>,
-    user: AuthUser,
-) -> Result<StatusCode, Response> {
+pub async fn delete_avatar(State(state): State<AppState>, user: AuthUser) -> Result<StatusCode, Response> {
     sqlx::query("UPDATE users SET avatar_mime = NULL WHERE id = $1")
         .bind(user.0.id)
         .execute(&state.db)
@@ -526,25 +513,18 @@ pub async fn delete_avatar(
 
 /// Any logged-in user may see any user's picture (shown on public shelves).
 /// 404 when none is uploaded; the frontend then shows the default.
-pub async fn avatar(
-    State(state): State<AppState>,
-    _user: AuthUser,
-    Path(id): Path<i64>,
-) -> Result<Response, Response> {
-    let mime: Option<Option<String>> =
-        sqlx::query_scalar("SELECT avatar_mime FROM users WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&state.db)
-            .await
-            .map_err(|e| internal(e.into()))?;
-    let mime = mime.flatten().ok_or_else(|| {
-        (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "not found" }))).into_response()
-    })?;
+pub async fn avatar(State(state): State<AppState>, _user: AuthUser, Path(id): Path<i64>) -> Result<Response, Response> {
+    let mime: Option<Option<String>> = sqlx::query_scalar("SELECT avatar_mime FROM users WHERE id = $1")
+        .bind(id)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
+    let mime = mime.flatten().ok_or_else(|| (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "not found" }))).into_response())?;
     let path = avatar_path(&state, id);
     state.storage.fetch(&path).await;
-    let data = tokio::fs::read(path).await.map_err(|_| {
-        (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "not found" }))).into_response()
-    })?;
+    let data = tokio::fs::read(path)
+        .await
+        .map_err(|_| (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "not found" }))).into_response())?;
     Ok((crate::images::headers(&mime), [(header::CACHE_CONTROL, "private, no-cache")], data).into_response())
 }
 
@@ -558,11 +538,7 @@ pub struct UpdateLocale {
 }
 
 /// Language is cosmetic, so unlike username/password it needs no password.
-pub async fn set_locale(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Json(req): Json<UpdateLocale>,
-) -> Result<StatusCode, Response> {
+pub async fn set_locale(State(state): State<AppState>, user: AuthUser, Json(req): Json<UpdateLocale>) -> Result<StatusCode, Response> {
     if !LOCALES.contains(&req.locale.as_str()) {
         return Err(unprocessable("unknown language"));
     }
@@ -575,10 +551,7 @@ pub async fn set_locale(
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn create_kobo_token(
-    State(state): State<AppState>,
-    user: AuthUser,
-) -> Result<Json<Account>, Response> {
+pub async fn create_kobo_token(State(state): State<AppState>, user: AuthUser) -> Result<Json<Account>, Response> {
     let token = auth::new_token();
     sqlx::query("UPDATE users SET kobo_token = $1 WHERE id = $2")
         .bind(&token)
@@ -590,10 +563,7 @@ pub async fn create_kobo_token(
     Ok(Json(fetch_account(&state, user.0.id).await?))
 }
 
-pub async fn delete_kobo_token(
-    State(state): State<AppState>,
-    user: AuthUser,
-) -> Result<Json<Account>, Response> {
+pub async fn delete_kobo_token(State(state): State<AppState>, user: AuthUser) -> Result<Json<Account>, Response> {
     sqlx::query("UPDATE users SET kobo_token = NULL WHERE id = $1")
         .bind(user.0.id)
         .execute(&state.db)
@@ -651,13 +621,12 @@ pub(crate) async fn remove_user(state: &AppState, user_id: i64, username: &str) 
     let state = state.clone();
     // Retract federated shelves so followers drop them.
     if let Some(c) = crate::fed::active(&state).await {
-        let federated: Vec<(i64, String)> = sqlx::query_as(
-            "SELECT id, ap_slug FROM shelves WHERE owner_id = $1 AND visibility = 'federated' AND ap_slug IS NOT NULL",
-        )
-        .bind(user_id)
-        .fetch_all(&state.db)
-        .await
-        .map_err(|e| internal(e.into()))?;
+        let federated: Vec<(i64, String)> =
+            sqlx::query_as("SELECT id, ap_slug FROM shelves WHERE owner_id = $1 AND visibility = 'federated' AND ap_slug IS NOT NULL")
+                .bind(user_id)
+                .fetch_all(&state.db)
+                .await
+                .map_err(|e| internal(e.into()))?;
         for (id, slug) in federated {
             if let Err(e) = crate::fed::reconcile::retract_shelf(&state, &c, id, &slug).await {
                 tracing::warn!("account deletion: could not retract {slug}: {e:#}");
@@ -697,11 +666,7 @@ pub(crate) async fn remove_user(state: &AppState, user_id: i64, username: &str) 
     let _ = tokio::fs::remove_dir_all(state.data_dir.join("exports").join(user_id.to_string())).await;
 
     // Everything else (shelves, sessions, progress, follows, exports) cascades.
-    sqlx::query("DELETE FROM users WHERE id = $1")
-        .bind(user_id)
-        .execute(&state.db)
-        .await
-        .map_err(|e| internal(e.into()))?;
+    sqlx::query("DELETE FROM users WHERE id = $1").bind(user_id).execute(&state.db).await.map_err(|e| internal(e.into()))?;
     state.fed.wake.notify_one();
     tracing::info!("account {username} deleted ({} books)", books.len());
     Ok(books.len())
@@ -723,7 +688,14 @@ mod tests {
             let app = app.clone();
             let cookie = cookie.clone();
             async move {
-                send(&app, Method::PUT, "/api/account", Some(&cookie), Some(json!({ "current_password": "adas lösenord", "username": name }))).await
+                send(
+                    &app,
+                    Method::PUT,
+                    "/api/account",
+                    Some(&cookie),
+                    Some(json!({ "current_password": "adas lösenord", "username": name })),
+                )
+                .await
             }
         };
         for bad in ["", "   ", &"a".repeat(61), "ada\u{1f}"] {
@@ -733,7 +705,8 @@ mod tests {
         let (status, v) = rename("  Ada Lovelace ".into()).await;
         assert_eq!((status, v["username"].clone()), (StatusCode::OK, json!("Ada Lovelace")));
         // The wrong password changes nothing.
-        let (status, _) = send(&app, Method::PUT, "/api/account", Some(&cookie), Some(json!({ "current_password": "fel", "username": "x" }))).await;
+        let (status, _) =
+            send(&app, Method::PUT, "/api/account", Some(&cookie), Some(json!({ "current_password": "fel", "username": "x" }))).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
     }
 

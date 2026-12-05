@@ -5,11 +5,11 @@
 
 use crate::auth::AuthUser;
 use crate::books::{book_path, Book, BOOK_COLUMNS_B};
-use crate::public::owned_expr;
-use crate::search::PublicHit;
 use crate::booktext::{self, floor_boundary};
 use crate::db::Backend;
 use crate::formats::Format;
+use crate::public::owned_expr;
+use crate::search::PublicHit;
 use crate::AppState;
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
@@ -189,10 +189,8 @@ async fn index_book(state: &AppState, id: i64, uuid: &str, format: Format, sha: 
 
     let path = book_path(state, uuid, format);
     state.storage.fetch(&path).await;
-    let found = tokio::task::spawn_blocking(move || -> anyhow::Result<Vec<Part>> {
-        Ok(parts(&booktext::read_sections(format, &path)?))
-    })
-    .await;
+    let found =
+        tokio::task::spawn_blocking(move || -> anyhow::Result<Vec<Part>> { Ok(parts(&booktext::read_sections(format, &path)?)) }).await;
     // A file that cannot be read is marked as looked at all the same, with
     // no text, so that it is not tried again until the file changes. That
     // goes for one that takes the reader down, too.
@@ -275,11 +273,9 @@ pub(crate) async fn fill_words(state: &AppState) -> anyhow::Result<u64> {
 /// Drop the texts no book points to any more (their books deleted, or
 /// their files changed). Returns how many parts went.
 pub(crate) async fn drop_orphans(state: &AppState) -> anyhow::Result<u64> {
-    let gone = sqlx::query(
-        "DELETE FROM book_text WHERE NOT EXISTS (SELECT 1 FROM books b WHERE b.text_hash = book_text.text_hash)",
-    )
-    .execute(&state.db)
-    .await?;
+    let gone = sqlx::query("DELETE FROM book_text WHERE NOT EXISTS (SELECT 1 FROM books b WHERE b.text_hash = book_text.text_hash)")
+        .execute(&state.db)
+        .await?;
     Ok(gone.rows_affected())
 }
 
@@ -619,11 +615,7 @@ fn id_list(by_book: &[(i64, Vec<i64>)]) -> String {
 
 /// GET /api/search/text?q= — the books whose text matches: the caller's
 /// own, and those on shelves shared with the caller.
-pub async fn search(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Query(params): Query<Params>,
-) -> Result<Json<TextResult>, Response> {
+pub async fn search(State(state): State<AppState>, user: AuthUser, Query(params): Query<Params>) -> Result<Json<TextResult>, Response> {
     if !enabled(&state) {
         return Err((StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "not found" }))).into_response());
     }
@@ -686,10 +678,10 @@ pub async fn search(
             joins = crate::progress::PROGRESS_JOINS,
             ids = id_list(&own),
         ))
-            .bind(id)
-            .fetch_all(&state.db)
-            .await
-            .map_err(internal)?
+        .bind(id)
+        .fetch_all(&state.db)
+        .await
+        .map_err(internal)?
     };
     // Each shared book with one of the shelves it is shared on, for the link.
     let shared_books: Vec<PublicHit> = if shared.is_empty() {
@@ -758,11 +750,10 @@ mod tests {
     fn quotes_make_a_phrase_and_so_does_a_split_word() {
         use Term::*;
         let w = |s: &str| s.to_string();
-        assert_eq!(terms("röda \"lilla stugan\" to-night"), vec![
-            Word(w("röda")),
-            Phrase(vec![w("lilla"), w("stugan")]),
-            Phrase(vec![w("to"), w("night")]),
-        ]);
+        assert_eq!(
+            terms("röda \"lilla stugan\" to-night"),
+            vec![Word(w("röda")), Phrase(vec![w("lilla"), w("stugan")]), Phrase(vec![w("to"), w("night")]),]
+        );
         assert_eq!(terms("\"open ended"), vec![Phrase(vec![w("open"), w("ended")])]);
         assert_eq!(terms("\" \" * ( )"), vec![]);
         assert_eq!(text_expr(Backend::Sqlite, "röd \"lilla stugan\"").unwrap(), "\"röd\"* AND \"lilla stugan\"");

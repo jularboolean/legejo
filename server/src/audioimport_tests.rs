@@ -53,8 +53,12 @@ async fn the_audiobook_folder_makes_an_audiobook_of_each_entry() {
     .await
     .unwrap();
     assert_eq!(parts, [("9.mp3".to_string(), 8), ("10.mp3".to_string(), 7), ("1.mp3".to_string(), 5)]);
-    let single: String =
-        sqlx::query_scalar("SELECT f.filename FROM audiobook_files f JOIN audiobooks a ON a.id = f.audiobook_id WHERE a.title = 'Doktor Glas'").fetch_one(&db).await.unwrap();
+    let single: String = sqlx::query_scalar(
+        "SELECT f.filename FROM audiobook_files f JOIN audiobooks a ON a.id = f.audiobook_id WHERE a.title = 'Doktor Glas'",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
     assert_eq!(single, "Doktor_Glas_64kb.m4b");
     let (uuid, cover): (String, Option<String>) =
         sqlx::query_as("SELECT uuid, cover_mime FROM audiobooks WHERE title = 'Röda rummet'").fetch_one(&db).await.unwrap();
@@ -81,7 +85,8 @@ async fn the_audiobook_folder_makes_an_audiobook_of_each_entry() {
     assert_eq!(crate::audioimport::scan(&state, &config, Duration::ZERO).await.unwrap(), 0);
     assert!(dir.join("duplicates/Again").is_dir());
     assert_eq!(titles(&db, carol).await.len(), 2);
-    let logged: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'audiobook.folder_imported'").fetch_one(&db).await.unwrap();
+    let logged: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'audiobook.folder_imported'").fetch_one(&db).await.unwrap();
     assert_eq!(logged, 2);
 
     // Without a named user the oldest admin gets them; delete mode removes the entry.

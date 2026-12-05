@@ -35,7 +35,8 @@ pub(crate) fn novel(title: &str) -> Vec<u8> {
         "toc.ncx",
         r#"<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head/><docTitle><text>t</text></docTitle><navMap><navPoint id="n1" playOrder="1"><navLabel><text>The Storm</text></navLabel><content src="one.xhtml"/></navPoint><navPoint id="n2" playOrder="2"><navLabel><text>The Harbour</text></navLabel><content src="two.xhtml#start"/></navPoint></navMap></ncx>"#.into(),
     );
-    let page = |body: String| format!(r#"<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body>{body}</body></html>"#);
+    let page =
+        |body: String| format!(r#"<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body>{body}</body></html>"#);
     file("cover.xhtml", page(r#"<img src="cover.jpg"/>"#.into()));
     let storm: String = (1..=60).map(|i| format!("<p>Paragraph {i} of the storm at sea.</p>")).collect();
     file("one.xhtml", page(format!("<h1>The Storm</h1>{storm}")));
@@ -67,7 +68,10 @@ impl Client {
     /// A tool call the way a 2025-era client makes it; returns the structured result.
     async fn call(&self, name: &str, arguments: Value) -> Value {
         let (status, v) = self
-            .post(&[("mcp-protocol-version", "2025-06-18")], json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": { "name": name, "arguments": arguments } }))
+            .post(
+                &[("mcp-protocol-version", "2025-06-18")],
+                json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": { "name": name, "arguments": arguments } }),
+            )
             .await;
         assert_eq!(status, StatusCode::OK, "{v}");
         assert_eq!(v["result"]["isError"], false, "{v}");
@@ -163,10 +167,24 @@ async fn speaks_the_handshake_generation() {
     let (status, body) = client.post(&[], json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).await;
     assert_eq!((status, body), (StatusCode::ACCEPTED, Value::Null));
 
-    let (_, v) = client.post(&[("mcp-protocol-version", "2025-11-25")], json!({ "jsonrpc": "2.0", "id": "a", "method": "tools/list" })).await;
+    let (_, v) =
+        client.post(&[("mcp-protocol-version", "2025-11-25")], json!({ "jsonrpc": "2.0", "id": "a", "method": "tools/list" })).await;
     let tools = v["result"]["tools"].as_array().unwrap();
     let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["search_books", "get_book", "list_shelves", "list_shared_shelves", "get_shared_shelf", "reading_overview", "get_table_of_contents", "read_section", "search_in_book"]);
+    assert_eq!(
+        names,
+        [
+            "search_books",
+            "get_book",
+            "list_shelves",
+            "list_shared_shelves",
+            "get_shared_shelf",
+            "reading_overview",
+            "get_table_of_contents",
+            "read_section",
+            "search_in_book"
+        ]
+    );
     for tool in tools {
         assert_eq!(tool["annotations"]["readOnlyHint"], true, "{tool}");
         assert_eq!(tool["inputSchema"]["type"], "object");
@@ -175,7 +193,8 @@ async fn speaks_the_handshake_generation() {
 
     let (status, v) = client.post(&[], json!({ "jsonrpc": "2.0", "id": 2, "method": "resources/list" })).await;
     assert_eq!((status, v["error"]["code"].as_i64()), (StatusCode::OK, Some(-32601)));
-    let (_, v) = client.post(&[], json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": { "name": "delete_everything" } })).await;
+    let (_, v) =
+        client.post(&[], json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": { "name": "delete_everything" } })).await;
     assert_eq!(v["error"]["code"], -32602);
 }
 
@@ -219,7 +238,10 @@ async fn speaks_the_per_request_generation() {
     let (status, _) = client.post(&[version, ("mcp-method", "tools/call"), ("mcp-name", "get_book")], call.clone()).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     let (status, v) = client.post(&[version, ("mcp-method", "tools/call"), ("mcp-name", "list_shelves")], call.clone()).await;
-    assert_eq!((status, v["result"]["isError"].as_bool(), v["result"]["resultType"].as_str()), (StatusCode::OK, Some(false), Some("complete")));
+    assert_eq!(
+        (status, v["result"]["isError"].as_bool(), v["result"]["resultType"].as_str()),
+        (StatusCode::OK, Some(false), Some("complete"))
+    );
     // "=?base64?bGlzdF9zaGVsdmVz?=" is list_shelves.
     let (status, _) = client.post(&[version, ("mcp-method", "tools/call"), ("mcp-name", "=?base64?bGlzdF9zaGVsdmVz?=")], call).await;
     assert_eq!(status, StatusCode::OK);
@@ -245,9 +267,23 @@ async fn the_tools_read_the_callers_own_library() {
     let jerusalem = added["added"][1]["id"].as_i64().unwrap();
     let (_, shelf) = send(&app, Method::POST, "/api/shelves", Some(&cookie), Some(json!({ "name": "Classics" }))).await;
     let shelf = shelf["id"].as_i64().unwrap();
-    send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [gosta], "action": "add_to_shelf", "shelf_id": shelf }))).await;
+    send(
+        &app,
+        Method::POST,
+        "/api/books/bulk",
+        Some(&cookie),
+        Some(json!({ "ids": [gosta], "action": "add_to_shelf", "shelf_id": shelf })),
+    )
+    .await;
     send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [jerusalem], "action": "want", "want": true }))).await;
-    let (status, _) = send(&app, Method::PUT, &format!("/api/books/{gosta}/progress"), Some(&cookie), Some(json!({ "cfi": "epubcfi(/6/4!/4/2)", "percent": 0.5 }))).await;
+    let (status, _) = send(
+        &app,
+        Method::PUT,
+        &format!("/api/books/{gosta}/progress"),
+        Some(&cookie),
+        Some(json!({ "cfi": "epubcfi(/6/4!/4/2)", "percent": 0.5 })),
+    )
+    .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
     // Library.
@@ -264,7 +300,10 @@ async fn the_tools_read_the_callers_own_library() {
     let book = client.call("get_book", json!({ "book_id": gosta })).await;
     assert_eq!((book["status"].as_str(), book["progress_percent"].as_f64()), (Some("reading"), Some(50.0)));
     assert_eq!(book["shelves"][0]["name"], "Classics");
-    assert_eq!(client.call("list_shelves", json!({})).await["shelves"], json!([{ "id": shelf, "name": "Classics", "books": 1, "visibility": "private", "description": null }]));
+    assert_eq!(
+        client.call("list_shelves", json!({})).await["shelves"],
+        json!([{ "id": shelf, "name": "Classics", "books": 1, "visibility": "private", "description": null }])
+    );
 
     let overview = client.call("reading_overview", json!({})).await;
     assert_eq!(overview["totals"], json!({ "books": 2, "reading": 1, "finished": 0, "want_to_read": 1, "unread": 1 }));
@@ -343,7 +382,13 @@ async fn shared_shelves_can_be_listed_but_not_read() {
             send(&app, Method::PUT, &format!("/api/shelves/{id}"), Some(&cookie), Some(body)).await;
         }
     };
-    shelve(bob_cookie.clone(), "Gothic", json!({ "name": "Gothic", "description": "Dark things", "visibility": "restricted", "members": [alice] }), Some(theirs)).await;
+    shelve(
+        bob_cookie.clone(),
+        "Gothic",
+        json!({ "name": "Gothic", "description": "Dark things", "visibility": "restricted", "members": [alice] }),
+        Some(theirs),
+    )
+    .await;
     shelve(bob_cookie, "Hemlig", json!({ "name": "Hemlig", "visibility": "private" }), None).await;
     shelve(carol_cookie.clone(), "Alla", json!({ "name": "Alla", "visibility": "instance" }), None).await;
     // Shared with Carol only: not Alice's to see.
@@ -362,7 +407,10 @@ async fn shared_shelves_can_be_listed_but_not_read() {
     let shelf = client.call("get_shared_shelf", json!({ "owner": "bob", "name": "Gothic" })).await;
     assert_eq!((shelf["shared_with"].as_str(), shelf["books"].as_array().unwrap().len()), (Some("you"), 1));
     let book = &shelf["books"][0];
-    assert_eq!((book["title"].as_str(), book["author"].as_str(), book["in_your_library"].as_bool()), (Some("Dracula"), Some("Bram Stoker"), Some(true)));
+    assert_eq!(
+        (book["title"].as_str(), book["author"].as_str(), book["in_your_library"].as_bool()),
+        (Some("Dracula"), Some("Bram Stoker"), Some(true))
+    );
     assert!(book["description"].as_str().unwrap().chars().count() <= 600);
     assert!(book.get("id").is_none(), "no id: the book is not the caller's to read");
 
@@ -378,7 +426,8 @@ async fn searches_the_text_of_all_books_when_the_operator_keeps_it() {
     let list = |client: &Client| {
         let client = Client { app: client.app.clone(), token: client.token.clone() };
         async move {
-            let (_, v) = client.post(&[("mcp-protocol-version", "2025-06-18")], json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" })).await;
+            let (_, v) =
+                client.post(&[("mcp-protocol-version", "2025-06-18")], json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" })).await;
             v["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect::<Vec<_>>()
         }
     };
@@ -424,7 +473,11 @@ async fn searches_the_text_of_all_books_when_the_operator_keeps_it() {
     assert!(section["text"].as_str().unwrap().contains("lighthouse keeper"));
 
     let shared = &v["shared_books"][0];
-    assert_eq!((shared["title"].as_str(), shared["owner"].as_str(), shared["shelf"].as_str()), (Some("The Shore"), Some("bob"), Some("Coast")), "{v}");
+    assert_eq!(
+        (shared["title"].as_str(), shared["owner"].as_str(), shared["shelf"].as_str()),
+        (Some("The Shore"), Some("bob"), Some("Coast")),
+        "{v}"
+    );
     assert!(shared.get("id").is_none(), "a shared book has no id to read it by");
     assert!(shared["passages"][0]["text"].as_str().unwrap().contains("**"));
 }

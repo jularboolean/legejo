@@ -13,8 +13,8 @@
 //! not covered here.
 
 use crate::auth::AuthUser;
-use crate::db::now_ts;
 use crate::booktext::esc;
+use crate::db::now_ts;
 use crate::shelfevents::{Event, Kind};
 use crate::shelves::visible_to;
 use crate::AppState;
@@ -144,8 +144,15 @@ pub async fn follow(
         .await
         .map_err(internal)?;
         if inserted.rows_affected() > 0 {
-            crate::audit::log(&state, crate::audit::by(&user.0), "shelf.followed", json!({ "shelf_id": shelf_id, "shelf": name, "owner": owner })).await;
-            let event = Event { kind: Kind::Followed, actor_id: Some(user.0.id), actor_name: Some(&user.0.username), book: None, detail: None };
+            crate::audit::log(
+                &state,
+                crate::audit::by(&user.0),
+                "shelf.followed",
+                json!({ "shelf_id": shelf_id, "shelf": name, "owner": owner }),
+            )
+            .await;
+            let event =
+                Event { kind: Kind::Followed, actor_id: Some(user.0.id), actor_name: Some(&user.0.username), book: None, detail: None };
             crate::shelfevents::record(&state, shelf_id, event).await;
         }
     }
@@ -154,7 +161,8 @@ pub async fn follow(
 
 /// DELETE /api/public/shelves/{id}/follow: stop following; the feed stops too.
 pub async fn unfollow(State(state): State<AppState>, user: AuthUser, Path(shelf_id): Path<i64>) -> Result<StatusCode, Response> {
-    let name: Option<String> = sqlx::query_scalar("SELECT name FROM shelves WHERE id = $1").bind(shelf_id).fetch_optional(&state.db).await.map_err(internal)?;
+    let name: Option<String> =
+        sqlx::query_scalar("SELECT name FROM shelves WHERE id = $1").bind(shelf_id).fetch_optional(&state.db).await.map_err(internal)?;
     let r = sqlx::query("DELETE FROM shelf_follows WHERE user_id = $1 AND shelf_id = $2")
         .bind(user.0.id)
         .bind(shelf_id)
@@ -163,7 +171,8 @@ pub async fn unfollow(State(state): State<AppState>, user: AuthUser, Path(shelf_
         .map_err(internal)?;
     if r.rows_affected() > 0 {
         crate::audit::log(&state, crate::audit::by(&user.0), "shelf.unfollowed", json!({ "shelf_id": shelf_id, "shelf": name })).await;
-        let event = Event { kind: Kind::Unfollowed, actor_id: Some(user.0.id), actor_name: Some(&user.0.username), book: None, detail: None };
+        let event =
+            Event { kind: Kind::Unfollowed, actor_id: Some(user.0.id), actor_name: Some(&user.0.username), book: None, detail: None };
         crate::shelfevents::record(&state, shelf_id, event).await;
     }
     Ok(StatusCode::NO_CONTENT)
@@ -295,7 +304,11 @@ pub async fn atom(State(state): State<AppState>, headers: HeaderMap, Path(key): 
          <generator uri=\"https://github.com/jularboolean/legejo\">Legejo</generator>\n",
         page = esc(&page),
         title = esc(&name),
-        subtitle = description.as_deref().filter(|d| !d.trim().is_empty()).map(|d| format!("<subtitle>{}</subtitle>\n", esc(d))).unwrap_or_default(),
+        subtitle = description
+            .as_deref()
+            .filter(|d| !d.trim().is_empty())
+            .map(|d| format!("<subtitle>{}</subtitle>\n", esc(d)))
+            .unwrap_or_default(),
         updated = esc(&updated),
         owner = esc(&owner),
         feed = esc(&feed),
@@ -304,7 +317,10 @@ pub async fn atom(State(state): State<AppState>, headers: HeaderMap, Path(key): 
         let link = shelf_url(&base, &owner, &name, Some(&b.uuid));
         let mut summary = String::new();
         if b.cover_mime.is_some() {
-            summary.push_str(&format!("<p><img src=\"{}\" alt=\"\" style=\"max-width:10em\"/></p>", esc(&format!("{feed}/books/{}/cover", b.id))));
+            summary.push_str(&format!(
+                "<p><img src=\"{}\" alt=\"\" style=\"max-width:10em\"/></p>",
+                esc(&format!("{feed}/books/{}/cover", b.id))
+            ));
         }
         if let Some(d) = b.description.as_deref().filter(|d| !d.trim().is_empty()) {
             // The description is HTML or text from the book; it goes in as
@@ -316,19 +332,18 @@ pub async fn atom(State(state): State<AppState>, headers: HeaderMap, Path(key): 
              <link rel=\"alternate\" type=\"text/html\" href=\"{link}\"/>\n{summary}</entry>\n",
             link = esc(&link),
             title = esc(&b.title),
-            author = b.author.as_deref().filter(|a| !a.trim().is_empty()).map(|a| format!("<author><name>{}</name></author>\n", esc(a))).unwrap_or_default(),
+            author = b
+                .author
+                .as_deref()
+                .filter(|a| !a.trim().is_empty())
+                .map(|a| format!("<author><name>{}</name></author>\n", esc(a)))
+                .unwrap_or_default(),
             at = esc(&b.added_at),
             summary = if summary.is_empty() { String::new() } else { format!("<summary type=\"html\">{}</summary>\n", esc(&summary)) },
         ));
     }
     xml.push_str("</feed>\n");
-    Ok((
-        [
-            (header::CONTENT_TYPE, "application/atom+xml; charset=utf-8"),
-            (header::CACHE_CONTROL, "private, max-age=300"),
-        ],
-        xml,
-    )
+    Ok(([(header::CONTENT_TYPE, "application/atom+xml; charset=utf-8"), (header::CACHE_CONTROL, "private, max-age=300")], xml)
         .into_response())
 }
 
@@ -346,7 +361,8 @@ pub async fn cover(State(state): State<AppState>, Path((key, book_id)): Path<(St
     .map_err(internal)?;
     let (uuid, mime) = row.ok_or_else(|| StatusCode::NOT_FOUND.into_response())?;
     let mime = mime.ok_or_else(|| StatusCode::NOT_FOUND.into_response())?;
-    let data = tokio::fs::read(crate::books::cover_on_disk(&state, &uuid).await).await.map_err(|_| StatusCode::NOT_FOUND.into_response())?;
+    let data =
+        tokio::fs::read(crate::books::cover_on_disk(&state, &uuid).await).await.map_err(|_| StatusCode::NOT_FOUND.into_response())?;
     Ok((crate::images::headers(&mime), [(header::CACHE_CONTROL, "private, max-age=3600")], data).into_response())
 }
 
@@ -380,11 +396,23 @@ mod tests {
         let shelf: i64 = sqlx::query_scalar("INSERT INTO shelves (owner_id, name, visibility, description) VALUES (?, 'Deckare & annat', 'instance', 'Spänning') RETURNING id")
             .bind(alice).fetch_one(&db).await.unwrap();
         let hidden: i64 = sqlx::query_scalar("INSERT INTO shelves (owner_id, name) VALUES (?, 'Privat') RETURNING id")
-            .bind(alice).fetch_one(&db).await.unwrap();
+            .bind(alice)
+            .fetch_one(&db)
+            .await
+            .unwrap();
         let (old, _) = add_book(&db, alice, "Roseanna").await;
         let (fresh, _) = add_book(&db, alice, "Mannen på balkongen").await;
-        sqlx::query("UPDATE books SET author = 'Sjöwall & Wahlöö', description = '<p>Om <b>Beck</b></p>' WHERE id = ?").bind(fresh).execute(&db).await.unwrap();
-        sqlx::query("INSERT INTO shelf_books (shelf_id, book_id, added_at) VALUES (?, ?, '2010-01-01T00:00:00.000Z')").bind(shelf).bind(old).execute(&db).await.unwrap();
+        sqlx::query("UPDATE books SET author = 'Sjöwall & Wahlöö', description = '<p>Om <b>Beck</b></p>' WHERE id = ?")
+            .bind(fresh)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO shelf_books (shelf_id, book_id, added_at) VALUES (?, ?, '2010-01-01T00:00:00.000Z')")
+            .bind(shelf)
+            .bind(old)
+            .execute(&db)
+            .await
+            .unwrap();
 
         // Only a shelf someone else shares with you can be followed.
         let (status, _) = send(&app, Method::PUT, &format!("/api/public/shelves/{shelf}/follow"), Some(&alice_cookie), None).await;
@@ -393,7 +421,11 @@ mod tests {
         assert_eq!(status, StatusCode::NOT_FOUND, "not a private one");
         let (status, v) = send(&app, Method::PUT, &format!("/api/public/shelves/{shelf}/follow"), Some(&bob_cookie), None).await;
         assert_eq!(status, StatusCode::OK, "{v}");
-        assert_eq!((v["followed"].clone(), v["new_books"].clone()), (serde_json::json!(true), serde_json::json!(0)), "what is there is seen");
+        assert_eq!(
+            (v["followed"].clone(), v["new_books"].clone()),
+            (serde_json::json!(true), serde_json::json!(0)),
+            "what is there is seen"
+        );
         let feed = v["feed"].as_str().unwrap().to_string();
         let path = &feed[feed.find("/feeds/").unwrap()..];
         let (status, again) = send(&app, Method::PUT, &format!("/api/public/shelves/{shelf}/follow"), Some(&bob_cookie), None).await;
@@ -401,11 +433,19 @@ mod tests {
 
         // A book put on the shelf after bob last looked is new to him.
         sqlx::query("UPDATE shelf_follows SET seen_at = '2020-01-01T00:00:00.000Z'").execute(&db).await.unwrap();
-        sqlx::query("INSERT INTO shelf_books (shelf_id, book_id, added_at) VALUES (?, ?, '2025-05-05T00:00:00.000Z')").bind(shelf).bind(fresh).execute(&db).await.unwrap();
+        sqlx::query("INSERT INTO shelf_books (shelf_id, book_id, added_at) VALUES (?, ?, '2025-05-05T00:00:00.000Z')")
+            .bind(shelf)
+            .bind(fresh)
+            .execute(&db)
+            .await
+            .unwrap();
         let (_, news) = send(&app, Method::GET, "/api/follows/news", Some(&bob_cookie), None).await;
         let news = news.as_array().unwrap();
         assert_eq!(news.len(), 1);
-        assert_eq!((news[0]["name"].as_str(), news[0]["owner"].as_str(), news[0]["new_books"].as_i64()), (Some("Deckare & annat"), Some("alice"), Some(1)));
+        assert_eq!(
+            (news[0]["name"].as_str(), news[0]["owner"].as_str(), news[0]["new_books"].as_i64()),
+            (Some("Deckare & annat"), Some("alice"), Some(1))
+        );
         assert_eq!(news[0]["titles"][0]["title"], "Mannen på balkongen");
         let (_, list) = send(&app, Method::GET, "/api/public/shelves", Some(&bob_cookie), None).await;
         assert_eq!(list[0]["follow"]["new_books"], 1);

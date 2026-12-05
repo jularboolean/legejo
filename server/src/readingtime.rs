@@ -3,11 +3,11 @@
 //! the web reader or their Kobo has timed books they finished, and otherwise
 //! a common one. The web reader's time is kept here too (`reader_time`).
 
-use crate::booktext;
+use crate::auth::AuthUser;
 use crate::books::book_path;
+use crate::booktext;
 use crate::formats::Format;
 use crate::progress;
-use crate::auth::AuthUser;
 use crate::AppState;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;

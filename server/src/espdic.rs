@@ -48,7 +48,8 @@ const PREFIXES: [&str; 11] = ["mal", "re", "ek", "ge", "dis", "eks", "fi", "mis"
 /// The root under the grammatical ending, and the ending's word class.
 fn root(word: &str) -> Option<(&str, char)> {
     let bare = word.trim_end_matches('n').trim_end_matches('j');
-    for (ending, class) in [("as", 'i'), ("is", 'i'), ("os", 'i'), ("us", 'i'), ("u", 'i'), ("i", 'i'), ("o", 'o'), ("a", 'a'), ("e", 'e')] {
+    for (ending, class) in [("as", 'i'), ("is", 'i'), ("os", 'i'), ("us", 'i'), ("u", 'i'), ("i", 'i'), ("o", 'o'), ("a", 'a'), ("e", 'e')]
+    {
         if let Some(root) = bare.strip_suffix(ending) {
             if root.chars().count() >= 2 {
                 return Some((root, class));

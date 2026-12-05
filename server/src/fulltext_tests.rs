@@ -7,10 +7,10 @@ use crate::library_tests::upload;
 use crate::mcp_tests::novel;
 use crate::testutil::{add_user, send, test_app};
 use crate::AppState;
-use std::sync::Arc;
 use axum::http::{Method, StatusCode};
 use axum::Router;
 use serde_json::json;
+use std::sync::Arc;
 
 /// An app with LEGEJO_FULLTEXT=true, or (`on` false) the same database
 /// started again without it.
@@ -140,8 +140,10 @@ async fn a_changed_file_with_the_same_text_writes_nothing_and_turning_off_drops_
     assert_eq!(status, StatusCode::NOT_FOUND);
     fulltext::clear(&state).await.unwrap();
     assert_eq!(parts(&db).await.0, 0);
-    let marked: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM books WHERE text_sha256 IS NOT NULL OR text_hash IS NOT NULL").fetch_one(&db).await.unwrap();
+    let marked: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM books WHERE text_sha256 IS NOT NULL OR text_hash IS NOT NULL")
+        .fetch_one(&db)
+        .await
+        .unwrap();
     assert_eq!(marked, 0);
 }
 
@@ -259,7 +261,6 @@ async fn books_on_shelves_shared_with_the_caller_are_searched_too() {
     assert_eq!(v["shared"].as_array().unwrap().len(), 0, "{v}");
     let (_, v) = send(&app, Method::GET, "/api/search/text?q=lighthouse", Some(&b), None).await;
     assert_eq!((v["books"].as_array().unwrap().len(), v["shared"].as_array().unwrap().len()), (2, 0), "{v}");
-
 }
 
 #[tokio::test]

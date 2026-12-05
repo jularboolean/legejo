@@ -418,7 +418,11 @@ pub(crate) async fn drop_orphans(state: &AppState) -> anyhow::Result<u64> {
     .await?;
     for (user, language) in gone {
         sqlx::query("DELETE FROM word_sums WHERE user_id = $1 AND language = $2").bind(user).bind(&language).execute(&state.db).await?;
-        sqlx::query("DELETE FROM word_summaries WHERE user_id = $1 AND language = $2").bind(user).bind(&language).execute(&state.db).await?;
+        sqlx::query("DELETE FROM word_summaries WHERE user_id = $1 AND language = $2")
+            .bind(user)
+            .bind(&language)
+            .execute(&state.db)
+            .await?;
         sqlx::query("DELETE FROM book_known WHERE user_id = $1").bind(user).execute(&state.db).await?;
     }
     sqlx::query("DELETE FROM book_known WHERE NOT EXISTS (SELECT 1 FROM books b WHERE b.id = book_known.book_id)")

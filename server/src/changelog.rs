@@ -112,6 +112,10 @@ mod tests {
     #[test]
     fn the_real_changelog_has_the_running_version_on_top() {
         let s = sections(CHANGELOG);
-        assert_eq!(s.first().map(|s| s.version.as_str()), Some(env!("CARGO_PKG_VERSION")), "CHANGELOG.md must begin with the version being built");
+        assert_eq!(
+            s.first().map(|s| s.version.as_str()),
+            Some(env!("CARGO_PKG_VERSION")),
+            "CHANGELOG.md must begin with the version being built"
+        );
     }
 }

@@ -37,8 +37,7 @@ pub struct SearchResult {
 }
 
 fn disabled() -> Response {
-    (StatusCode::FORBIDDEN, Json(serde_json::json!({ "error": "Libris lookup is disabled" })))
-        .into_response()
+    (StatusCode::FORBIDDEN, Json(serde_json::json!({ "error": "Libris lookup is disabled" }))).into_response()
 }
 
 async fn ensure_enabled(state: &AppState) -> Result<(), Response> {
@@ -55,8 +54,7 @@ fn bad_request(msg: &str) -> Response {
 
 fn upstream_error(e: anyhow::Error) -> Response {
     tracing::warn!("libris lookup failed: {e:#}");
-    (StatusCode::BAD_GATEWAY, Json(serde_json::json!({ "error": "could not reach Libris" })))
-        .into_response()
+    (StatusCode::BAD_GATEWAY, Json(serde_json::json!({ "error": "could not reach Libris" }))).into_response()
 }
 
 /// Xsearch values are sometimes strings, sometimes arrays of strings.
@@ -78,12 +76,7 @@ fn all_str(v: Option<&Value>) -> Vec<String> {
 
 /// Strip characters with meaning in the Xsearch query language.
 fn sanitize(term: &str) -> String {
-    term.chars()
-        .map(|c| if "():\"".contains(c) { ' ' } else { c })
-        .collect::<String>()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    term.chars().map(|c| if "():\"".contains(c) { ' ' } else { c }).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[derive(Deserialize)]
@@ -93,11 +86,7 @@ pub struct SummaryParams {
 
 /// Fetch the full XL record for a Libris ID and pull out its summary, when
 /// one exists. Numeric bib IDs resolve via /resource/bib/, XL IDs directly.
-pub async fn summary(
-    State(state): State<AppState>,
-    _user: AuthUser,
-    Query(params): Query<SummaryParams>,
-) -> Result<Json<Value>, Response> {
+pub async fn summary(State(state): State<AppState>, _user: AuthUser, Query(params): Query<SummaryParams>) -> Result<Json<Value>, Response> {
     ensure_enabled(&state).await?;
     let id: String = params.id.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
     if id.is_empty() {
@@ -109,13 +98,8 @@ pub async fn summary(
         format!("https://libris.kb.se/{id}")
     };
 
-    let response = state
-        .http
-        .get(&url)
-        .header(reqwest::header::ACCEPT, "application/ld+json")
-        .send()
-        .await
-        .map_err(|e| upstream_error(e.into()))?;
+    let response =
+        state.http.get(&url).header(reqwest::header::ACCEPT, "application/ld+json").send().await.map_err(|e| upstream_error(e.into()))?;
     if !response.status().is_success() {
         return Ok(Json(serde_json::json!({ "summary": null })));
     }
@@ -160,11 +144,8 @@ pub async fn search(
     Query(params): Query<SearchParams>,
 ) -> Result<Json<SearchResult>, Response> {
     ensure_enabled(&state).await?;
-    let isbn = params
-        .isbn
-        .as_deref()
-        .map(|s| s.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>())
-        .filter(|s| !s.is_empty());
+    let isbn =
+        params.isbn.as_deref().map(|s| s.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>()).filter(|s| !s.is_empty());
     let title = params.title.as_deref().map(sanitize).filter(|s| !s.is_empty());
     let author = params.author.as_deref().map(sanitize).filter(|s| !s.is_empty());
 
@@ -202,10 +183,7 @@ pub async fn search(
             list.iter()
                 .map(|rec| {
                     let url = first_str(rec.get("identifier"));
-                    let libris_id = url
-                        .as_deref()
-                        .and_then(|u| u.rsplit('/').next())
-                        .map(String::from);
+                    let libris_id = url.as_deref().and_then(|u| u.rsplit('/').next()).map(String::from);
                     Candidate {
                         libris_id,
                         url,

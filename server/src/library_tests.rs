@@ -97,61 +97,79 @@ async fn want_to_read_and_bulk_actions() {
     // Shelve both (and try Bob's, which is ignored).
     let (_, shelf) = send(&app, Method::POST, "/api/shelves", Some(&cookie), Some(json!({ "name": "Hög" }))).await;
     let shelf = shelf["id"].as_i64().unwrap();
-    let (status, v) = send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b1, b2, bobs], "action": "add_to_shelf", "shelf_id": shelf }))).await;
+    let (status, v) = send(
+        &app,
+        Method::POST,
+        "/api/books/bulk",
+        Some(&cookie),
+        Some(json!({ "ids": [b1, b2, bobs], "action": "add_to_shelf", "shelf_id": shelf })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{v}");
     assert_eq!(v["done"], 2);
     let (_, s) = send(&app, Method::GET, &format!("/api/shelves/{shelf}"), Some(&cookie), None).await;
     assert_eq!(s["books"].as_array().unwrap().len(), 2);
 
-    let (_, v) = send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b1, b2], "action": "add_tag", "tag": "deckare" }))).await;
+    let (_, v) =
+        send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1, b2], "action": "add_tag", "tag": "deckare" })))
+            .await;
     assert_eq!(v["done"], 2);
     let (_, d) = send(&app, Method::GET, &format!("/api/books/{b2}"), Some(&cookie), None).await;
     assert_eq!(d["tags"], json!(["deckare"]));
-    send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b1, b2], "action": "add_tag", "tag": "Deckare" }))).await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1, b2], "action": "add_tag", "tag": "Deckare" })))
+        .await;
     let (_, d) = send(&app, Method::GET, &format!("/api/books/{b2}"), Some(&cookie), None).await;
     assert_eq!(d["tags"].as_array().unwrap().len(), 1, "case-insensitively once");
 
     // A series, numbered in the order given; then out of it again.
-    let (status, v) = send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b2, b1, bobs], "action": "set_series", "series": " Sagan ", "numbered": true }))).await;
+    let (status, v) = send(
+        &app,
+        Method::POST,
+        "/api/books/bulk",
+        Some(&cookie),
+        Some(json!({ "ids": [b2, b1, bobs], "action": "set_series", "series": " Sagan ", "numbered": true })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{v}");
     assert_eq!(v["done"], 2);
     let (_, d) = send(&app, Method::GET, &format!("/api/books/{b2}"), Some(&cookie), None).await;
     assert_eq!((d["series"].clone(), d["series_index"].clone()), (json!("Sagan"), json!(1.0)));
     let (_, d) = send(&app, Method::GET, &format!("/api/books/{b1}"), Some(&cookie), None).await;
     assert_eq!(d["series_index"], json!(2.0));
-    send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b1], "action": "set_series", "series": "Annan" }))).await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1], "action": "set_series", "series": "Annan" })))
+        .await;
     let (_, d) = send(&app, Method::GET, &format!("/api/books/{b1}"), Some(&cookie), None).await;
     assert_eq!((d["series"].clone(), d["series_index"].clone()), (json!("Annan"), json!(2.0)), "keeps its number");
     // "Ånger" and "ånger" are one series, also on SQLite.
-    send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b2], "action": "set_series", "series": "Ånger" }))).await;
-    send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b1], "action": "set_series", "series": "ånger" }))).await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b2], "action": "set_series", "series": "Ånger" })))
+        .await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1], "action": "set_series", "series": "ånger" })))
+        .await;
     let (_, list) = send(&app, Method::GET, "/api/series", Some(&cookie), None).await;
     assert_eq!(list, json!([{ "name": "ånger", "count": 2 }]), "the first book's spelling");
     let (_, books) = send(&app, Method::GET, "/api/series/%C3%85NGER", Some(&cookie), None).await;
     assert_eq!(books.as_array().unwrap().len(), 2);
-    send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b2], "action": "set_series", "series": "Sagan" }))).await;
-    send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b1], "action": "set_series", "series": "Annan" }))).await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b2], "action": "set_series", "series": "Sagan" })))
+        .await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1], "action": "set_series", "series": "Annan" })))
+        .await;
     let (_, list) = send(&app, Method::GET, "/api/series", Some(&cookie), None).await;
     assert_eq!(list, json!([{ "name": "Annan", "count": 1 }, { "name": "Sagan", "count": 1 }]));
-    send(&app, Method::POST, "/api/books/bulk", Some(&cookie),
-        Some(json!({ "ids": [b1, b2], "action": "set_series", "series": "" }))).await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1, b2], "action": "set_series", "series": "" })))
+        .await;
     let (_, d) = send(&app, Method::GET, &format!("/api/books/{b1}"), Some(&cookie), None).await;
     assert!(d["series"].is_null() && d["series_index"].is_null());
 
-    let (_, v) = send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1, b2], "action": "want", "want": false }))).await;
+    let (_, v) =
+        send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1, b2], "action": "want", "want": false }))).await;
     assert_eq!(v["done"], 2);
 
     // The archive holds both files.
-    let req = Request::builder().uri(format!("/api/books/archive?ids={b1},{b2},{bobs}")).header(header::COOKIE, &cookie).body(Body::empty()).unwrap();
+    let req = Request::builder()
+        .uri(format!("/api/books/archive?ids={b1},{b2},{bobs}"))
+        .header(header::COOKIE, &cookie)
+        .body(Body::empty())
+        .unwrap();
     let res = app.clone().oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
@@ -159,7 +177,8 @@ async fn want_to_read_and_bulk_actions() {
     assert_eq!(zip.len(), 2);
 
     // Delete both; Bob's survives.
-    let (_, v) = send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1, b2, bobs], "action": "delete" }))).await;
+    let (_, v) =
+        send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [b1, b2, bobs], "action": "delete" }))).await;
     assert_eq!(v["done"], 2);
     let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM books").fetch_one(&db).await.unwrap();
     assert_eq!(left, 1);
@@ -178,18 +197,36 @@ async fn export_reading_as_goodreads_csv() {
     let (wanted, _) = add_book(&db, alice, "Hemsöborna").await;
     let (untouched, _) = add_book(&db, alice, "Okänd bok").await;
     let (finished, _) = add_book(&db, alice, "Nils Holgersson").await;
-    sqlx::query("UPDATE books SET author = 'Lagerlöf, Selma', isbn = '978-91-0-012345-6', rating = 5, published = '1891',
-                 created_at = '2026-01-02T03:04:05.000Z', read_at = '2026-03-04T10:00:00.000Z' WHERE id = ?")
-        .bind(read).execute(&db).await.unwrap();
-    sqlx::query("UPDATE books SET author = 'Maj Sjöwall, Per Wahlöö', isbn = '9100123456' WHERE id = ?").bind(reading).execute(&db).await.unwrap();
+    sqlx::query(
+        "UPDATE books SET author = 'Lagerlöf, Selma', isbn = '978-91-0-012345-6', rating = 5, published = '1891',
+                 created_at = '2026-01-02T03:04:05.000Z', read_at = '2026-03-04T10:00:00.000Z' WHERE id = ?",
+    )
+    .bind(read)
+    .execute(&db)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE books SET author = 'Maj Sjöwall, Per Wahlöö', isbn = '9100123456' WHERE id = ?")
+        .bind(reading)
+        .execute(&db)
+        .await
+        .unwrap();
     sqlx::query("UPDATE books SET want_to_read = 1 WHERE id = ?").bind(wanted).execute(&db).await.unwrap();
     sqlx::query("UPDATE books SET author = 'Selma Lagerlöf' WHERE id = ?").bind(finished).execute(&db).await.unwrap();
     for (book, percent, at) in [(reading, 0.4, "2026-05-01T08:00:00.000Z"), (finished, 1.0, "2026-06-07T08:00:00.000Z")] {
         sqlx::query("INSERT INTO reading_progress (user_id, book_id, cfi, percent, updated_at) VALUES (?, ?, 'epubcfi(/6/2)', ?, ?)")
-            .bind(alice).bind(book).bind(percent).bind(at).execute(&db).await.unwrap();
+            .bind(alice)
+            .bind(book)
+            .bind(percent)
+            .bind(at)
+            .execute(&db)
+            .await
+            .unwrap();
     }
     let shelf: i64 = sqlx::query_scalar("INSERT INTO shelves (owner_id, name) VALUES (?, 'Svenska klassiker') RETURNING id")
-        .bind(alice).fetch_one(&db).await.unwrap();
+        .bind(alice)
+        .fetch_one(&db)
+        .await
+        .unwrap();
     sqlx::query("INSERT INTO shelf_books (shelf_id, book_id) VALUES (?, ?)").bind(shelf).bind(read).execute(&db).await.unwrap();
     let _ = untouched;
 
@@ -223,7 +260,8 @@ async fn export_reading_as_goodreads_csv() {
 
     // Only one's own books.
     let (_, bob_cookie) = add_user(&db, "bob").await;
-    let req = Request::builder().uri("/api/account/metadata?format=goodreads").header(header::COOKIE, &bob_cookie).body(Body::empty()).unwrap();
+    let req =
+        Request::builder().uri("/api/account/metadata?format=goodreads").header(header::COOKIE, &bob_cookie).body(Body::empty()).unwrap();
     let res = app.clone().oneshot(req).await.unwrap();
     let csv = String::from_utf8(axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap().to_vec()).unwrap();
     assert_eq!(csv.lines().count(), 1);
@@ -235,8 +273,14 @@ async fn export_metadata_and_whole_library() {
     let (alice, cookie) = add_user(&db, "alice").await;
     let v = upload(&app, &cookie, &[("a.epub", epub("Röda rummet", "id-a")), ("b.epub", epub("Hemsöborna", "id-b"))], "").await;
     let first = v["added"][0]["id"].as_i64().unwrap();
-    send(&app, Method::PUT, &format!("/api/books/{first}"), Some(&cookie),
-        Some(json!({ "title": "Röda rummet", "author": "Strindberg, August", "tags": ["klassiker"] }))).await;
+    send(
+        &app,
+        Method::PUT,
+        &format!("/api/books/{first}"),
+        Some(&cookie),
+        Some(json!({ "title": "Röda rummet", "author": "Strindberg, August", "tags": ["klassiker"] })),
+    )
+    .await;
 
     // The library listing carries each book's tags, for the tag filter.
     let (_, list) = send(&app, Method::GET, "/api/books", Some(&cookie), None).await;
@@ -270,7 +314,8 @@ async fn export_metadata_and_whole_library() {
     let part = v["parts"][0]["name"].as_str().unwrap().to_string();
     let size = v["parts"][0]["size"].as_i64().unwrap();
 
-    let req = Request::builder().uri(format!("/api/account/export/{id}/{part}")).header(header::COOKIE, &cookie).body(Body::empty()).unwrap();
+    let req =
+        Request::builder().uri(format!("/api/account/export/{id}/{part}")).header(header::COOKIE, &cookie).body(Body::empty()).unwrap();
     let res = app.clone().oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
@@ -294,7 +339,8 @@ async fn export_metadata_and_whole_library() {
 
     // Someone else can't fetch it.
     let (_, bob_cookie) = add_user(&db, "bob").await;
-    let req = Request::builder().uri(format!("/api/account/export/{id}/{part}")).header(header::COOKIE, &bob_cookie).body(Body::empty()).unwrap();
+    let req =
+        Request::builder().uri(format!("/api/account/export/{id}/{part}")).header(header::COOKIE, &bob_cookie).body(Body::empty()).unwrap();
     assert_eq!(app.clone().oneshot(req).await.unwrap().status(), StatusCode::NOT_FOUND);
     let _ = alice;
 }
@@ -360,7 +406,10 @@ async fn an_admin_can_delete_another_users_account_with_everything_in_it() {
     assert_eq!(status, StatusCode::UNAUTHORIZED, "logged out everywhere");
     let (_, log) = send(&app, Method::GET, "/api/admin/log", Some(&admin_cookie), None).await;
     let entry = log["entries"].as_array().unwrap().iter().find(|e| e["action"] == "user.deleted_by_admin").expect("logged");
-    assert_eq!((entry["actor_name"].clone(), entry["details"]["username"].clone(), entry["details"]["books"].clone()), (json!("chef"), json!("alice"), json!(1)));
+    assert_eq!(
+        (entry["actor_name"].clone(), entry["details"]["username"].clone(), entry["details"]["books"].clone()),
+        (json!("chef"), json!("alice"), json!(1))
+    );
 }
 
 #[tokio::test]
@@ -371,11 +420,19 @@ async fn edition_date_and_first_published_year() {
     let uri = format!("/api/books/{book}");
 
     // Normalized on the way in; nonsense refused.
-    let (status, v) = send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "title": "Röda rummet", "published": "[2013]", "first_published": 1879 }))).await;
+    let (status, v) = send(
+        &app,
+        Method::PUT,
+        &uri,
+        Some(&cookie),
+        Some(json!({ "title": "Röda rummet", "published": "[2013]", "first_published": 1879 })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{v}");
     assert_eq!(v["published"], "2013");
     assert_eq!(v["first_published"], 1879);
-    let (status, _) = send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "title": "Röda rummet", "published": "någon gång" }))).await;
+    let (status, _) =
+        send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "title": "Röda rummet", "published": "någon gång" }))).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     let (status, _) = send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "title": "Röda rummet", "first_published": 3000 }))).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
@@ -452,16 +509,26 @@ async fn koreader_sync() {
 
     assert_eq!(ko(Method::GET, "/users/auth", "Alice", &auth_key, None).await.0, StatusCode::OK);
     assert_eq!(ko(Method::GET, "/users/auth", "alice", "0123456789abcdef0123456789abcdef", None).await.0, StatusCode::UNAUTHORIZED);
-    assert_eq!(ko(Method::POST, "/users/create", "x", "y", Some(json!({ "username": "x", "password": "y" }))).await.0, StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(
+        ko(Method::POST, "/users/create", "x", "y", Some(json!({ "username": "x", "password": "y" }))).await.0,
+        StatusCode::PAYMENT_REQUIRED
+    );
 
     // Nothing yet: an empty object, as koreader-sync-server answers.
     let (status, v) = ko(Method::GET, &format!("/syncs/progress/{document}"), "alice", &auth_key, None).await;
     assert_eq!((status, v), (StatusCode::OK, json!({})));
 
-    let (status, v) = ko(Method::PUT, "/syncs/progress", "alice", &auth_key, Some(json!({
-        "document": document, "progress": "/body/DocFragment[12]/body/p[3]/text().0", "percentage": 0.37,
-        "device": "Boox Note Air", "device_id": "ABC123"
-    }))).await;
+    let (status, v) = ko(
+        Method::PUT,
+        "/syncs/progress",
+        "alice",
+        &auth_key,
+        Some(json!({
+            "document": document, "progress": "/body/DocFragment[12]/body/p[3]/text().0", "percentage": 0.37,
+            "device": "Boox Note Air", "device_id": "ABC123"
+        })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{v}");
     assert!(v["timestamp"].as_i64().unwrap() > 0);
 
@@ -479,7 +546,8 @@ async fn koreader_sync() {
     assert_eq!((p["cfi"].clone(), p["percent"].clone()), (Value::Null, json!(0.37)));
 
     // Reading on the web afterwards wins again.
-    send(&app, Method::PUT, &format!("/api/books/{book}/progress"), Some(&cookie), Some(json!({ "cfi": "epubcfi(/6/4)", "percent": 0.5 }))).await;
+    send(&app, Method::PUT, &format!("/api/books/{book}/progress"), Some(&cookie), Some(json!({ "cfi": "epubcfi(/6/4)", "percent": 0.5 })))
+        .await;
     let (_, p) = send(&app, Method::GET, &format!("/api/books/{book}/progress"), Some(&cookie), None).await;
     assert_eq!((p["cfi"].clone(), p["percent"].clone()), (json!("epubcfi(/6/4)"), json!(0.5)));
 
@@ -512,7 +580,8 @@ async fn opds_takes_the_account_password_and_app_passwords() {
     assert_eq!(opds("alice", "kontots lösenord").await, StatusCode::OK);
     assert_eq!(opds("alice", "fel").await, StatusCode::UNAUTHORIZED);
 
-    let (status, v) = send(&app, Method::POST, "/api/account/app-passwords", Some(&cookie), Some(json!({ "name": "KOReader på Boxen" }))).await;
+    let (status, v) =
+        send(&app, Method::POST, "/api/account/app-passwords", Some(&cookie), Some(json!({ "name": "KOReader på Boxen" }))).await;
     assert_eq!(status, StatusCode::CREATED);
     let secret = v["secret"].as_str().unwrap().to_string();
     let id = v["id"].as_i64().unwrap();
@@ -545,12 +614,18 @@ async fn restricted_shelves_are_shared_with_chosen_users() {
 
     let (_, shelf) = send(&app, Method::POST, "/api/shelves", Some(&a), Some(json!({ "name": "Krets" }))).await;
     let shelf = shelf["id"].as_i64().unwrap();
-    send(&app, Method::POST, "/api/books/bulk", Some(&a),
-        Some(json!({ "ids": [book], "action": "add_to_shelf", "shelf_id": shelf }))).await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&a), Some(json!({ "ids": [book], "action": "add_to_shelf", "shelf_id": shelf })))
+        .await;
 
     // The owner, an unknown id and a duplicate are left out of the list.
-    let (status, v) = send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a),
-        Some(json!({ "name": "Krets", "visibility": "restricted", "members": [bob, bob, alice, 9999] }))).await;
+    let (status, v) = send(
+        &app,
+        Method::PUT,
+        &format!("/api/shelves/{shelf}"),
+        Some(&a),
+        Some(json!({ "name": "Krets", "visibility": "restricted", "members": [bob, bob, alice, 9999] })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(v["visibility"], "restricted");
     assert_eq!(v["is_public"], false);
@@ -602,26 +677,33 @@ async fn restricted_shelves_are_shared_with_chosen_users() {
     assert_eq!(status, StatusCode::CREATED);
 
     // Private again: Bob loses the shelf, and the list is not reported.
-    let (_, v) = send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a),
-        Some(json!({ "name": "Krets", "visibility": "private" }))).await;
+    let (_, v) =
+        send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a), Some(json!({ "name": "Krets", "visibility": "private" })))
+            .await;
     assert_eq!(v["visibility"], "private");
     assert_eq!(v["members"].as_array().unwrap().len(), 0);
     let (status, _) = send(&app, Method::GET, shelf_url, Some(&b), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // Restricted without a new list keeps the earlier one; an empty list clears it.
-    let (_, v) = send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a),
-        Some(json!({ "name": "Krets", "visibility": "restricted" }))).await;
+    let (_, v) =
+        send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a), Some(json!({ "name": "Krets", "visibility": "restricted" })))
+            .await;
     assert_eq!(v["members"][0]["username"], "bob");
-    let (_, v) = send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a),
-        Some(json!({ "name": "Krets", "visibility": "restricted", "members": [] }))).await;
+    let (_, v) = send(
+        &app,
+        Method::PUT,
+        &format!("/api/shelves/{shelf}"),
+        Some(&a),
+        Some(json!({ "name": "Krets", "visibility": "restricted", "members": [] })),
+    )
+    .await;
     assert_eq!(v["members"].as_array().unwrap().len(), 0);
     let (status, _) = send(&app, Method::GET, shelf_url, Some(&b), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // Shared with everyone: Carol sees it, not marked as restricted.
-    send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a),
-        Some(json!({ "name": "Krets", "visibility": "instance" }))).await;
+    send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a), Some(json!({ "name": "Krets", "visibility": "instance" }))).await;
     let (_, list) = send(&app, Method::GET, "/api/public/shelves", Some(&c), None).await;
     assert_eq!(list[0]["restricted"], false);
 
@@ -675,10 +757,17 @@ async fn the_file_is_repaired_on_upload_and_follows_the_catalog() {
 
     // Saving the book writes title, author, language and series into the file.
     let uri = format!("/api/books/{book}");
-    let (status, v) = send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({
-        "title": "Röda rummet & annat", "author": "August Strindberg", "language": "sv",
-        "series": "Samlade verk", "series_index": 3.0
-    }))).await;
+    let (status, v) = send(
+        &app,
+        Method::PUT,
+        &uri,
+        Some(&cookie),
+        Some(json!({
+            "title": "Röda rummet & annat", "author": "August Strindberg", "language": "sv",
+            "series": "Samlade verk", "series_index": 3.0
+        })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{v}");
     assert_eq!(codes(&v["health"]["issues"]), ["no_cover"]);
     assert_eq!(v["health"]["fixed"], json!(["no_toc"]));
@@ -686,21 +775,31 @@ async fn the_file_is_repaired_on_upload_and_follows_the_catalog() {
     let opf = opf_of(crate::testutil::read(&state, file_of(&uuid)).await);
     assert!(opf.contains("<dc:title>Röda rummet &amp; annat</dc:title>"), "{opf}");
     assert!(opf.contains(">August Strindberg</dc:creator>") && opf.contains(">sv</dc:language>"));
-    assert!(opf.contains("name=\"calibre:series\" content=\"Samlade verk\"") && opf.contains("name=\"calibre:series_index\" content=\"3\""));
+    assert!(
+        opf.contains("name=\"calibre:series\" content=\"Samlade verk\"") && opf.contains("name=\"calibre:series_index\" content=\"3\"")
+    );
     let (md5, sha, size): (String, String, i64) =
         sqlx::query_as("SELECT koreader_md5, file_sha256, file_size FROM books WHERE id = ?").bind(book).fetch_one(&db).await.unwrap();
     assert!(md5 != first_md5 && sha != first_sha);
     assert_eq!(size as u64, (crate::testutil::read(&state, state.data_dir.join("books").join(format!("{uuid}.epub"))).await.len() as u64));
     assert_eq!(v["file_size"], size);
     // A KOReader that still has the earlier file finds the book by its old id.
-    let known: Vec<String> = sqlx::query_scalar("SELECT md5 FROM book_file_ids WHERE book_id = ? ORDER BY md5").bind(book).fetch_all(&db).await.unwrap();
+    let known: Vec<String> =
+        sqlx::query_scalar("SELECT md5 FROM book_file_ids WHERE book_id = ? ORDER BY md5").bind(book).fetch_all(&db).await.unwrap();
     assert!(known.contains(&first_md5) && known.contains(&md5));
 
     // Saving again without a change leaves the file alone.
-    send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({
-        "title": "Röda rummet & annat", "author": "August Strindberg", "language": "sv",
-        "series": "Samlade verk", "series_index": 3.0
-    }))).await;
+    send(
+        &app,
+        Method::PUT,
+        &uri,
+        Some(&cookie),
+        Some(json!({
+            "title": "Röda rummet & annat", "author": "August Strindberg", "language": "sv",
+            "series": "Samlade verk", "series_index": 3.0
+        })),
+    )
+    .await;
     let again: String = sqlx::query_scalar("SELECT file_sha256 FROM books WHERE id = ?").bind(book).fetch_one(&db).await.unwrap();
     assert_eq!(again, sha);
 
@@ -725,7 +824,8 @@ async fn the_file_is_repaired_on_upload_and_follows_the_catalog() {
     // into the file with the next repair, here for a whole selection.
     crate::testutil::put(&state, state.data_dir.join("covers").join(&old_uuid), b"jpeg bytes").await;
     sqlx::query("UPDATE books SET cover_mime = 'image/jpeg' WHERE id = ?").bind(old).execute(&db).await.unwrap();
-    let (status, v) = send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [old, book], "action": "repair" }))).await;
+    let (status, v) =
+        send(&app, Method::POST, "/api/books/bulk", Some(&cookie), Some(json!({ "ids": [old, book], "action": "repair" }))).await;
     assert_eq!((status, v["done"].clone()), (StatusCode::OK, json!(2)));
     let (_, v) = send(&app, Method::GET, &format!("/api/books/{old}"), Some(&cookie), None).await;
     assert_eq!(codes(&v["health"]["issues"]), ["no_language"]);
@@ -765,7 +865,10 @@ async fn copy_protected_files_are_refused_and_copyright_is_read_from_the_file() 
     };
 
     let drm = rebuilt(
-        Some(("META-INF/encryption.xml", r#"<encryption><EncryptedData><EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/></EncryptedData></encryption>"#)),
+        Some((
+            "META-INF/encryption.xml",
+            r#"<encryption><EncryptedData><EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/></EncryptedData></encryption>"#,
+        )),
         "",
     );
     let v = upload(&app, &cookie, &[("skyddad.epub", drm)], "").await;
@@ -774,7 +877,9 @@ async fn copy_protected_files_are_refused_and_copyright_is_read_from_the_file() 
 
     let v = upload(&app, &cookie, &[("bt.epub", rebuilt(None, "<dc:rights>Copyright © 2006 by Hampton Sides</dc:rights>"))], "").await;
     assert_eq!(v["added"][0]["license"], "copyright");
-    let v = upload(&app, &cookie, &[("fri.epub", rebuilt(None, "<dc:rights>Public domain in the USA.</dc:rights>"))], "?allow_duplicates=1").await;
+    let v =
+        upload(&app, &cookie, &[("fri.epub", rebuilt(None, "<dc:rights>Public domain in the USA.</dc:rights>"))], "?allow_duplicates=1")
+            .await;
     assert!(v["added"][0]["license"].is_null());
 
     // Books from before: the background pass fills in a licence that is not
@@ -782,7 +887,12 @@ async fn copy_protected_files_are_refused_and_copyright_is_read_from_the_file() 
     let (unset, u1) = add_book(&db, alice, "Äldre").await;
     let (chosen, u2) = add_book(&db, alice, "Vald").await;
     for uuid in [&u1, &u2] {
-        crate::testutil::put(&state, state.data_dir.join("books").join(format!("{uuid}.epub")), rebuilt(None, "<dc:rights>All rights reserved.</dc:rights>")).await;
+        crate::testutil::put(
+            &state,
+            state.data_dir.join("books").join(format!("{uuid}.epub")),
+            rebuilt(None, "<dc:rights>All rights reserved.</dc:rights>"),
+        )
+        .await;
     }
     sqlx::query("UPDATE books SET license = 'cc-by' WHERE id = ?").bind(chosen).execute(&db).await.unwrap();
     crate::books::backfill_health(state.clone()).await;
@@ -807,7 +917,8 @@ async fn a_shared_book_takes_space_once_until_one_owner_changes_it() {
     let alice_uuid = v["added"][0]["uuid"].as_str().unwrap().to_string();
     let (_, shelf) = send(&app, Method::POST, "/api/shelves", Some(&a), Some(json!({ "name": "Huset" }))).await;
     let shelf = shelf["id"].as_i64().unwrap();
-    send(&app, Method::POST, "/api/books/bulk", Some(&a), Some(json!({ "ids": [book], "action": "add_to_shelf", "shelf_id": shelf }))).await;
+    send(&app, Method::POST, "/api/books/bulk", Some(&a), Some(json!({ "ids": [book], "action": "add_to_shelf", "shelf_id": shelf })))
+        .await;
     send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a), Some(json!({ "name": "Huset", "visibility": "instance" }))).await;
 
     let (status, copy) = send(&app, Method::POST, &format!("/api/public/books/{book}/import"), Some(&b), None).await;
@@ -823,7 +934,8 @@ async fn a_shared_book_takes_space_once_until_one_owner_changes_it() {
     let before = crate::testutil::read(&state, path(&bob_uuid)).await;
 
     // Alice corrects her title: her file is written anew, Bob's is as it was.
-    let (status, v) = send(&app, Method::PUT, &format!("/api/books/{book}"), Some(&a), Some(json!({ "title": "Röda rummet (rättad)" }))).await;
+    let (status, v) =
+        send(&app, Method::PUT, &format!("/api/books/{book}"), Some(&a), Some(json!({ "title": "Röda rummet (rättad)" }))).await;
     assert_eq!(status, StatusCode::OK, "{v}");
     if on_disk {
         assert_ne!(inode(&alice_uuid), inode(&bob_uuid), "the copies have parted");
@@ -852,7 +964,13 @@ async fn the_book_page_knows_its_neighbours_in_the_series() {
         ("Annan serie", "Pippi", Some(2.0)),
     ] {
         let (id, _) = add_book(&db, alice, title).await;
-        sqlx::query("UPDATE books SET series = ?, series_index = ? WHERE id = ?").bind(series).bind(index).bind(id).execute(&db).await.unwrap();
+        sqlx::query("UPDATE books SET series = ?, series_index = ? WHERE id = ?")
+            .bind(series)
+            .bind(index)
+            .bind(id)
+            .execute(&db)
+            .await
+            .unwrap();
         ids.push(id);
     }
     // Bob's book in the same series is not Alice's neighbour.
@@ -885,7 +1003,9 @@ async fn the_shared_shelf_list_shows_a_few_covers() {
     let (app, db, _) = test_app().await;
     let (alice, a) = add_user(&db, "alice").await;
     let (_, b) = add_user(&db, "bob").await;
-    let (_, shelf) = send(&app, Method::POST, "/api/shelves", Some(&a), Some(json!({ "name": "Skyltfönster", "description": "Det bästa i huset." }))).await;
+    let (_, shelf) =
+        send(&app, Method::POST, "/api/shelves", Some(&a), Some(json!({ "name": "Skyltfönster", "description": "Det bästa i huset." })))
+            .await;
     let shelf = shelf["id"].as_i64().unwrap();
     let mut ids = Vec::new();
     for n in 1..=6 {
@@ -897,7 +1017,14 @@ async fn the_shared_shelf_list_shows_a_few_covers() {
         ids.push(id);
     }
     send(&app, Method::POST, "/api/books/bulk", Some(&a), Some(json!({ "ids": ids, "action": "add_to_shelf", "shelf_id": shelf }))).await;
-    send(&app, Method::PUT, &format!("/api/shelves/{shelf}"), Some(&a), Some(json!({ "name": "Skyltfönster", "description": "Det bästa i huset.", "visibility": "instance" }))).await;
+    send(
+        &app,
+        Method::PUT,
+        &format!("/api/shelves/{shelf}"),
+        Some(&a),
+        Some(json!({ "name": "Skyltfönster", "description": "Det bästa i huset.", "visibility": "instance" })),
+    )
+    .await;
 
     let (status, list) = send(&app, Method::GET, "/api/public/shelves", Some(&b), None).await;
     assert_eq!(status, StatusCode::OK);
@@ -914,7 +1041,6 @@ async fn the_shared_shelf_list_shows_a_few_covers() {
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
 }
-
 
 /// An EPUB 3 file whose cover is named only by `<meta name="cover">`.
 fn unmarked_cover_epub() -> Vec<u8> {
@@ -1031,7 +1157,8 @@ async fn opds_lists_authors_as_people() {
 
     let (status, list) = get("/api/opds/authors").await;
     assert_eq!(status, StatusCode::OK);
-    let titles: Vec<&str> = list.split("<entry>").skip(1).map(|e| e.split("<title>").nth(1).unwrap().split("</title>").next().unwrap()).collect();
+    let titles: Vec<&str> =
+        list.split("<entry>").skip(1).map(|e| e.split("<title>").nth(1).unwrap().split("</title>").next().unwrap()).collect();
     // By surname, each person once, the two of a pair apart.
     assert_eq!(titles, ["Selma Lagerlöf", "Maj Sjöwall", "August Strindberg", "Per Wahlöö"]);
     assert!(list.contains("<content type=\"text\">2 books</content>"));

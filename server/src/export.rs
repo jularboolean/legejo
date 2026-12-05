@@ -38,8 +38,7 @@ fn not_found() -> Response {
 
 fn ts_offset(secs: i64) -> String {
     let t = time::OffsetDateTime::now_utc() + time::Duration::seconds(secs);
-    t.format(time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z"))
-        .unwrap_or_default()
+    t.format(time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z")).unwrap_or_default()
 }
 
 // ------------------------------------------------------------- metadata
@@ -97,13 +96,13 @@ fn file_base(author: Option<&str>, title: &str) -> String {
         Some(a) if !a.trim().is_empty() => format!("{} - {title}", a.trim()),
         _ => title.to_string(),
     };
-    let s: String = raw
-        .chars()
-        .map(|c| if c.is_alphanumeric() || " -.,'()&".contains(c) { c } else { '_' })
-        .take(150)
-        .collect();
+    let s: String = raw.chars().map(|c| if c.is_alphanumeric() || " -.,'()&".contains(c) { c } else { '_' }).take(150).collect();
     let s = s.trim().trim_matches('.').to_string();
-    if s.is_empty() { "book".into() } else { s }
+    if s.is_empty() {
+        "book".into()
+    } else {
+        s
+    }
 }
 
 pub async fn collect(state: &AppState, user_id: i64) -> anyhow::Result<(Vec<ExportBook>, Vec<ExportShelf>)> {
@@ -232,9 +231,28 @@ fn csv_field(s: &str) -> String {
 
 pub fn to_csv(books: &[ExportBook]) -> String {
     let header = [
-        "id", "title", "author", "series", "series_index", "isbn", "identifier", "language", "publisher", "published", "first_published",
-        "category", "tags", "shelves", "rating", "progress_percent", "want_to_read", "license", "license_source_url",
-        "author_death_year", "added", "file",
+        "id",
+        "title",
+        "author",
+        "series",
+        "series_index",
+        "isbn",
+        "identifier",
+        "language",
+        "publisher",
+        "published",
+        "first_published",
+        "category",
+        "tags",
+        "shelves",
+        "rating",
+        "progress_percent",
+        "want_to_read",
+        "license",
+        "license_source_url",
+        "author_death_year",
+        "added",
+        "file",
     ];
     // A BOM so Excel opens UTF-8 (å, ä, ö) correctly.
     let mut out = String::from("\u{feff}");
@@ -277,9 +295,30 @@ pub fn to_csv(books: &[ExportBook]) -> String {
 /// The columns of a Goodreads library export, which StoryGraph, BookWyrm
 /// and Goodreads itself all take in when importing.
 const GOODREADS_HEADER: [&str; 24] = [
-    "Book Id", "Title", "Author", "Author l-f", "Additional Authors", "ISBN", "ISBN13", "My Rating", "Average Rating", "Publisher",
-    "Binding", "Number of Pages", "Year Published", "Original Publication Year", "Date Read", "Date Added", "Bookshelves",
-    "Bookshelves with positions", "Exclusive Shelf", "My Review", "Spoiler", "Private Notes", "Read Count", "Owned Copies",
+    "Book Id",
+    "Title",
+    "Author",
+    "Author l-f",
+    "Additional Authors",
+    "ISBN",
+    "ISBN13",
+    "My Rating",
+    "Average Rating",
+    "Publisher",
+    "Binding",
+    "Number of Pages",
+    "Year Published",
+    "Original Publication Year",
+    "Date Read",
+    "Date Added",
+    "Bookshelves",
+    "Bookshelves with positions",
+    "Exclusive Shelf",
+    "My Review",
+    "Spoiler",
+    "Private Notes",
+    "Read Count",
+    "Owned Copies",
 ];
 
 /// Read, being read or wanted, as Goodreads' exclusive shelves name them.
@@ -308,17 +347,13 @@ fn goodreads_date(ts: &str) -> String {
 
 /// A shelf name as a Goodreads shelf: lowercase, words joined by hyphens.
 fn goodreads_shelf(name: &str) -> String {
-    name.to_lowercase()
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .collect::<Vec<_>>()
-        .join("-")
+    name.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-")
 }
 
 /// Words that belong to the surname: "Le Guin", "van Gogh", "af Klint".
 const PARTICLES: [&str; 23] = [
-    "le", "la", "de", "del", "della", "der", "den", "des", "di", "da", "du", "van", "von", "af", "av", "ten", "ter", "zu", "dos",
-    "das", "st.", "mac", "o",
+    "le", "la", "de", "del", "della", "der", "den", "des", "di", "da", "du", "van", "von", "af", "av", "ten", "ter", "zu", "dos", "das",
+    "st.", "mac", "o",
 ];
 
 fn is_particle(w: &str) -> bool {
@@ -398,7 +433,11 @@ fn full_name((first, surname): &(String, String)) -> String {
 }
 
 fn surname_first((first, surname): &(String, String)) -> String {
-    if first.is_empty() { surname.clone() } else { format!("{surname}, {first}") }
+    if first.is_empty() {
+        surname.clone()
+    } else {
+        format!("{surname}, {first}")
+    }
 }
 
 /// The reading as a Goodreads library export: one row per book read, being
@@ -595,13 +634,12 @@ pub async fn download(
     Path((id, part)): Path<(i64, String)>,
     req: Request,
 ) -> Result<Response, Response> {
-    let row: Option<(String, String)> =
-        sqlx::query_as("SELECT status, parts FROM exports WHERE id = $1 AND user_id = $2")
-            .bind(id)
-            .bind(user.0.id)
-            .fetch_optional(&state.db)
-            .await
-            .map_err(internal)?;
+    let row: Option<(String, String)> = sqlx::query_as("SELECT status, parts FROM exports WHERE id = $1 AND user_id = $2")
+        .bind(id)
+        .bind(user.0.id)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(internal)?;
     let (status, parts) = row.ok_or_else(not_found)?;
     let listed = serde_json::from_str::<Vec<Value>>(&parts)
         .unwrap_or_default()
@@ -612,15 +650,8 @@ pub async fn download(
     }
     let path = export_dir(&state, user.0.id, id).join(&part);
     state.storage.fetch(&path).await;
-    let mut res = tower_http::services::ServeFile::new(&path)
-        .oneshot(req)
-        .await
-        .map_err(internal)?
-        .map(axum::body::Body::new);
-    res.headers_mut().insert(
-        header::CONTENT_DISPOSITION,
-        format!("attachment; filename=\"{part}\"").parse().map_err(internal)?,
-    );
+    let mut res = tower_http::services::ServeFile::new(&path).oneshot(req).await.map_err(internal)?.map(axum::body::Body::new);
+    res.headers_mut().insert(header::CONTENT_DISPOSITION, format!("attachment; filename=\"{part}\"").parse().map_err(internal)?);
     res.headers_mut().insert(header::CACHE_CONTROL, "private, no-store".parse().map_err(internal)?);
     Ok(res)
 }
@@ -889,7 +920,10 @@ mod tests {
         assert_eq!(names("Vincent van Gogh"), [one("Vincent van Gogh", "van Gogh, Vincent")]);
         assert_eq!(names("Maj Sjöwall, Per Wahlöö"), [one("Maj Sjöwall", "Sjöwall, Maj"), one("Per Wahlöö", "Wahlöö, Per")]);
         assert_eq!(names("Sjöwall & Wahlöö"), [one("Sjöwall", "Sjöwall"), one("Wahlöö", "Wahlöö")]);
-        assert_eq!(names("Strindberg, August, Lagerlöf, Selma"), [one("August Strindberg", "Strindberg, August"), one("Selma Lagerlöf", "Lagerlöf, Selma")]);
+        assert_eq!(
+            names("Strindberg, August, Lagerlöf, Selma"),
+            [one("August Strindberg", "Strindberg, August"), one("Selma Lagerlöf", "Lagerlöf, Selma")]
+        );
         assert_eq!(names("Selma Lagerlöf och Selma Lagerlöf"), [one("Selma Lagerlöf", "Lagerlöf, Selma")]);
         assert!(people("").is_empty());
     }

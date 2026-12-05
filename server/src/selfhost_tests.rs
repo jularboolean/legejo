@@ -185,14 +185,18 @@ async fn bodies_are_capped_and_the_upload_limit_is_configurable() {
     let (_, cookie) = add_user(&db, "carol").await;
 
     // A JSON route takes a megabyte whatever the upload limit, and not more.
-    let (status, _) = send(&app, Method::POST, "/api/auth/login", None, Some(json!({ "username": "x".repeat(2000), "password": "y" }))).await;
+    let (status, _) =
+        send(&app, Method::POST, "/api/auth/login", None, Some(json!({ "username": "x".repeat(2000), "password": "y" }))).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     let (status, _) = send(&app, Method::POST, "/api/register/forgot", None, Some(json!({ "email": "x".repeat(1024 * 1024) }))).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 
     // Where files arrive, LEGEJO_MAX_UPLOAD_MB decides.
     let boundary = "legejo-test-boundary";
-    let mut body = format!("--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"x.epub\"\r\nContent-Type: application/epub+zip\r\n\r\n").into_bytes();
+    let mut body = format!(
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"x.epub\"\r\nContent-Type: application/epub+zip\r\n\r\n"
+    )
+    .into_bytes();
     body.extend_from_slice(&[0u8; 2000]);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
     let req = Request::builder()
@@ -226,11 +230,8 @@ async fn the_import_folder_adds_books_once_and_sorts_the_rest() {
     assert_eq!(crate::importdir::pending(&dir), 3);
 
     assert_eq!(crate::importdir::scan(&state, &config, Duration::ZERO).await.unwrap(), 2);
-    let titles: Vec<String> = sqlx::query_scalar("SELECT title FROM books WHERE owner_id = $1 ORDER BY title")
-        .bind(carol)
-        .fetch_all(&db)
-        .await
-        .unwrap();
+    let titles: Vec<String> =
+        sqlx::query_scalar("SELECT title FROM books WHERE owner_id = $1 ORDER BY title").bind(carol).fetch_all(&db).await.unwrap();
     assert_eq!(titles, ["Hemsöborna", "Röda rummet"]);
     assert!(dir.join("imported/röda rummet.epub").exists());
     assert!(dir.join("imported/hemsöborna.EPUB").exists());
@@ -244,7 +245,8 @@ async fn the_import_folder_adds_books_once_and_sorts_the_rest() {
     assert!(dir.join("duplicates/igen.epub").exists());
     let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM books").fetch_one(&db).await.unwrap();
     assert_eq!(n, 2);
-    let logged: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'book.folder_imported'").fetch_one(&db).await.unwrap();
+    let logged: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'book.folder_imported'").fetch_one(&db).await.unwrap();
     assert_eq!(logged, 2);
 
     // Without LEGEJO_IMPORT_USER the oldest admin gets the books; delete mode removes the file.
@@ -252,10 +254,11 @@ async fn the_import_folder_adds_books_once_and_sorts_the_rest() {
     let config = ImportDir { user: None, delete: true, ..config };
     std::fs::write(dir.join("ny.epub"), crate::library_tests::epub("Fröken Julie", "urn:fj")).unwrap();
     assert_eq!(crate::importdir::scan(&state, &config, Duration::ZERO).await.unwrap(), 1);
-    let owner: String = sqlx::query_scalar("SELECT u.username FROM books b JOIN users u ON u.id = b.owner_id WHERE b.title = 'Fröken Julie'")
-        .fetch_one(&db)
-        .await
-        .unwrap();
+    let owner: String =
+        sqlx::query_scalar("SELECT u.username FROM books b JOIN users u ON u.id = b.owner_id WHERE b.title = 'Fröken Julie'")
+            .fetch_one(&db)
+            .await
+            .unwrap();
     assert_eq!(owner, "admin");
     assert!(!dir.join("ny.epub").exists() && !dir.join("imported/ny.epub").exists());
     let _ = std::fs::remove_dir_all(&dir);
@@ -299,7 +302,8 @@ async fn cookies_turn_secure_once_an_https_address_is_saved() {
 
     // Set on the Admin page while Legejo runs: the next cookie is Secure, no restart.
     let session = before.split(';').next().unwrap().to_string();
-    let (status, _) = send(&app, Method::PUT, "/api/admin/connections/public-url", Some(&session), Some(json!({ "url": "https://legejo.test" }))).await;
+    let (status, _) =
+        send(&app, Method::PUT, "/api/admin/connections/public-url", Some(&session), Some(json!({ "url": "https://legejo.test" }))).await;
     assert_eq!(status, StatusCode::OK);
     let after = login_cookie(&app, "carol", "secret password").await;
     assert!(after.contains("Secure"), "{after}");
@@ -369,7 +373,8 @@ async fn the_first_visitor_creates_the_admin_and_then_the_way_is_closed() {
     // From now on the way is closed.
     let (_, config) = send(&app, Method::GET, "/api/auth/config", None, None).await;
     assert_eq!(config["setup"], false);
-    let (status, _) = send(&app, Method::POST, "/api/auth/setup", None, Some(json!({ "username": "mallory", "password": "long enough" }))).await;
+    let (status, _) =
+        send(&app, Method::POST, "/api/auth/setup", None, Some(json!({ "username": "mallory", "password": "long enough" }))).await;
     assert_eq!(status, StatusCode::CONFLICT);
     let admins: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE is_admin = 1").fetch_one(&db).await.unwrap();
     assert_eq!(admins, 1);
@@ -381,6 +386,7 @@ async fn an_instance_with_accounts_has_no_setup() {
     add_user(&db, "alice").await;
     let (_, config) = send(&app, Method::GET, "/api/auth/config", None, None).await;
     assert_eq!(config["setup"], false);
-    let (status, _) = send(&app, Method::POST, "/api/auth/setup", None, Some(json!({ "username": "bob", "password": "long enough" }))).await;
+    let (status, _) =
+        send(&app, Method::POST, "/api/auth/setup", None, Some(json!({ "username": "bob", "password": "long enough" }))).await;
     assert_eq!(status, StatusCode::CONFLICT);
 }

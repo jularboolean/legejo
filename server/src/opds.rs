@@ -19,12 +19,7 @@ impl axum::extract::FromRequestParts<AppState> for BasicUser {
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         let challenge = || {
-            (
-                StatusCode::UNAUTHORIZED,
-                [(header::WWW_AUTHENTICATE, "Basic realm=\"Legejo\"")],
-                "authentication required",
-            )
-                .into_response()
+            (StatusCode::UNAUTHORIZED, [(header::WWW_AUTHENTICATE, "Basic realm=\"Legejo\"")], "authentication required").into_response()
         };
 
         let value = parts
@@ -33,19 +28,15 @@ impl axum::extract::FromRequestParts<AppState> for BasicUser {
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Basic "))
             .ok_or_else(challenge)?;
-        let decoded = base64::engine::general_purpose::STANDARD
-            .decode(value)
-            .ok()
-            .and_then(|b| String::from_utf8(b).ok())
-            .ok_or_else(challenge)?;
+        let decoded =
+            base64::engine::general_purpose::STANDARD.decode(value).ok().and_then(|b| String::from_utf8(b).ok()).ok_or_else(challenge)?;
         let (username, password) = decoded.split_once(':').ok_or_else(challenge)?;
 
-        let row: Option<(i64, String)> =
-            sqlx::query_as("SELECT id, password_hash FROM users WHERE LOWER(username) = LOWER($1)")
-                .bind(username.trim())
-                .fetch_optional(&state.db)
-                .await
-                .map_err(|e| internal(e.into()))?;
+        let row: Option<(i64, String)> = sqlx::query_as("SELECT id, password_hash FROM users WHERE LOWER(username) = LOWER($1)")
+            .bind(username.trim())
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
         let Some((id, hash)) = row else {
             // As long as a wrong password, so the time does not say whether
             // the name exists.
@@ -80,9 +71,7 @@ pub(crate) fn feed_response(kind: &str, xml: String) -> Response {
 }
 
 pub(crate) fn now() -> String {
-    time::OffsetDateTime::now_utc()
-        .format(&time::format_description::well_known::Rfc3339)
-        .unwrap_or_default()
+    time::OffsetDateTime::now_utc().format(&time::format_description::well_known::Rfc3339).unwrap_or_default()
 }
 
 fn feed_open(id: &str, title: &str, self_href: &str, self_type: &str) -> String {
@@ -216,7 +205,11 @@ pub async fn root(_user: BasicUser) -> Response {
 
 /// "1" for 1.0, "1.5" for 1.5; series indices are floats.
 fn series_number(i: f64) -> String {
-    if i.fract() == 0.0 { format!("{}", i as i64) } else { format!("{i}") }
+    if i.fract() == 0.0 {
+        format!("{}", i as i64)
+    } else {
+        format!("{i}")
+    }
 }
 
 /// Series have no id; the name goes in the path, percent-encoded.
@@ -257,11 +250,7 @@ pub async fn series_list(State(state): State<AppState>, user: BasicUser) -> Resu
     Ok(feed_response(NAV_TYPE, xml))
 }
 
-pub async fn series(
-    State(state): State<AppState>,
-    user: BasicUser,
-    Path(name): Path<String>,
-) -> Result<Response, Response> {
+pub async fn series(State(state): State<AppState>, user: BasicUser, Path(name): Path<String>) -> Result<Response, Response> {
     let books: Vec<Book> = sqlx::query_as(&format!(
         "SELECT {BOOK_COLUMNS_B} FROM books b
          WHERE b.owner_id = $1 AND b.series IS NOT NULL AND LOWER(b.series) = LOWER($2)
@@ -313,10 +302,8 @@ pub async fn authors(State(state): State<AppState>, user: BasicUser) -> Result<R
     let mut listed: Vec<(String, String, String, usize)> = people
         .into_iter()
         .map(|(key, (spellings, books))| {
-            let (name, (_, sort)) = spellings
-                .into_iter()
-                .max_by(|a, b| a.1.0.cmp(&b.1.0).then_with(|| b.0.cmp(&a.0)))
-                .unwrap_or_default();
+            let (name, (_, sort)) =
+                spellings.into_iter().max_by(|a, b| a.1 .0.cmp(&b.1 .0).then_with(|| b.0.cmp(&a.0))).unwrap_or_default();
             (key, name, sort, books)
         })
         .collect();
@@ -331,11 +318,7 @@ pub async fn authors(State(state): State<AppState>, user: BasicUser) -> Result<R
     Ok(feed_response(NAV_TYPE, xml))
 }
 
-pub async fn author(
-    State(state): State<AppState>,
-    user: BasicUser,
-    Path(key): Path<String>,
-) -> Result<Response, Response> {
+pub async fn author(State(state): State<AppState>, user: BasicUser, Path(key): Path<String>) -> Result<Response, Response> {
     let candidates: Vec<Book> = sqlx::query_as(&format!(
         "SELECT {BOOK_COLUMNS_B} FROM books b
          WHERE b.owner_id = $1 AND b.author IS NOT NULL
@@ -382,11 +365,7 @@ pub struct BooksParams {
     q: Option<String>,
 }
 
-pub async fn books(
-    State(state): State<AppState>,
-    user: BasicUser,
-    Query(params): Query<BooksParams>,
-) -> Result<Response, Response> {
+pub async fn books(State(state): State<AppState>, user: BasicUser, Query(params): Query<BooksParams>) -> Result<Response, Response> {
     let query = params.q.as_deref().and_then(|q| search_expr(state.backend, q));
     let books: Vec<Book> = match &query {
         Some(match_expr) => {
@@ -406,12 +385,10 @@ pub async fn books(
             .await
         }
         None => {
-            sqlx::query_as(&format!(
-                "SELECT {BOOK_COLUMNS} FROM books WHERE owner_id = $1 ORDER BY created_at DESC, id DESC"
-            ))
-            .bind(user.id)
-            .fetch_all(&state.db)
-            .await
+            sqlx::query_as(&format!("SELECT {BOOK_COLUMNS} FROM books WHERE owner_id = $1 ORDER BY created_at DESC, id DESC"))
+                .bind(user.id)
+                .fetch_all(&state.db)
+                .await
         }
     }
     .map_err(|e| internal(e.into()))?;
@@ -443,22 +420,13 @@ pub async fn shelves(State(state): State<AppState>, user: BasicUser) -> Result<R
 
     let mut xml = feed_open("legejo:shelves", "Shelves", "/api/opds/shelves", NAV_TYPE);
     for (id, name, count) in &shelves {
-        xml.push_str(&nav_entry(
-            name,
-            &format!("{count} books"),
-            &format!("/api/opds/shelves/{id}"),
-            ACQ_TYPE,
-        ));
+        xml.push_str(&nav_entry(name, &format!("{count} books"), &format!("/api/opds/shelves/{id}"), ACQ_TYPE));
     }
     xml.push_str("</feed>\n");
     Ok(feed_response(NAV_TYPE, xml))
 }
 
-pub async fn shelf(
-    State(state): State<AppState>,
-    user: BasicUser,
-    Path(id): Path<i64>,
-) -> Result<Response, Response> {
+pub async fn shelf(State(state): State<AppState>, user: BasicUser, Path(id): Path<i64>) -> Result<Response, Response> {
     let name: Option<String> = sqlx::query_scalar("SELECT name FROM shelves WHERE id = $1 AND owner_id = $2")
         .bind(id)
         .bind(user.id)
@@ -488,11 +456,7 @@ pub async fn shelf(
     Ok(feed_response(ACQ_TYPE, xml))
 }
 
-async fn owned_book(
-    state: &AppState,
-    user_id: i64,
-    book_id: i64,
-) -> Result<(String, Option<String>, String), Response> {
+async fn owned_book(state: &AppState, user_id: i64, book_id: i64) -> Result<(String, Option<String>, String), Response> {
     let row: Option<(String, Option<String>, String)> =
         sqlx::query_as("SELECT uuid, cover_mime, title FROM books WHERE id = $1 AND owner_id = $2")
             .bind(book_id)
@@ -503,24 +467,14 @@ async fn owned_book(
     row.ok_or_else(not_found)
 }
 
-pub async fn cover(
-    State(state): State<AppState>,
-    user: BasicUser,
-    Path(id): Path<i64>,
-) -> Result<Response, Response> {
+pub async fn cover(State(state): State<AppState>, user: BasicUser, Path(id): Path<i64>) -> Result<Response, Response> {
     let (uuid, cover_mime, _) = owned_book(&state, user.id, id).await?;
     let mime = cover_mime.ok_or_else(not_found)?;
-    let data = tokio::fs::read(crate::books::cover_on_disk(&state, &uuid).await)
-        .await
-        .map_err(|_| not_found())?;
+    let data = tokio::fs::read(crate::books::cover_on_disk(&state, &uuid).await).await.map_err(|_| not_found())?;
     Ok((crate::images::headers(&mime), data).into_response())
 }
 
-pub async fn download(
-    State(state): State<AppState>,
-    user: BasicUser,
-    Path(id): Path<i64>,
-) -> Result<Response, Response> {
+pub async fn download(State(state): State<AppState>, user: BasicUser, Path(id): Path<i64>) -> Result<Response, Response> {
     let (uuid, _, title) = owned_book(&state, user.id, id).await?;
     let (path, format) = crate::books::book_file(&state, &uuid).await;
     let (len, body) = crate::books::file_body(&path).await.map_err(|e| internal(e.into()))?;
@@ -528,10 +482,7 @@ pub async fn download(
         [
             (header::CONTENT_TYPE, format.mime().to_string()),
             (header::CONTENT_LENGTH, len.to_string()),
-            (
-                header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{}\"", crate::books::download_name(&title, format)),
-            ),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{}\"", crate::books::download_name(&title, format))),
         ],
         body,
     )

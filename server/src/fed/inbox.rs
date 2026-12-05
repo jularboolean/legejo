@@ -49,7 +49,10 @@ async fn handle(state: &AppState, uri: &Uri, headers: &HeaderMap, body: &[u8]) -
     let refuse = |status: StatusCode, reason: &str| (status, kind.clone(), actor.clone(), reason.to_string());
 
     // 1. The signature, before anything else is trusted.
-    let raw = headers.get("signature").and_then(|v| v.to_str().ok()).ok_or_else(|| refuse(StatusCode::UNAUTHORIZED, sig::SigError::Missing.as_str()))?;
+    let raw = headers
+        .get("signature")
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| refuse(StatusCode::UNAUTHORIZED, sig::SigError::Missing.as_str()))?;
     let parsed = sig::parse_signature(raw).ok_or_else(|| refuse(StatusCode::UNAUTHORIZED, sig::SigError::Malformed.as_str()))?;
     sig::precheck(&parsed, headers, Some(body)).map_err(|e| refuse(StatusCode::UNAUTHORIZED, e.as_str()))?;
     let activity = activity.ok_or_else(|| refuse(StatusCode::BAD_REQUEST, "not JSON"))?;
@@ -91,9 +94,8 @@ async fn handle(state: &AppState, uri: &Uri, headers: &HeaderMap, body: &[u8]) -
             Err(e) => return Err(refuse(StatusCode::UNAUTHORIZED, &format!("could not fetch key: {e}"))),
         },
     };
-    let verified = |a: &remote::RemoteActor| {
-        a.public_pem.as_deref().is_some_and(|pem| sig::verify(&parsed, "POST", path, headers, pem).is_ok())
-    };
+    let verified =
+        |a: &remote::RemoteActor| a.public_pem.as_deref().is_some_and(|pem| sig::verify(&parsed, "POST", path, headers, pem).is_ok());
     if !verified(&key_actor) {
         key_actor = remote::fetch_actor(state, &key_owner)
             .await
@@ -119,11 +121,8 @@ async fn handle(state: &AppState, uri: &Uri, headers: &HeaderMap, body: &[u8]) -
             return Ok(());
         }
     }
-    let _ = sqlx::query("UPDATE ap_instances SET last_seen_at = $1 WHERE domain = $2")
-        .bind(now_ts())
-        .bind(&domain)
-        .execute(&state.db)
-        .await;
+    let _ =
+        sqlx::query("UPDATE ap_instances SET last_seen_at = $1 WHERE domain = $2").bind(now_ts()).bind(&domain).execute(&state.db).await;
 
     dispatch(state, &actor, &key_actor, &activity).await.map_err(|reason| refuse(StatusCode::UNPROCESSABLE_ENTITY, &reason))
 }

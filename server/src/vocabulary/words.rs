@@ -132,7 +132,10 @@ pub(super) async fn summary(state: &AppState, user: i64, language: &str) -> anyh
             .execute(&mut *tx)
             .await?;
             tx.commit().await?;
-            tracing::debug!("vocabulary: words summary of user {user} ({language}) built over {books_now} books in {:?}", started.elapsed());
+            tracing::debug!(
+                "vocabulary: words summary of user {user} ({language}) built over {books_now} books in {:?}",
+                started.elapsed()
+            );
         }
     }
     Ok(())
@@ -484,14 +487,18 @@ async fn search_words(state: &AppState, user: i64, language: &str, glossary: &Gl
     .bind(q)
     .fetch_all(&state.db)
     .await?;
-    let mut found: Vec<WordRow> = by_form.into_iter().map(|(stem, word, n, books, known)| WordRow::from_sum((stem, word, n, books), known == 1)).collect();
+    let mut found: Vec<WordRow> =
+        by_form.into_iter().map(|(stem, word, n, books, known)| WordRow::from_sum((stem, word, n, books), known == 1)).collect();
     // Some of the reader's words by their keys.
     let by_keys = |keys: Vec<String>| async move {
         if keys.is_empty() {
             return Ok::<Vec<Hit>, anyhow::Error>(Vec::new());
         }
         let marks: Vec<String> = (0..keys.len()).map(|i| format!("${}", i + 3)).collect();
-        let sql = format!("SELECT s.stem, s.word, s.total, s.books, CASE WHEN {IS_KNOWN} THEN 1 ELSE 0 END {SUMS} AND s.stem IN ({})", marks.join(", "));
+        let sql = format!(
+            "SELECT s.stem, s.word, s.total, s.books, CASE WHEN {IS_KNOWN} THEN 1 ELSE 0 END {SUMS} AND s.stem IN ({})",
+            marks.join(", ")
+        );
         let mut query = sqlx::query_as::<_, Hit>(&sql).bind(user).bind(language);
         for key in keys {
             query = query.bind(key);
@@ -520,7 +527,9 @@ async fn search_words(state: &AppState, user: i64, language: &str, glossary: &Gl
             .bind(language)
             .fetch_all(&state.db)
             .await?;
-            rows.into_iter().filter(|(stem, word, ..)| glossary.meaning(word, stem).english.is_some_and(|e| e.to_lowercase().contains(q))).collect()
+            rows.into_iter()
+                .filter(|(stem, word, ..)| glossary.meaning(word, stem).english.is_some_and(|e| e.to_lowercase().contains(q)))
+                .collect()
         }
         Glossary::None => Vec::new(),
     };
@@ -659,8 +668,9 @@ async fn known_words_of(state: &AppState, user: i64, q: KnownWordsQuery) -> anyh
             w.fill_meaning(&glossary);
         }
         rows.retain(|w| {
-            filter.as_ref().is_none_or(|f| w.word.to_lowercase().contains(f.as_str()) || w.english.as_ref().is_some_and(|e| e.to_lowercase().contains(f.as_str())))
-                && class.is_none_or(|c| w.class.unwrap_or("other") == c)
+            filter.as_ref().is_none_or(|f| {
+                w.word.to_lowercase().contains(f.as_str()) || w.english.as_ref().is_some_and(|e| e.to_lowercase().contains(f.as_str()))
+            }) && class.is_none_or(|c| w.class.unwrap_or("other") == c)
         });
         let total = rows.len();
         (total, rows.into_iter().skip(q.offset).take(q.limit.unwrap_or(usize::MAX)).collect())

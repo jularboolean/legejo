@@ -13,7 +13,8 @@ async fn post_files(app: &Router, uri: &str, cookie: &str, files: &[(&str, &str,
     let mut body = Vec::new();
     for (name, mime, bytes) in files {
         body.extend_from_slice(
-            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"{name}\"\r\nContent-Type: {mime}\r\n\r\n").as_bytes(),
+            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"{name}\"\r\nContent-Type: {mime}\r\n\r\n")
+                .as_bytes(),
         );
         body.extend_from_slice(bytes);
         body.extend_from_slice(b"\r\n");
@@ -77,18 +78,32 @@ async fn an_audiobook_is_a_podcast_feed() {
     assert_eq!(v["files"][1]["position"], 2);
     assert!(v.get("feed_key").is_none() && v.get("uuid").is_none());
 
-    let (_, v) = send(&app, Method::PUT, &format!("/api/audiobooks/{id}"), Some(&alice), Some(json!({
-        "title": "The Sign of the Cross", "author": "Jean-Joseph Gaume", "narrator": "A <Volunteer>", "language": "en",
-        "category": " Religion ", "tags": ["Liturgy", "liturgy", " 1800s", ""]
-    }))).await;
+    let (_, v) = send(
+        &app,
+        Method::PUT,
+        &format!("/api/audiobooks/{id}"),
+        Some(&alice),
+        Some(json!({
+            "title": "The Sign of the Cross", "author": "Jean-Joseph Gaume", "narrator": "A <Volunteer>", "language": "en",
+            "category": " Religion ", "tags": ["Liturgy", "liturgy", " 1800s", ""]
+        })),
+    )
+    .await;
     assert_eq!(v["title"], "The Sign of the Cross");
     assert_eq!(v["category"], "Religion");
     assert_eq!(v["tags"], json!(["1800s", "Liturgy"]));
     // Leaving the tags out of a later change keeps them; the list has them too.
-    let (_, v) = send(&app, Method::PUT, &format!("/api/audiobooks/{id}"), Some(&alice), Some(json!({
-        "title": "The Sign of the Cross", "author": "Jean-Joseph Gaume", "narrator": "A <Volunteer>", "language": "en",
-        "category": "Religion"
-    }))).await;
+    let (_, v) = send(
+        &app,
+        Method::PUT,
+        &format!("/api/audiobooks/{id}"),
+        Some(&alice),
+        Some(json!({
+            "title": "The Sign of the Cross", "author": "Jean-Joseph Gaume", "narrator": "A <Volunteer>", "language": "en",
+            "category": "Religion"
+        })),
+    )
+    .await;
     assert_eq!(v["tags"].as_array().unwrap().len(), 2);
     let (_, list) = send(&app, Method::GET, "/api/audiobooks", Some(&alice), None).await;
     assert_eq!(list[0]["tags"], json!(["1800s", "Liturgy"]));
@@ -160,9 +175,7 @@ async fn an_audiobook_is_a_podcast_feed() {
 
     // Shared with Bob: he may listen, through an address of his own, but not change.
     let book_uri = format!("/api/audiobooks/{id}");
-    let share = |visibility: &str, members: Value| {
-        json!({ "title": "The Sign of the Cross", "author": "Jean-Joseph Gaume", "visibility": visibility, "members": members })
-    };
+    let share = |visibility: &str, members: Value| json!({ "title": "The Sign of the Cross", "author": "Jean-Joseph Gaume", "visibility": visibility, "members": members });
     let (_, v) = send(&app, Method::PUT, &book_uri, Some(&alice), Some(share("restricted", json!([bob_id, 9999])))).await;
     assert_eq!((v["visibility"].as_str(), v["mine"].as_bool()), (Some("restricted"), Some(true)));
     assert_eq!(v["members"].as_array().unwrap().len(), 1);

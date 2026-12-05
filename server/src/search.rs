@@ -262,11 +262,7 @@ fn like_pattern(raw: &str) -> String {
     raw.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
 }
 
-pub async fn search(
-    State(state): State<AppState>,
-    user: AuthUser,
-    Query(params): Query<Params>,
-) -> Result<Json<SearchResult>, Response> {
+pub async fn search(State(state): State<AppState>, user: AuthUser, Query(params): Query<Params>) -> Result<Json<SearchResult>, Response> {
     let raw = params.q.as_deref().unwrap_or("").trim().to_string();
     let id = user.0.id;
     let searchable = search_expr(state.backend, &raw).is_some();

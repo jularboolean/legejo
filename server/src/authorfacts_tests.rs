@@ -51,7 +51,13 @@ fn a_name_is_folded_as_the_web_does_it() {
 #[test]
 fn the_one_writer_with_the_name_is_the_author() {
     let found = entities(vec![
-        entity("Q44519", &[("sv", "Selma Lagerlöf"), ("en", "Selma Lagerlöf")], true, &["Q36180", "Q6625963"], Some("+1858-11-20T00:00:00Z")),
+        entity(
+            "Q44519",
+            &[("sv", "Selma Lagerlöf"), ("en", "Selma Lagerlöf")],
+            true,
+            &["Q36180", "Q6625963"],
+            Some("+1858-11-20T00:00:00Z"),
+        ),
         // A ship named after her: not a person, so no rival.
         entity("Q99", &[("sv", "Selma Lagerlöf")], false, &[], None),
     ]);
@@ -251,10 +257,7 @@ async fn lists_get_the_life_years_already_found() {
         .unwrap();
     let (status, v) = send(&app, Method::GET, "/api/authors/years", Some(&a), None).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(
-        v,
-        serde_json::json!({ "selma lagerlof": { "born": 1858, "died": 1940 }, "kerstin ekman": { "born": 1933, "died": null } })
-    );
+    assert_eq!(v, serde_json::json!({ "selma lagerlof": { "born": 1858, "died": 1940 }, "kerstin ekman": { "born": 1933, "died": null } }));
     let (_, v) = send(&app, Method::GET, "/api/authors/years", Some(&b), None).await;
     assert!(v.get("kerstin ekman").is_none(), "the wrong person to bob: {v}");
 }

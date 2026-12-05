@@ -244,7 +244,8 @@ fn unzip(bytes: &[u8], allowed: &'static [&'static str], required: &[&str]) -> R
         if name.starts_with("__MACOSX/") || name == "__MACOSX" || name.rsplit('/').next() == Some(".DS_Store") {
             continue;
         }
-        if name.contains('\\') || name.starts_with('/') || name.split('/').any(|p| p == ".." || p == ".") || file.enclosed_name().is_none() {
+        if name.contains('\\') || name.starts_with('/') || name.split('/').any(|p| p == ".." || p == ".") || file.enclosed_name().is_none()
+        {
             return Err(bad(format!("\"{name}\": a path outside the pack")));
         }
         if file.is_symlink() {
@@ -304,9 +305,7 @@ fn unzip(bytes: &[u8], allowed: &'static [&'static str], required: &[&str]) -> R
     for (i, name) in wanted {
         let file = archive.by_index(i).map_err(|e| bad(format!("{name} cannot be unpacked ({e})")))?;
         let mut data = Vec::new();
-        file.take(MAX_UNPACKED_BYTES - total + 1)
-            .read_to_end(&mut data)
-            .map_err(|e| bad(format!("{name} cannot be unpacked ({e})")))?;
+        file.take(MAX_UNPACKED_BYTES - total + 1).read_to_end(&mut data).map_err(|e| bad(format!("{name} cannot be unpacked ({e})")))?;
         total += data.len() as u64;
         if total > MAX_UNPACKED_BYTES {
             return Err(bad(format!("the pack unpacks to more than {} MB", MAX_UNPACKED_BYTES / (1024 * 1024))));
@@ -327,7 +326,13 @@ fn hidden(languages: &FsPath, code: &str, what: &str) -> std::path::PathBuf {
 /// now. `expect` is the language the pack must be for.
 /// With `if_missing`, a pack there already is kept, also when it appears
 /// while this one is unpacked (another process installing it too).
-fn install(languages: &FsPath, bytes: &[u8], extras: Option<&[u8]>, expect: Option<&str>, if_missing: bool) -> Result<(String, bool), Failure> {
+fn install(
+    languages: &FsPath,
+    bytes: &[u8],
+    extras: Option<&[u8]>,
+    expect: Option<&str>,
+    if_missing: bool,
+) -> Result<(String, bool), Failure> {
     let mut files = unzip(bytes, &ALLOWED, &REQUIRED)?;
     if let Some(extras) = extras {
         let extra = unzip(extras, &EXTRAS, &[])?;
@@ -341,7 +346,8 @@ fn install(languages: &FsPath, bytes: &[u8], extras: Option<&[u8]>, expect: Opti
     // Extras say which language they are for; another's are refused.
     if let Some((_, json)) = files.iter().find(|(n, _)| *n == "extras.json") {
         let meta: serde_json::Value = serde_json::from_slice(json).map_err(|e| bad(format!("extras.json: {e}")))?;
-        let pack: serde_json::Value = files.iter().find(|(n, _)| *n == "pack.json").and_then(|(_, j)| serde_json::from_slice(j).ok()).unwrap_or_default();
+        let pack: serde_json::Value =
+            files.iter().find(|(n, _)| *n == "pack.json").and_then(|(_, j)| serde_json::from_slice(j).ok()).unwrap_or_default();
         if meta["language"].is_string() && meta["language"] != pack["language"] {
             return Err(bad(format!("extras.json says the extras are for {}, the pack is for {}", meta["language"], pack["language"])));
         }
@@ -419,7 +425,8 @@ pub(crate) async fn install_zip(
     let expect = expect.map(str::to_string);
     tokio::task::spawn_blocking(move || -> Result<(Arc<Pack>, bool), Failure> {
         let (code, now) = install(&languages, &bytes, extras.as_deref(), expect.as_deref(), if_missing)?;
-        let pack = packs.reload(&code).ok_or_else(|| Failure::Internal(anyhow::anyhow!("the pack for {code} was installed but does not load")))?;
+        let pack =
+            packs.reload(&code).ok_or_else(|| Failure::Internal(anyhow::anyhow!("the pack for {code} was installed but does not load")))?;
         Ok((pack, now))
     })
     .await
@@ -466,7 +473,11 @@ pub struct InstallForm {
 
 /// POST /api/admin/languages/install `{"code": "nl"}`: the catalogue's pack
 /// for a language, downloaded and installed (or updated).
-pub async fn install_from_catalogue(State(state): State<AppState>, admin: AdminUser, Json(form): Json<InstallForm>) -> Result<Json<Entry>, ApiError> {
+pub async fn install_from_catalogue(
+    State(state): State<AppState>,
+    admin: AdminUser,
+    Json(form): Json<InstallForm>,
+) -> Result<Json<Entry>, ApiError> {
     use crate::langcatalogue::InstallError;
     let code = form.code;
     if code == "eo" || !crate::language::is_code(&code) {
@@ -479,7 +490,12 @@ pub async fn install_from_catalogue(State(state): State<AppState>, admin: AdminU
         Err(InstallError::Upstream(message)) => return Err(error(StatusCode::BAD_GATEWAY, message).into()),
         Err(InstallError::Internal(e)) => return Err(internal(e).into()),
     };
-    tracing::info!("admin: {} installed the language pack {} version {} from the catalogue", admin.0.username, pack.meta.language, pack.meta.version);
+    tracing::info!(
+        "admin: {} installed the language pack {} version {} from the catalogue",
+        admin.0.username,
+        pack.meta.language,
+        pack.meta.version
+    );
     crate::audit::log(
         &state,
         crate::audit::by(&admin.0),
@@ -520,6 +536,7 @@ pub async fn remove(State(state): State<AppState>, admin: AdminUser, Path(code):
     .map_err(|e| ApiError::from(internal(e.into())))?
     .map_err(|e| ApiError::from(internal(e.into())))?;
     tracing::info!("admin: {} removed the language pack {code}", admin.0.username);
-    crate::audit::log(&state, crate::audit::by(&admin.0), "admin.language_removed", serde_json::json!({ "code": code, "name": name })).await;
+    crate::audit::log(&state, crate::audit::by(&admin.0), "admin.language_removed", serde_json::json!({ "code": code, "name": name }))
+        .await;
     Ok(StatusCode::NO_CONTENT)
 }

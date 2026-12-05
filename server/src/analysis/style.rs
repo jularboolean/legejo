@@ -157,7 +157,9 @@ fn syllables_english(word: &str) -> u32 {
     // "made", "lives" and "liked" end in a silent e; "table", "houses" and
     // "wanted" do not.
     let silent = word.strip_suffix('e').is_some_and(|w| ends_in_consonant(w) && !w.ends_with('l'))
-        || word.strip_suffix("es").is_some_and(|w| ends_in_consonant(w) && !w.ends_with(['s', 'x', 'z']) && !w.ends_with("ch") && !w.ends_with("sh"))
+        || word
+            .strip_suffix("es")
+            .is_some_and(|w| ends_in_consonant(w) && !w.ends_with(['s', 'x', 'z']) && !w.ends_with("ch") && !w.ends_with("sh"))
         || word.strip_suffix("ed").is_some_and(|w| ends_in_consonant(w) && !w.ends_with(['t', 'd']));
     if silent {
         n = n.saturating_sub(1);
@@ -278,7 +280,11 @@ pub(super) fn style(p: &Prepared, language: &str) -> Style {
         spoken: round(spoken as f64 / words.max(1) as f64, 3),
         lix: round(total_lix, 1),
         level: lix_level(total_lix),
-        own: if words > 0 && sentences > 0 { own_index(language, words as f64, sentences as f64, all_syllables as f64, all_letters as f64) } else { None },
+        own: if words > 0 && sentences > 0 {
+            own_index(language, words as f64, sentences as f64, all_syllables as f64, all_letters as f64)
+        } else {
+            None
+        },
         curve,
         drift: round(drift, 1),
         trend: if !steady || drift.abs() < DRIFT {
@@ -321,10 +327,32 @@ mod tests {
 
     #[test]
     fn syllables_are_counted_as_the_indexes_need_them() {
-        for (word, n) in [("the", 1), ("made", 1), ("table", 2), ("wanted", 2), ("liked", 1), ("lives", 1), ("houses", 2), ("beautiful", 3), ("rhythm", 1)] {
+        for (word, n) in [
+            ("the", 1),
+            ("made", 1),
+            ("table", 2),
+            ("wanted", 2),
+            ("liked", 1),
+            ("lives", 1),
+            ("houses", 2),
+            ("beautiful", 3),
+            ("rhythm", 1),
+        ] {
             assert_eq!(syllables_english(word), n, "{word}");
         }
-        for (word, n) in [("casa", 2), ("que", 1), ("aire", 2), ("país", 2), ("poeta", 3), ("ciudad", 2), ("día", 2), ("muy", 1), ("yo", 1), ("guerra", 2), ("y", 1)] {
+        for (word, n) in [
+            ("casa", 2),
+            ("que", 1),
+            ("aire", 2),
+            ("país", 2),
+            ("poeta", 3),
+            ("ciudad", 2),
+            ("día", 2),
+            ("muy", 1),
+            ("yo", 1),
+            ("guerra", 2),
+            ("y", 1),
+        ] {
             assert_eq!(syllables_spanish(word), n, "{word}");
         }
     }
@@ -360,7 +388,10 @@ mod tests {
         assert!((a - b).abs() < a * 0.05, "{a} {b}");
         // A text where two words in three are new is more varied than one of twelve words.
         let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
-        let varied: String = (0..3000).map(|i| if i % 3 == 0 { "the ".to_string() } else { format!("w{} ", letters[i % 10].repeat(1 + i / 10)) }).collect::<String>() + "end.";
+        let varied: String = (0..3000)
+            .map(|i| if i % 3 == 0 { "the ".to_string() } else { format!("w{} ", letters[i % 10].repeat(1 + i / 10)) })
+            .collect::<String>()
+            + "end.";
         assert!(style(&prepare(&varied), "en").variation.unwrap() > a);
     }
 

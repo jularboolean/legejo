@@ -219,7 +219,10 @@ pub async fn install(state: &AppState, code: &str, if_missing: bool) -> Result<(
             sum = sha256_hex(&zip);
         }
         if !sum.eq_ignore_ascii_case(&offer.sha256) {
-            return Err(InstallError::Upstream(format!("{url} does not match the catalogue (sha256 {sum}, the catalogue says {})", offer.sha256)));
+            return Err(InstallError::Upstream(format!(
+                "{url} does not match the catalogue (sha256 {sum}, the catalogue says {})",
+                offer.sha256
+            )));
         }
     }
     // The extras with it. Without them the pack is still worth having: a
@@ -350,7 +353,10 @@ pub(crate) async fn upgrade_once(state: &AppState) -> anyhow::Result<()> {
         }
         match install(state, &code, true).await {
             Ok((pack, true)) => {
-                tracing::info!("language packs: installed {code} version {} from the catalogue, in place of the built-in pack", pack.meta.version);
+                tracing::info!(
+                    "language packs: installed {code} version {} from the catalogue, in place of the built-in pack",
+                    pack.meta.version
+                );
                 crate::audit::log(
                     state,
                     None,

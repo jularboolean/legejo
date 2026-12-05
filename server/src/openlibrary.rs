@@ -86,8 +86,7 @@ fn user_agent(state: &AppState) -> String {
 
 fn days_ago(days: i64) -> String {
     let t = time::OffsetDateTime::now_utc() - time::Duration::days(days);
-    t.format(time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z"))
-        .unwrap_or_default()
+    t.format(time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z")).unwrap_or_default()
 }
 
 /// A cached JSON answer, if fresh: non-empty for HIT_DAYS, empty (null) for MISS_DAYS.
@@ -179,11 +178,7 @@ fn norm(s: &str) -> String {
 
 const FIELDS: &str = "key,title,author_name,first_publish_year,publisher,isbn,language,cover_i";
 
-pub async fn search(
-    State(state): State<AppState>,
-    _user: AuthUser,
-    Query(q): Query<SearchParams>,
-) -> Result<Json<SearchResult>, Response> {
+pub async fn search(State(state): State<AppState>, _user: AuthUser, Query(q): Query<SearchParams>) -> Result<Json<SearchResult>, Response> {
     ensure_enabled(&state).await?;
     let isbn = q.isbn.as_deref().map(clean_isbn).filter(|i| i.len() == 10 || i.len() == 13);
     let title = q.title.as_deref().map(norm).filter(|t| !t.is_empty());
@@ -209,9 +204,10 @@ pub async fn search(
         .map(|d| Candidate {
             work: s(d, "key").map(|k| k.trim_start_matches("/works/").to_string()),
             title: s(d, "title"),
-            author: d.get("author_name").and_then(Value::as_array).map(|a| {
-                a.iter().filter_map(Value::as_str).take(3).collect::<Vec<_>>().join(", ")
-            }),
+            author: d
+                .get("author_name")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).take(3).collect::<Vec<_>>().join(", ")),
             publisher: first(d, "publisher"),
             year: d.get("first_publish_year").and_then(Value::as_i64),
             isbn: d
@@ -346,7 +342,12 @@ pub async fn prune(state: &AppState) {
     let dir = state.data_dir.join("cache").join("openlibrary");
     let Ok(mut entries) = tokio::fs::read_dir(&dir).await else { return };
     while let Ok(Some(e)) = entries.next_entry().await {
-        let old = e.metadata().await.ok().and_then(|m| m.modified().ok()).and_then(|m| m.elapsed().ok())
+        let old = e
+            .metadata()
+            .await
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .and_then(|m| m.elapsed().ok())
             .is_some_and(|age| age.as_secs() > (HIT_DAYS * 2 * 86400) as u64);
         if old {
             let _ = tokio::fs::remove_file(e.path()).await;

@@ -321,9 +321,8 @@ fn find_loose(solid: &[char], needle: &[char]) -> Option<(usize, usize)> {
     if wanted.is_empty() {
         return None;
     }
-    at(0, wanted.len()).or_else(|| {
-        (0..wanted.len().saturating_sub(LOOSE_WINDOW - 1)).step_by(LOOSE_WINDOW / 2).find_map(|from| at(from, LOOSE_WINDOW))
-    })
+    at(0, wanted.len())
+        .or_else(|| (0..wanted.len().saturating_sub(LOOSE_WINDOW - 1)).step_by(LOOSE_WINDOW / 2).find_map(|from| at(from, LOOSE_WINDOW)))
 }
 
 /// `needle` among the chapter's spans, both read without their whitespace:
@@ -404,7 +403,11 @@ reason is—” here the Mock Turtle yawned and shut his eyes.
 </manifest>
 <spine><itemref idref="cover"/><itemref idref="ch1"/></spine>
 </package>"#;
-    let spine = if title_page { r#"<spine><itemref idref="kepubify-titlepage-dummy"/><itemref idref="cover"/>"# } else { r#"<spine><itemref idref="cover"/>"# };
+    let spine = if title_page {
+        r#"<spine><itemref idref="kepubify-titlepage-dummy"/><itemref idref="cover"/>"#
+    } else {
+        r#"<spine><itemref idref="cover"/>"#
+    };
     let opf = opf.replace(r#"<spine><itemref idref="cover"/>"#, spine);
     let container = r#"<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#;
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
@@ -437,7 +440,10 @@ mod tests {
         let text = text_at(&kepub, "OEBPS/xhtml/ch1.xhtml", "kobo.4.1").unwrap().unwrap();
         assert_eq!(text, "“No, indeed,” said Alice. “What sort of a dance is it?”");
         // The chapter may be named without the archive's folder.
-        assert_eq!(text_at(&kepub, "xhtml/ch1.xhtml", "kobo.5.1").unwrap().unwrap(), "“Why,” said the Gryphon, “you first form into a line along the sea-shore—”");
+        assert_eq!(
+            text_at(&kepub, "xhtml/ch1.xhtml", "kobo.5.1").unwrap().unwrap(),
+            "“Why,” said the Gryphon, “you first form into a line along the sea-shore—”"
+        );
         // Markup inside the paragraph (the <i>) is dropped, lines squeezed, and a
         // long paragraph cut between words.
         let long = text_at(&kepub, "OEBPS/xhtml/ch1.xhtml", "kobo.31.2").unwrap().unwrap();
@@ -520,7 +526,9 @@ mod tests {
         assert_eq!(placed.text, "Alice. “What sort");
 
         // The web reader squeezes whitespace; the chapter has line breaks and an entity.
-        let placed = place(&kepub, "epubcfi(/6/4[ch1]!/4/6,/1:0,/5:10)", "But they have their tails in their mouths; and the reason is—”").unwrap().unwrap();
+        let placed = place(&kepub, "epubcfi(/6/4[ch1]!/4/6,/1:0,/5:10)", "But they have their tails in their mouths; and the reason is—”")
+            .unwrap()
+            .unwrap();
         assert_eq!((placed.start_path.as_str(), placed.end_path.as_str()), ("span#kobo\\.31\\.2", "span#kobo\\.31\\.4"));
         assert_eq!(placed.start_char, 0);
         assert_eq!(placed.text, "But they have their tails in their mouths; and the\nreason is—”");

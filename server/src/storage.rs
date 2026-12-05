@@ -46,7 +46,12 @@ struct Remote {
 impl Storage {
     /// The data directory alone, as before.
     pub fn local(root: PathBuf) -> Storage {
-        Storage { root, remote: None, #[cfg(test)] forget: false }
+        Storage {
+            root,
+            remote: None,
+            #[cfg(test)]
+            forget: false,
+        }
     }
 
     /// From LEGEJO_STORAGE; the data directory alone when it is unset.
@@ -77,7 +82,9 @@ impl Storage {
         if let Some(endpoint) = crate::settings::var("AWS_ENDPOINT_URL")? {
             builder = builder.with_endpoint(endpoint.trim());
         }
-        let endpoint_http = crate::settings::var("AWS_ENDPOINT_URL")?.or(crate::settings::var("AWS_ENDPOINT")?).is_some_and(|e| e.trim().starts_with("http://"));
+        let endpoint_http = crate::settings::var("AWS_ENDPOINT_URL")?
+            .or(crate::settings::var("AWS_ENDPOINT")?)
+            .is_some_and(|e| e.trim().starts_with("http://"));
         if endpoint_http {
             builder = builder.with_allow_http(true);
         }
@@ -88,7 +95,12 @@ impl Storage {
     /// With a store of one's own (tests use one in memory).
     pub fn with_store(root: PathBuf, store: Arc<dyn ObjectStore>, prefix: &str, label: &str) -> Storage {
         let prefix = prefix.trim_matches('/').to_string();
-        Storage { root, remote: Some(Remote { store, prefix, label: label.to_string() }), #[cfg(test)] forget: false }
+        Storage {
+            root,
+            remote: Some(Remote { store, prefix, label: label.to_string() }),
+            #[cfg(test)]
+            forget: false,
+        }
     }
 
     pub fn remote_label(&self) -> Option<&str> {

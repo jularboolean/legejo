@@ -29,7 +29,10 @@ pub(crate) fn book(title: &str, language: &str, text: &str) -> Vec<u8> {
             r#"<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="i"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>{title}</dc:title><dc:language>{language}</dc:language><dc:identifier id="i">urn:test:{title}</dc:identifier></metadata><manifest><item id="c1" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>"#
         ),
     );
-    file("one.xhtml", format!(r#"<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><p>{text}</p></body></html>"#));
+    file(
+        "one.xhtml",
+        format!(r#"<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><p>{text}</p></body></html>"#),
+    );
     z.finish().unwrap().into_inner()
 }
 
@@ -84,7 +87,9 @@ async fn an_esperanto_book_gets_its_study_list_and_the_readers_known_words_count
 
     // Alice knows "la" and "hundo": they cover more of the book now; Bob's list is his own.
     for stem in ["la", "hund"] {
-        let (status, _) = send(&app, Method::PUT, "/api/vocabulary/known", Some(&alice), Some(json!({ "language": "eo", "stem": stem, "known": true }))).await;
+        let (status, _) =
+            send(&app, Method::PUT, "/api/vocabulary/known", Some(&alice), Some(json!({ "language": "eo", "stem": stem, "known": true })))
+                .await;
         assert_eq!(status, StatusCode::NO_CONTENT);
     }
     let (_, v) = send(&app, Method::GET, &format!("/api/books/{id}/vocabulary"), Some(&alice), None).await;
@@ -140,7 +145,8 @@ async fn languages_already_in_the_catalog_are_brought_to_the_list() {
             .unwrap();
     }
     assert_eq!(crate::language::normalize_catalog(&state).await.unwrap(), 3);
-    let rows: Vec<(String, Option<String>)> = sqlx::query_as("SELECT title, language FROM books ORDER BY title").fetch_all(&db).await.unwrap();
+    let rows: Vec<(String, Option<String>)> =
+        sqlx::query_as("SELECT title, language FROM books ORDER BY title").fetch_all(&db).await.unwrap();
     assert_eq!(
         rows,
         vec![
@@ -207,7 +213,8 @@ async fn a_spanish_book_gets_a_study_list_by_lemma_from_its_pack() {
     assert_eq!(w["word"], "hacer");
     assert_eq!(w["class"], "verb");
     assert_eq!(w["known"], false);
-    send(&app, Method::PUT, "/api/vocabulary/known", Some(&alice), Some(json!({ "language": "es", "stem": w["stem"], "known": true }))).await;
+    send(&app, Method::PUT, "/api/vocabulary/known", Some(&alice), Some(json!({ "language": "es", "stem": w["stem"], "known": true })))
+        .await;
     let (_, w) = send(&app, Method::GET, &format!("/api/books/{id}/vocabulary/word?w=hace"), Some(&alice), None).await;
     assert_eq!(w["word"], "hacer", "{w}");
     assert_eq!(w["known"], true);
@@ -281,7 +288,8 @@ async fn the_words_page_gathers_the_readers_books_and_words_in_a_language() {
     assert!(all["words"][0]["books"].as_i64().unwrap() >= 1);
 
     // The book being read comes first, then the one known most of.
-    send(&app, Method::PUT, &format!("/api/books/{b}/progress"), Some(&alice), Some(json!({ "cfi": "epubcfi(/6/2)", "percent": 0.3 }))).await;
+    send(&app, Method::PUT, &format!("/api/books/{b}/progress"), Some(&alice), Some(json!({ "cfi": "epubcfi(/6/2)", "percent": 0.3 })))
+        .await;
     let (status, list) = send(&app, Method::GET, "/api/vocabulary/books?language=eo&limit=1", Some(&alice), None).await;
     assert_eq!(status, StatusCode::OK, "{list}");
     assert_eq!(list["total"], 2);
@@ -291,12 +299,25 @@ async fn the_words_page_gathers_the_readers_books_and_words_in_a_language() {
     assert_eq!(list["books"][0]["id"], a, "{list}");
 
     // Many at once, as "tick all above".
-    let (status, _) = send(&app, Method::PUT, "/api/vocabulary/known/many", Some(&alice),
-        Some(json!({ "language": "eo", "stems": ["kat", "dorm", "bon"], "known": true }))).await;
+    let (status, _) = send(
+        &app,
+        Method::PUT,
+        "/api/vocabulary/known/many",
+        Some(&alice),
+        Some(json!({ "language": "eo", "stems": ["kat", "dorm", "bon"], "known": true })),
+    )
+    .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, o) = send(&app, Method::GET, "/api/vocabulary/overview?language=eo", Some(&alice), None).await;
     assert_eq!(o["known"], 5, "{o}");
-    send(&app, Method::PUT, "/api/vocabulary/known/many", Some(&alice), Some(json!({ "language": "eo", "stems": ["kat", "dorm", "bon"], "known": false }))).await;
+    send(
+        &app,
+        Method::PUT,
+        "/api/vocabulary/known/many",
+        Some(&alice),
+        Some(json!({ "language": "eo", "stems": ["kat", "dorm", "bon"], "known": false })),
+    )
+    .await;
     let (_, o) = send(&app, Method::GET, "/api/vocabulary/overview?language=eo", Some(&alice), None).await;
     assert_eq!(o["known"], 2);
 
@@ -315,7 +336,8 @@ async fn the_words_page_gathers_the_readers_books_and_words_in_a_language() {
     // The word answered "no" is one not ticked before ("la" and "hund" are, and stay so).
     let no = asked.iter().position(|s| !["la", "hund"].contains(s)).unwrap_or_else(|| panic!("{asked:?}"));
     answers[no] = json!({ "stem": asked[no], "known": false });
-    let (status, done) = send(&app, Method::POST, "/api/vocabulary/level", Some(&alice), Some(json!({ "language": "eo", "answers": answers }))).await;
+    let (status, done) =
+        send(&app, Method::POST, "/api/vocabulary/level", Some(&alice), Some(json!({ "language": "eo", "answers": answers }))).await;
     assert_eq!(status, StatusCode::OK, "{done}");
     assert!(done["estimate"].as_u64().unwrap() >= 1, "{done}");
     let (_, k) = send(&app, Method::GET, "/api/vocabulary/known/words?language=eo", Some(&alice), None).await;
@@ -383,7 +405,8 @@ async fn the_words_page_summary_is_rebuilt_when_the_library_changes() {
     let third = summary_row(&db, alice_id, "eo").await.unwrap();
     assert_eq!(third.0, 2);
     assert_ne!(third.1, second.1, "the latest indexing moved");
-    let (latest,): (String,) = sqlx::query_as("SELECT MAX(computed_at) FROM vocabulary_indexed WHERE language = 'eo'").fetch_one(&db).await.unwrap();
+    let (latest,): (String,) =
+        sqlx::query_as("SELECT MAX(computed_at) FROM vocabulary_indexed WHERE language = 'eo'").fetch_one(&db).await.unwrap();
     assert_eq!(third.1, latest);
 
     // A book gone: the next read drops it.
@@ -446,7 +469,14 @@ async fn a_tick_updates_the_book_share_exactly() {
     let tick = |stem: &'static str, known: bool| {
         let (app, alice) = (app.clone(), alice.clone());
         async move {
-            let (status, _) = send(&app, Method::PUT, "/api/vocabulary/known", Some(&alice), Some(json!({ "language": "eo", "stem": stem, "known": known }))).await;
+            let (status, _) = send(
+                &app,
+                Method::PUT,
+                "/api/vocabulary/known",
+                Some(&alice),
+                Some(json!({ "language": "eo", "stem": stem, "known": known })),
+            )
+            .await;
             assert_eq!(status, StatusCode::NO_CONTENT);
         }
     };
@@ -475,7 +505,14 @@ async fn a_tick_updates_the_book_share_exactly() {
 
     // Many at once: the shares are marked to be built again, and the next
     // read builds them.
-    let (status, _) = send(&app, Method::PUT, "/api/vocabulary/known/many", Some(&alice), Some(json!({ "language": "eo", "stems": ["la", "dorm"], "known": true }))).await;
+    let (status, _) = send(
+        &app,
+        Method::PUT,
+        "/api/vocabulary/known/many",
+        Some(&alice),
+        Some(json!({ "language": "eo", "stems": ["la", "dorm"], "known": true })),
+    )
+    .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert_eq!(summary_row(&db, alice_id, "eo").await.unwrap().2, 1, "known_dirty");
     assert_ne!(stored_share(&db, alice_id, a).await, live_share(&db, alice_id, a).await, "not yet");
@@ -543,7 +580,8 @@ async fn orphaned_rows_go_in_batches() {
     // The other book's rows stay, and its share; the gone book's share goes.
     let (kept,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM vocabulary_words WHERE language = 'eo'").fetch_one(&db).await.unwrap();
     assert!(kept > 0);
-    let (shares,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM book_known WHERE user_id = $1").bind(alice_id).fetch_one(&db).await.unwrap();
+    let (shares,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM book_known WHERE user_id = $1").bind(alice_id).fetch_one(&db).await.unwrap();
     assert_eq!(shares, 1);
     assert_eq!(vocabulary::drop_orphans(&state).await.unwrap(), 0);
     // A reader who is gone takes their summary along.
@@ -561,7 +599,8 @@ async fn characteristic_words_come_from_the_df_table() {
     let (_, alice) = add_user(&db, "alice").await;
     // Five books sharing their content words; the fifth alone has "zorbalo"
     // (often enough to be a candidate, not among its commonest).
-    let shared = "La granda hundo kuras rapide al la bela domo kaj la kato dormas sur la tablo dum la birdo kantas en la arbo kaj la fiŝo naĝas. ";
+    let shared =
+        "La granda hundo kuras rapide al la bela domo kaj la kato dormas sur la tablo dum la birdo kantas en la arbo kaj la fiŝo naĝas. ";
     let mut ids = Vec::new();
     for i in 1..=5 {
         let mut text = shared.repeat(50);
@@ -629,7 +668,6 @@ async fn search_finds_a_word_by_form_and_by_meaning() {
     assert_eq!(search("").await, Vec::<serde_json::Value>::new());
 }
 
-
 #[tokio::test]
 async fn a_pack_for_a_language_without_a_stemmer_gives_a_study_list_and_a_new_pack_recounts() {
     let (app, db, state) = test_app().await;
@@ -655,7 +693,9 @@ async fn a_pack_for_a_language_without_a_stemmer_gives_a_study_list_and_a_new_pa
     assert!(!study.iter().any(|w| w["stem"] == "flib"), "{study:?}");
     assert_eq!(study.iter().find(|w| w["stem"] == "ko").unwrap()["class"], "other");
     assert_eq!(v["study_source"], "the tests");
-    let (status, _) = send(&app, Method::PUT, "/api/vocabulary/known", Some(&alice), Some(json!({ "language": "xx", "stem": "blorp", "known": true }))).await;
+    let (status, _) =
+        send(&app, Method::PUT, "/api/vocabulary/known", Some(&alice), Some(json!({ "language": "xx", "stem": "blorp", "known": true })))
+            .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, langs) = send(&app, Method::GET, "/api/vocabulary/languages", Some(&alice), None).await;
     assert_eq!(langs, json!([{ "language": "xx", "books": 1, "known": 1 }]));

@@ -31,7 +31,11 @@ pub struct Setup {
 static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Public, and only while there is no account: create the admin and log in.
-pub async fn create(State(state): State<AppState>, jar: CookieJar, Json(req): Json<Setup>) -> Result<(CookieJar, Json<UserInfo>), Response> {
+pub async fn create(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    Json(req): Json<Setup>,
+) -> Result<(CookieJar, Json<UserInfo>), Response> {
     let username = crate::auth::validate_username(&req.username).map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, e))?.to_string();
     if req.password.len() < 8 {
         return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "password must be at least 8 characters"));

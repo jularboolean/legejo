@@ -88,12 +88,7 @@ async fn record_failure(state: &AppState, username: &str, keys: &[(String, i64)]
         if *limit == 0 {
             continue;
         }
-        if let Err(e) = sqlx::query("INSERT INTO auth_failures (key, at) VALUES ($1, $2)")
-            .bind(key)
-            .bind(&now)
-            .execute(&state.db)
-            .await
-        {
+        if let Err(e) = sqlx::query("INSERT INTO auth_failures (key, at) VALUES ($1, $2)").bind(key).bind(&now).execute(&state.db).await {
             tracing::warn!("ratelimit: could not record a failure: {e}");
             return;
         }

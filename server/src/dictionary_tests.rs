@@ -112,15 +112,18 @@ async fn esperanto_comes_from_reta_vortaro_with_the_readers_language_first() {
     assert_eq!(entries.len(), 1, "only the word itself, not ĉambreto: {v}");
     assert_eq!(entries[0]["headword"], "ĉambro");
     assert_eq!(entries[0]["link"], "https://reta-vortaro.de/revo/art/cxambr.html#cxambr.0o");
-    assert_eq!(entries[0]["translations"], json!([
-        { "language": "sv", "words": ["rum", "kammare"] },
-        { "language": "en", "words": ["room"] }
-    ]));
+    assert_eq!(
+        entries[0]["translations"],
+        json!([
+            { "language": "sv", "words": ["rum", "kammare"] },
+            { "language": "en", "words": ["room"] }
+        ])
+    );
     let asked = seen.lock().unwrap().clone();
-    assert_eq!(asked, vec![
-        "POST /cgi-bin/sercxu-json-2p.pl ĉambrojn [sv,en]".to_string(),
-        "POST /cgi-bin/sercxu-json-2p.pl ĉambro [sv,en]".to_string(),
-    ]);
+    assert_eq!(
+        asked,
+        vec!["POST /cgi-bin/sercxu-json-2p.pl ĉambrojn [sv,en]".to_string(), "POST /cgi-bin/sercxu-json-2p.pl ĉambro [sv,en]".to_string(),]
+    );
 
     // Asked again: from memory.
     send(&app, Method::GET, "/api/dictionary?word=cxambrojn&language=eo", Some(&cookie), None).await;

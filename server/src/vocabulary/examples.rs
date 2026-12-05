@@ -45,7 +45,9 @@ pub(crate) fn sentences(text: &str) -> Vec<&str> {
     while let Some((at, c)) = chars.next() {
         let ends = match c {
             '\n' => !text[at + 1..].trim_start().chars().next().is_some_and(char::is_lowercase),
-            '.' | '!' | '?' | '…' => chars.peek().is_none_or(|(_, n)| n.is_whitespace() || matches!(n, '"' | '”' | '»' | '\'' | '’' | ')')),
+            '.' | '!' | '?' | '…' => {
+                chars.peek().is_none_or(|(_, n)| n.is_whitespace() || matches!(n, '"' | '”' | '»' | '\'' | '’' | ')'))
+            }
             _ => false,
         };
         if !ends {
@@ -255,7 +257,8 @@ mod tests {
         assert_eq!(found[0].iter().filter(|p| p.hit).map(|p| p.text.as_str()).collect::<Vec<_>>(), ["perro"]);
         assert!(found[1][1].hit && found[1][1].text == "perro", "{:?}", found[1]);
         // A paragraph with hard line breaks is read as running text.
-        let wrapped = "Cuando me lo\ncontó le pregunté por qué el perro\nlloraba tanto. CAPÍTULO I\nEl perro de Augusto dormía en\nla cocina grande.";
+        let wrapped =
+            "Cuando me lo\ncontó le pregunté por qué el perro\nlloraba tanto. CAPÍTULO I\nEl perro de Augusto dormía en\nla cocina grande.";
         let found = examples_in(wrapped, &forms, 3);
         let texts: Vec<String> = found.iter().map(|p| p.iter().map(|p| p.text.as_str()).collect::<String>()).collect();
         assert_eq!(texts, ["Cuando me lo contó le pregunté por qué el perro lloraba tanto."], "{texts:?}");

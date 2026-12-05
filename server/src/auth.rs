@@ -43,9 +43,7 @@ impl FromRequestParts<AppState> for AuthUser {
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
-        let jar = CookieJar::from_request_parts(parts, state)
-            .await
-            .map_err(|_| unauthorized())?;
+        let jar = CookieJar::from_request_parts(parts, state).await.map_err(|_| unauthorized())?;
         let token = jar.get(SESSION_COOKIE).ok_or_else(unauthorized)?.value().to_string();
 
         let row: Option<(i64, String, i64, Option<String>, i64)> = sqlx::query_as(
@@ -61,13 +59,9 @@ impl FromRequestParts<AppState> for AuthUser {
         .map_err(|e| internal(e.into()))?;
 
         match row {
-            Some((id, username, is_admin, locale, has_avatar)) => Ok(AuthUser(UserInfo {
-                id,
-                username,
-                is_admin: is_admin != 0,
-                locale,
-                has_avatar: has_avatar != 0,
-            })),
+            Some((id, username, is_admin, locale, has_avatar)) => {
+                Ok(AuthUser(UserInfo { id, username, is_admin: is_admin != 0, locale, has_avatar: has_avatar != 0 }))
+            }
             None => Err(unauthorized()),
         }
     }
@@ -88,11 +82,7 @@ impl FromRequestParts<AppState> for AdminUser {
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         let AuthUser(user) = AuthUser::from_request_parts(parts, state).await?;
         if !user.is_admin {
-            return Err((
-                StatusCode::FORBIDDEN,
-                Json(serde_json::json!({ "error": "admin only" })),
-            )
-                .into_response());
+            return Err((StatusCode::FORBIDDEN, Json(serde_json::json!({ "error": "admin only" }))).into_response());
         }
         Ok(AdminUser(user))
     }
@@ -147,11 +137,7 @@ pub async fn login(
     }
 
     if user.verify_token.is_some() {
-        return Err((
-            StatusCode::FORBIDDEN,
-            Json(serde_json::json!({ "error": "email not verified" })),
-        )
-            .into_response());
+        return Err((StatusCode::FORBIDDEN, Json(serde_json::json!({ "error": "email not verified" }))).into_response());
     }
 
     let token = new_token();
@@ -174,8 +160,7 @@ pub async fn login(
 }
 
 fn invalid_credentials() -> Response {
-    (StatusCode::UNAUTHORIZED, Json(serde_json::json!({ "error": "invalid username or password" })))
-        .into_response()
+    (StatusCode::UNAUTHORIZED, Json(serde_json::json!({ "error": "invalid username or password" }))).into_response()
 }
 
 pub async fn logout(State(state): State<AppState>, jar: CookieJar) -> Result<CookieJar, Response> {

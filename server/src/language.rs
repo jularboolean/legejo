@@ -77,7 +77,9 @@ pub fn normalize_with(written: &str, packs: &[(String, String)]) -> Option<Strin
     if primary.is_empty() {
         return None;
     }
-    if let Some((code, _)) = LANGUAGES.iter().find(|(code, also)| *code == primary || also.contains(&primary) || also.contains(&lower.as_str())) {
+    if let Some((code, _)) =
+        LANGUAGES.iter().find(|(code, also)| *code == primary || also.contains(&primary) || also.contains(&lower.as_str()))
+    {
         return Some(code.to_string());
     }
     packs.iter().find(|(name, _)| name == primary || *name == lower).map(|(_, code)| code.clone())
@@ -109,8 +111,7 @@ pub fn catalog_value(written: Option<&str>) -> Option<String> {
 /// start and then now and then (a pack installed since adds its names).
 /// Values not known are left as they are.
 pub async fn normalize_catalog(state: &AppState) -> anyhow::Result<u64> {
-    let rows: Vec<(i64, String)> =
-        sqlx::query_as("SELECT id, language FROM books WHERE language IS NOT NULL").fetch_all(&state.db).await?;
+    let rows: Vec<(i64, String)> = sqlx::query_as("SELECT id, language FROM books WHERE language IS NOT NULL").fetch_all(&state.db).await?;
     let packs = state.packs.aliases();
     let mut changed = 0;
     for (id, written) in rows {
@@ -148,7 +149,11 @@ mod tests {
 
     #[test]
     fn an_installed_packs_names_reach_its_code() {
-        let packs = vec![("yor".to_string(), "yor".to_string()), ("yoruba".to_string(), "yor".to_string()), ("èdè yorùbá".to_string(), "yor".to_string())];
+        let packs = vec![
+            ("yor".to_string(), "yor".to_string()),
+            ("yoruba".to_string(), "yor".to_string()),
+            ("èdè yorùbá".to_string(), "yor".to_string()),
+        ];
         assert_eq!(normalize_with("Yoruba", &packs).as_deref(), Some("yor"));
         assert_eq!(normalize_with("yor-NG", &packs).as_deref(), Some("yor"));
         assert_eq!(normalize_with("Èdè Yorùbá", &packs).as_deref(), Some("yor"));

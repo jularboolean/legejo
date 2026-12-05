@@ -32,7 +32,7 @@ pub fn forbidden(ip: IpAddr) -> bool {
                 || (o[0] == 100 && (o[1] & 0xc0) == 64) // 100.64/10: CGNAT, Tailscale
                 || (o[0] == 192 && o[1] == 0 && o[2] == 0) // 192.0.0/24
                 || (o[0] == 198 && (o[1] & 0xfe) == 18) // 198.18/15 benchmarking
-                || o[0] >= 240                    // reserved
+                || o[0] >= 240 // reserved
         }
         IpAddr::V6(v6) => {
             if let Some(v4) = v6.to_ipv4_mapped() {
@@ -83,7 +83,9 @@ pub fn check_url(url: &Url, allow_private: bool) -> Result<(), String> {
         Some(url::Host::Ipv6(ip)) => Some(IpAddr::V6(ip)),
         Some(url::Host::Domain(d)) => {
             let d = d.trim_end_matches('.').to_ascii_lowercase();
-            if !allow_private && (d == "localhost" || d.ends_with(".localhost") || d.ends_with(".internal") || d.ends_with(".consul") || !d.contains('.')) {
+            if !allow_private
+                && (d == "localhost" || d.ends_with(".localhost") || d.ends_with(".internal") || d.ends_with(".consul") || !d.contains('.'))
+            {
                 return Err(format!("SSRF blocked: {d}"));
             }
             None
@@ -223,12 +225,8 @@ pub async fn get_public(
 
 /// An ActivityPub document (actor, object, collection).
 pub async fn get_json(state: &AppState, url: &str) -> Result<Value, FetchError> {
-    let resp = signed_get(
-        state,
-        url,
-        "application/activity+json, application/ld+json; profile=\"https://www.w3.org/ns/activitystreams\"",
-    )
-    .await?;
+    let resp =
+        signed_get(state, url, "application/activity+json, application/ld+json; profile=\"https://www.w3.org/ns/activitystreams\"").await?;
     let bytes = read_limited(resp, JSON_LIMIT).await?;
     serde_json::from_slice(&bytes).map_err(|_| FetchError::BadJson)
 }
@@ -251,13 +249,8 @@ pub async fn post_activity(state: &AppState, inbox: &str, actor_iri: &str, body:
     let config = super::active(state).await.ok_or(FetchError::Off)?;
     let url = parse(inbox, config.allow_private)?;
     let (key, _) = super::sig::key_for(state, actor_iri).await.map_err(|e| FetchError::Network(e.to_string()))?;
-    let mut req = state
-        .fed
-        .http
-        .post(url.clone())
-        .header("content-type", super::AP_JSON)
-        .header("accept", super::AP_JSON)
-        .body(body.to_string());
+    let mut req =
+        state.fed.http.post(url.clone()).header("content-type", super::AP_JSON).header("accept", super::AP_JSON).body(body.to_string());
     for (name, value) in super::sig::sign("POST", &url, Some(body.as_bytes()), &format!("{actor_iri}#main-key"), &key) {
         req = req.header(name, value);
     }
@@ -272,9 +265,21 @@ mod tests {
     #[test]
     fn private_ranges_are_forbidden() {
         for ip in [
-            "10.0.1.10", "127.0.0.1", "169.254.169.254", "172.16.0.1", "172.31.255.255", "192.168.1.1",
-            "100.64.0.1", "100.100.100.100", "0.0.0.0", "::1", "fc00::1", "fd12::1", "fe80::1",
-            "::ffff:10.0.1.10", "64:ff9b::a00:10a",
+            "10.0.1.10",
+            "127.0.0.1",
+            "169.254.169.254",
+            "172.16.0.1",
+            "172.31.255.255",
+            "192.168.1.1",
+            "100.64.0.1",
+            "100.100.100.100",
+            "0.0.0.0",
+            "::1",
+            "fc00::1",
+            "fd12::1",
+            "fe80::1",
+            "::ffff:10.0.1.10",
+            "64:ff9b::a00:10a",
         ] {
             assert!(forbidden(ip.parse().unwrap()), "{ip}");
         }

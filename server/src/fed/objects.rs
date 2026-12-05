@@ -270,9 +270,5 @@ pub fn markdown_html(s: &str) -> String {
 }
 
 pub fn html_paragraphs(s: &str) -> String {
-    s.split("\n\n")
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-        .map(|p| format!("<p>{}</p>", escape(p).replace('\n', "<br>")))
-        .collect()
+    s.split("\n\n").map(str::trim).filter(|p| !p.is_empty()).map(|p| format!("<p>{}</p>", escape(p).replace('\n', "<br>"))).collect()
 }

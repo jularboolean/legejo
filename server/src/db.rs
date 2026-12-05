@@ -18,31 +18,24 @@ pub enum Backend {
 
 /// The timestamp format shared with SQLite's strftime('%Y-%m-%dT%H:%M:%fZ'):
 /// ISO-8601 with milliseconds, always UTC, lexicographically sortable.
-pub(crate) const TS_FORMAT: &[time::format_description::BorrowedFormatItem<'static>] = time::macros::format_description!(
-    "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z"
-);
+pub(crate) const TS_FORMAT: &[time::format_description::BorrowedFormatItem<'static>] =
+    time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z");
 
 pub fn now_ts() -> String {
     time::OffsetDateTime::now_utc().format(&TS_FORMAT).unwrap_or_default()
 }
 
 pub fn ts_in_minutes(minutes: i64) -> String {
-    (time::OffsetDateTime::now_utc() + time::Duration::minutes(minutes))
-        .format(&TS_FORMAT)
-        .unwrap_or_default()
+    (time::OffsetDateTime::now_utc() + time::Duration::minutes(minutes)).format(&TS_FORMAT).unwrap_or_default()
 }
 
 pub fn ts_in_hours(hours: i64) -> String {
-    (time::OffsetDateTime::now_utc() + time::Duration::hours(hours))
-        .format(&TS_FORMAT)
-        .unwrap_or_default()
+    (time::OffsetDateTime::now_utc() + time::Duration::hours(hours)).format(&TS_FORMAT).unwrap_or_default()
 }
 
 /// now_ts() shifted forward, for session expiry.
 pub fn ts_in_days(days: i64) -> String {
-    (time::OffsetDateTime::now_utc() + time::Duration::days(days))
-        .format(&TS_FORMAT)
-        .unwrap_or_default()
+    (time::OffsetDateTime::now_utc() + time::Duration::days(days)).format(&TS_FORMAT).unwrap_or_default()
 }
 
 /// A boolean that travels as BIGINT through the database layer: the sqlx Any
@@ -141,16 +134,12 @@ pub async fn connect(data_dir: &Path) -> anyhow::Result<(AnyPool, Backend)> {
 /// worker threads that serve everything else.
 pub async fn hash_password(password: &str) -> anyhow::Result<String> {
     let password = password.to_string();
-    tokio::task::spawn_blocking(move || hash_blocking(&password))
-        .await
-        .map_err(|e| anyhow::anyhow!("password hashing failed: {e}"))?
+    tokio::task::spawn_blocking(move || hash_blocking(&password)).await.map_err(|e| anyhow::anyhow!("password hashing failed: {e}"))?
 }
 
 fn hash_blocking(password: &str) -> anyhow::Result<String> {
     let salt = SaltString::generate(&mut OsRng);
-    let hash = Argon2::default()
-        .hash_password(password.as_bytes(), &salt)
-        .map_err(|e| anyhow::anyhow!("password hashing failed: {e}"))?;
+    let hash = Argon2::default().hash_password(password.as_bytes(), &salt).map_err(|e| anyhow::anyhow!("password hashing failed: {e}"))?;
     Ok(hash.to_string())
 }
 
@@ -186,9 +175,7 @@ pub async fn verify_dummy(password: &str) {
 /// Without the password the first visitor creates it in the browser
 /// (setup.rs). Returns the new admin's id when one was created.
 pub async fn bootstrap_admin(pool: &AnyPool) -> anyhow::Result<Option<i64>> {
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
-        .fetch_one(pool)
-        .await?;
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users").fetch_one(pool).await?;
     if count > 0 {
         return Ok(None);
     }
@@ -210,4 +197,3 @@ pub async fn bootstrap_admin(pool: &AnyPool) -> anyhow::Result<Option<i64>> {
     tracing::info!("bootstrap: admin account '{username}' created from env");
     Ok(Some(id))
 }
-

@@ -70,18 +70,27 @@ async fn a_shelf_federates_only_with_free_books_and_keeps_its_handle() {
     assert_eq!(v["handle"], "@alice-klassiker@a.test");
 
     // The handle never changes once used.
-    let (status, v) = send(&app, Method::PUT, &uri, Some(&cookie),
-        Some(json!({ "name": "Klassiker", "visibility": "federated", "ap_slug": "annat" }))).await;
+    let (status, v) =
+        send(&app, Method::PUT, &uri, Some(&cookie), Some(json!({ "name": "Klassiker", "visibility": "federated", "ap_slug": "annat" })))
+            .await;
     assert_eq!((status, v["error"].clone()), (StatusCode::UNPROCESSABLE_ENTITY, json!("handle cannot change")));
 
     // Adding the protected book now fails, and so does making the free one unfree.
-    let (status, v) = send(&app, Method::PUT, &format!("/api/books/{closed}"), Some(&cookie),
-        Some(json!({ "title": "Skyddad", "shelf_ids": [shelf] }))).await;
+    let (status, v) =
+        send(&app, Method::PUT, &format!("/api/books/{closed}"), Some(&cookie), Some(json!({ "title": "Skyddad", "shelf_ids": [shelf] })))
+            .await;
     assert_eq!((status, v["error"].clone()), (StatusCode::UNPROCESSABLE_ENTITY, json!("books not federable")));
-    let (status, v) = send(&app, Method::PUT, &format!("/api/books/{free_book}"), Some(&cookie),
-        Some(json!({ "title": "Röda rummet", "license": { "license": "copyright" } }))).await;
+    let (status, v) = send(
+        &app,
+        Method::PUT,
+        &format!("/api/books/{free_book}"),
+        Some(&cookie),
+        Some(json!({ "title": "Röda rummet", "license": { "license": "copyright" } })),
+    )
+    .await;
     assert_eq!((status, v["error"].clone()), (StatusCode::UNPROCESSABLE_ENTITY, json!("book on federated shelf")));
-    let license: Option<String> = sqlx::query_scalar("SELECT license FROM books WHERE id = ?").bind(free_book).fetch_one(&db).await.unwrap();
+    let license: Option<String> =
+        sqlx::query_scalar("SELECT license FROM books WHERE id = ?").bind(free_book).fetch_one(&db).await.unwrap();
     assert_eq!(license.as_deref(), Some("pd"), "the refused edit was rolled back");
 
     // Public endpoints answer for the shelf and its book.
@@ -104,12 +113,14 @@ async fn a_shelf_federates_only_with_free_books_and_keeps_its_handle() {
     // What Mastodon shows: the author and the description as the summary, and
     // a free cover as an attachment.
     let long = format!("Ett <stort>  verk.\n\n{}", "ord ".repeat(200));
-    sqlx::query("UPDATE books SET author = 'August Strindberg', description = ?, cover_mime = 'image/jpeg', cover_is_free = 1 WHERE id = ?")
-        .bind(&long)
-        .bind(free_book)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "UPDATE books SET author = 'August Strindberg', description = ?, cover_mime = 'image/jpeg', cover_is_free = 1 WHERE id = ?",
+    )
+    .bind(&long)
+    .bind(free_book)
+    .execute(&db)
+    .await
+    .unwrap();
     let (_, v): (StatusCode, Value) = send(&app, Method::GET, "/ap/shelves/alice-klassiker/outbox?page=1", None, None).await;
     let object = &v["orderedItems"][0]["object"];
     let summary = object["summary"].as_str().unwrap();
@@ -218,7 +229,8 @@ mod requests {
         let request = &overview["requests"][0];
         assert_eq!((request["domain"].as_str(), request["direction"].as_str()), (Some(r.host.as_str()), Some("out")));
         assert_eq!(request["requested_by"], "alice");
-        let logged: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'fed.instance_requested'").fetch_one(&db).await.unwrap();
+        let logged: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE action = 'fed.instance_requested'").fetch_one(&db).await.unwrap();
         assert_eq!(logged, 1);
         let (status, _) = send(&app, Method::GET, "/api/admin/federation/pending", Some(&alice), None).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
@@ -307,14 +319,17 @@ mod requests {
             }
             app.clone().oneshot(req.body(Body::from(body)).unwrap())
         };
-        let rejected = || async { send(&app, Method::GET, "/api/admin/federation/overview", Some(&admin), None).await.1["rejections"].as_array().unwrap().len() };
+        let rejected = || async {
+            send(&app, Method::GET, "/api/admin/federation/overview", Some(&admin), None).await.1["rejections"].as_array().unwrap().len()
+        };
 
         let delete = json!({ "id": format!("{actor}#delete"), "type": "Delete", "actor": actor, "object": actor }).to_string();
         assert_eq!(post(delete).await.unwrap().status(), StatusCode::ACCEPTED);
         assert_eq!(rejected().await, 0);
 
         // Deleting something else still needs a key that can be checked.
-        let other = json!({ "id": format!("{actor}#delete2"), "type": "Delete", "actor": actor, "object": "http://127.0.0.1:9/notes/1" }).to_string();
+        let other = json!({ "id": format!("{actor}#delete2"), "type": "Delete", "actor": actor, "object": "http://127.0.0.1:9/notes/1" })
+            .to_string();
         assert_eq!(post(other).await.unwrap().status(), StatusCode::UNAUTHORIZED);
         assert_eq!(rejected().await, 1);
 
@@ -436,7 +451,8 @@ async fn the_esperanto_classics_are_suggested_while_federation_is_on() {
     sqlx::query("UPDATE users SET is_admin = 1 WHERE username = 'alice'").execute(&db).await.unwrap();
     let (_, v) = send(&app, Method::GET, "/api/admin/federation", Some(&a), None).await;
     assert_eq!(v["suggested_instances"], json!(["gufujo.legejo.se"]));
-    let (status, v) = send(&app, Method::PUT, "/api/admin/federation/instances/gufujo.legejo.se", Some(&a), Some(json!({ "status": "blocked" }))).await;
+    let (status, v) =
+        send(&app, Method::PUT, "/api/admin/federation/instances/gufujo.legejo.se", Some(&a), Some(json!({ "status": "blocked" }))).await;
     assert!(status.is_success(), "{status} {v}");
     let (_, v) = send(&app, Method::GET, "/api/admin/federation", Some(&a), None).await;
     assert_eq!(v["suggested_instances"], json!([]));
@@ -476,7 +492,9 @@ async fn the_public_shelf_page_follows_the_design_and_names_its_owner() {
 
 #[test]
 fn a_markdown_description_is_shown_safely() {
-    let html = crate::fed::objects::markdown_html("<script>alert(1)</script>\n\n[x](javascript:alert(1)) ![bild](https://e.org/a.png) <b>html</b> **fet**");
+    let html = crate::fed::objects::markdown_html(
+        "<script>alert(1)</script>\n\n[x](javascript:alert(1)) ![bild](https://e.org/a.png) <b>html</b> **fet**",
+    );
     assert!(!html.contains("<script>") && html.contains("&lt;script&gt;"), "{html}");
     assert!(!html.contains("javascript:"), "{html}");
     assert!(!html.contains("<img") && html.contains("bild"), "{html}");
@@ -510,7 +528,10 @@ async fn a_followed_shelf_tells_everything_its_instance_knows_about_each_book() 
     let (_, page) = send(&app, Method::GET, "/ap/shelves/alice-klassiker/outbox?page=1", None, None).await;
     let object = page["orderedItems"][0]["object"].clone();
     assert_eq!(object["description"], "En *roman* om Stockholm.");
-    assert_eq!((object["publisher"].clone(), object["series"].clone(), object["seriesIndex"].clone()), (json!("Bonniers"), json!("Samlade verk"), json!(6.5)));
+    assert_eq!(
+        (object["publisher"].clone(), object["series"].clone(), object["seriesIndex"].clone()),
+        (json!("Bonniers"), json!("Samlade verk"), json!(6.5))
+    );
     assert_eq!((object["firstPublished"].clone(), object["editionDate"].clone()), (json!(1879), json!("1912")));
 
     // What a following instance keeps of it, and shows its user.
@@ -518,18 +539,26 @@ async fn a_followed_shelf_tells_everything_its_instance_knows_about_each_book() 
     let incoming = crate::fed::remote::parse_book(actor, &object).unwrap();
     crate::fed::remote::store_book(&state, actor, &incoming).await.unwrap();
     let (bob, bob_cookie) = add_user(&db, "bob").await;
-    sqlx::query("INSERT INTO ap_follows (user_id, remote_actor_iri, state, created_at) VALUES (?, ?, 'accepted', '2026-10-22T00:00:00.000Z')")
-        .bind(bob)
-        .bind(actor)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO ap_follows (user_id, remote_actor_iri, state, created_at) VALUES (?, ?, 'accepted', '2026-10-22T00:00:00.000Z')",
+    )
+    .bind(bob)
+    .bind(actor)
+    .execute(&db)
+    .await
+    .unwrap();
     let (status, books) = send(&app, Method::GET, &format!("/api/fed/books?actor={actor}"), Some(&bob_cookie), None).await;
     assert_eq!(status, StatusCode::OK, "{books}");
     let b = &books[0];
     assert_eq!(b["description"], "En *roman* om Stockholm.");
-    assert_eq!((b["publisher"].clone(), b["series"].clone(), b["series_index"].clone()), (json!("Bonniers"), json!("Samlade verk"), json!("6.5")));
-    assert_eq!((b["category"].clone(), b["first_published"].clone(), b["edition_date"].clone()), (json!("Roman"), json!(1879), json!("1912")));
+    assert_eq!(
+        (b["publisher"].clone(), b["series"].clone(), b["series_index"].clone()),
+        (json!("Bonniers"), json!("Samlade verk"), json!("6.5"))
+    );
+    assert_eq!(
+        (b["category"].clone(), b["first_published"].clone(), b["edition_date"].clone()),
+        (json!("Roman"), json!(1879), json!("1912"))
+    );
     assert_eq!(b["page_url"], format!("https://a.test/f/alice-klassiker/{uuid}"));
 }
 
@@ -540,12 +569,14 @@ async fn the_books_of_followed_federated_shelves_are_searched() {
     let (bob, b) = add_user(&db, "bob").await;
     let actor = "https://b.test/ap/shelves/klassiker";
     sqlx::query("INSERT INTO ap_remote_actors (iri, domain, kind, name, fetched_at) VALUES (?, 'b.test', 'Service', 'Klassiker', '2026-10-22T00:00:00.000Z')").bind(actor).execute(&db).await.unwrap();
-    sqlx::query("INSERT INTO ap_follows (user_id, remote_actor_iri, state, created_at) VALUES (?, ?, 'accepted', '2026-10-22T00:00:00.000Z')")
-        .bind(bob)
-        .bind(actor)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO ap_follows (user_id, remote_actor_iri, state, created_at) VALUES (?, ?, 'accepted', '2026-10-22T00:00:00.000Z')",
+    )
+    .bind(bob)
+    .bind(actor)
+    .execute(&db)
+    .await
+    .unwrap();
     for (n, title, author) in [(1, "La ĉambro", "Ludwik Zamenhof"), (2, "Röda rummet", "August Strindberg")] {
         sqlx::query(
             "INSERT INTO ap_remote_books (object_iri, shelf_actor_iri, title, author, license, license_source_url, epub_url, epub_sha256, epub_size, received_at)
@@ -597,16 +628,29 @@ async fn the_shelves_of_connected_instances_are_offered_to_those_who_follow_none
 
     set_mode(&db, "allowlist").await;
     for (domain, status) in [("b.example", "allowed"), ("c.example", "blocked")] {
-        sqlx::query("INSERT INTO ap_instances (domain, status, added_at) VALUES (?, ?, '2026-10-30T00:00:00Z')").bind(domain).bind(status).execute(&db).await.unwrap();
+        sqlx::query("INSERT INTO ap_instances (domain, status, added_at) VALUES (?, ?, '2026-10-30T00:00:00Z')")
+            .bind(domain)
+            .bind(status)
+            .execute(&db)
+            .await
+            .unwrap();
     }
-    let shelf = |host: &str| crate::fed::remote::ListedShelf { handle: format!("@klassiker@{host}"), name: "Klassiker".into(), summary: String::new(), books: 3 };
+    let shelf = |host: &str| crate::fed::remote::ListedShelf {
+        handle: format!("@klassiker@{host}"),
+        name: "Klassiker".into(),
+        summary: String::new(),
+        books: 3,
+    };
     let due = std::time::Instant::now() + std::time::Duration::from_secs(600);
     for host in ["b.example", "c.example"] {
         state.fed.shelf_lists.lock().unwrap().insert(host.to_string(), (due, vec![shelf(host)]));
     }
     let (status, v) = send(&app, Method::GET, "/api/fed/connected", Some(&alice), None).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(v, json!([{ "domain": "b.example", "shelves": [{ "handle": "@klassiker@b.example", "name": "Klassiker", "summary": "", "books": 3 }] }]));
+    assert_eq!(
+        v,
+        json!([{ "domain": "b.example", "shelves": [{ "handle": "@klassiker@b.example", "name": "Klassiker", "summary": "", "books": 3 }] }])
+    );
 }
 
 #[tokio::test]
@@ -621,7 +665,8 @@ async fn an_instance_lists_its_federated_shelves_but_not_who_keeps_them() {
 
     let (book, _) = add_book(&db, alice, "Röda rummet").await;
     free(&db, book).await;
-    let (_, v) = send(&app, Method::POST, "/api/shelves", Some(&cookie), Some(json!({ "name": "Klassiker", "description": "Gamla böcker" }))).await;
+    let (_, v) =
+        send(&app, Method::POST, "/api/shelves", Some(&cookie), Some(json!({ "name": "Klassiker", "description": "Gamla böcker" }))).await;
     let shelf = v["id"].as_i64().unwrap();
     sqlx::query("INSERT INTO shelf_books (shelf_id, book_id) VALUES (?, ?)").bind(shelf).bind(book).execute(&db).await.unwrap();
     let fed = json!({ "name": "Klassiker", "description": "Gamla böcker", "visibility": "federated", "ap_slug": "klassiker" });

@@ -19,11 +19,10 @@ const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STA
 /// The actor's key pair, created on first use (RSA 2048, stored in ap_keys
 /// so database backups include it). Returns (private key, public PEM).
 pub async fn key_for(state: &AppState, actor_iri: &str) -> anyhow::Result<(RsaPrivateKey, String)> {
-    let row: Option<(String, String)> =
-        sqlx::query_as("SELECT private_pem, public_pem FROM ap_keys WHERE actor_iri = $1")
-            .bind(actor_iri)
-            .fetch_optional(&state.db)
-            .await?;
+    let row: Option<(String, String)> = sqlx::query_as("SELECT private_pem, public_pem FROM ap_keys WHERE actor_iri = $1")
+        .bind(actor_iri)
+        .fetch_optional(&state.db)
+        .await?;
     if let Some((private_pem, public_pem)) = row {
         return Ok((RsaPrivateKey::from_pkcs8_pem(&private_pem)?, public_pem));
     }
@@ -38,17 +37,12 @@ pub async fn key_for(state: &AppState, actor_iri: &str) -> anyhow::Result<(RsaPr
         .execute(&state.db)
         .await?;
     let (private_pem, public_pem): (String, String) =
-        sqlx::query_as("SELECT private_pem, public_pem FROM ap_keys WHERE actor_iri = $1")
-            .bind(actor_iri)
-            .fetch_one(&state.db)
-            .await?;
+        sqlx::query_as("SELECT private_pem, public_pem FROM ap_keys WHERE actor_iri = $1").bind(actor_iri).fetch_one(&state.db).await?;
     Ok((RsaPrivateKey::from_pkcs8_pem(&private_pem)?, public_pem))
 }
 
 pub fn parse_public_pem(pem: &str) -> Option<RsaPublicKey> {
-    RsaPublicKey::from_public_key_pem(pem.trim())
-        .ok()
-        .or_else(|| rsa::pkcs1::DecodeRsaPublicKey::from_pkcs1_pem(pem.trim()).ok())
+    RsaPublicKey::from_public_key_pem(pem.trim()).ok().or_else(|| rsa::pkcs1::DecodeRsaPublicKey::from_pkcs1_pem(pem.trim()).ok())
 }
 
 pub fn digest_header(body: &[u8]) -> String {
@@ -57,13 +51,7 @@ pub fn digest_header(body: &[u8]) -> String {
 
 /// The headers to add to an outgoing request: Date, (Digest), Signature.
 /// `host` is the URL's host as sent in the Host header.
-pub fn sign(
-    method: &str,
-    url: &reqwest::Url,
-    body: Option<&[u8]>,
-    key_id: &str,
-    key: &RsaPrivateKey,
-) -> Vec<(&'static str, String)> {
+pub fn sign(method: &str, url: &reqwest::Url, body: Option<&[u8]>, key_id: &str, key: &RsaPrivateKey) -> Vec<(&'static str, String)> {
     let date = httpdate::fmt_http_date(std::time::SystemTime::now());
     let host = match url.port() {
         Some(p) => format!("{}:{p}", url.host_str().unwrap_or("")),
@@ -86,10 +74,7 @@ pub fn sign(
     let signature = SigningKey::<Sha256>::new(key.clone()).sign(signing_string.as_bytes());
     out.push((
         "signature",
-        format!(
-            "keyId=\"{key_id}\",algorithm=\"rsa-sha256\",headers=\"{names}\",signature=\"{}\"",
-            B64.encode(signature.to_bytes())
-        ),
+        format!("keyId=\"{key_id}\",algorithm=\"rsa-sha256\",headers=\"{names}\",signature=\"{}\"", B64.encode(signature.to_bytes())),
     ));
     out
 }
@@ -161,11 +146,7 @@ impl SigError {
 }
 
 /// Checks that need no key: coverage, Digest and Date.
-pub fn precheck(
-    sig: &ParsedSignature,
-    headers: &axum::http::HeaderMap,
-    body: Option<&[u8]>,
-) -> Result<(), SigError> {
+pub fn precheck(sig: &ParsedSignature, headers: &axum::http::HeaderMap, body: Option<&[u8]>) -> Result<(), SigError> {
     let has = |h: &str| sig.headers.iter().any(|x| x == h);
     if !has("(request-target)") || !has("host") || !(has("date") || has("(created)")) {
         return Err(SigError::Coverage);
@@ -216,9 +197,7 @@ pub fn verify(
     }
     let key = parse_public_pem(public_pem).ok_or(SigError::Malformed)?;
     let signature = Signature::try_from(sig.signature.as_slice()).map_err(|_| SigError::Malformed)?;
-    VerifyingKey::<Sha256>::new(key)
-        .verify(lines.join("\n").as_bytes(), &signature)
-        .map_err(|_| SigError::BadSignature)
+    VerifyingKey::<Sha256>::new(key).verify(lines.join("\n").as_bytes(), &signature).map_err(|_| SigError::BadSignature)
 }
 
 /// keyId without its fragment: the actor document holding the key.

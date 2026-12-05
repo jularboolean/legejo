@@ -148,15 +148,13 @@ pub struct Detail {
 
 /// An audiobook the user may listen to: their own, or one shared with them.
 async fn fetch(state: &AppState, user_id: i64, id: i64) -> Result<Audiobook, Response> {
-    let book: Option<Audiobook> = sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM {FROM} WHERE a.id = $1 AND {visible}",
-        visible = visible_to("$2")
-    ))
-    .bind(id)
-    .bind(user_id)
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let book: Option<Audiobook> =
+        sqlx::query_as(&format!("SELECT {COLUMNS} FROM {FROM} WHERE a.id = $1 AND {visible}", visible = visible_to("$2")))
+            .bind(id)
+            .bind(user_id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| internal(e.into()))?;
     let mut book = book.ok_or_else(not_found)?;
     book.mine = book.owner_id == user_id;
     book.tags = sqlx::query_scalar("SELECT tag FROM audiobook_tags WHERE audiobook_id = $1 ORDER BY LOWER(tag)")
@@ -214,13 +212,11 @@ async fn members(state: &AppState, audiobook_id: i64) -> Result<Vec<Member>, Res
 }
 
 async fn parts(state: &AppState, audiobook_id: i64) -> Result<Vec<Part>, Response> {
-    sqlx::query_as(&format!(
-        "SELECT {PART_COLUMNS} FROM audiobook_files WHERE audiobook_id = $1 ORDER BY position, id"
-    ))
-    .bind(audiobook_id)
-    .fetch_all(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))
+    sqlx::query_as(&format!("SELECT {PART_COLUMNS} FROM audiobook_files WHERE audiobook_id = $1 ORDER BY position, id"))
+        .bind(audiobook_id)
+        .fetch_all(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))
 }
 
 async fn detail(state: &AppState, headers: &HeaderMap, user_id: i64, id: i64) -> Result<Json<Detail>, Response> {
@@ -307,16 +303,14 @@ pub async fn create(
     Json(req): Json<Create>,
 ) -> Result<(StatusCode, Json<Detail>), Response> {
     on(&state).await?;
-    let id: i64 = sqlx::query_scalar(
-        "INSERT INTO audiobooks (uuid, owner_id, title, feed_key) VALUES ($1, $2, $3, $4) RETURNING id",
-    )
-    .bind(new_uuid())
-    .bind(user.0.id)
-    .bind(req.title.trim())
-    .bind(new_uuid())
-    .fetch_one(&state.db)
-    .await
-    .map_err(|e| internal(e.into()))?;
+    let id: i64 = sqlx::query_scalar("INSERT INTO audiobooks (uuid, owner_id, title, feed_key) VALUES ($1, $2, $3, $4) RETURNING id")
+        .bind(new_uuid())
+        .bind(user.0.id)
+        .bind(req.title.trim())
+        .bind(new_uuid())
+        .fetch_one(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
     Ok((StatusCode::CREATED, detail(&state, &headers, user.0.id, id).await?))
 }
 
@@ -524,12 +518,11 @@ async fn register_part(
     state.storage.persist(path).await.map_err(internal)?;
     let probe = path.to_path_buf();
     let tags = tokio::task::spawn_blocking(move || read_tags(&probe)).await.unwrap_or_default();
-    let position: i64 =
-        sqlx::query_scalar("SELECT COALESCE(MAX(position), 0) + 1 FROM audiobook_files WHERE audiobook_id = $1")
-            .bind(book_id)
-            .fetch_one(&state.db)
-            .await
-            .map_err(|e| internal(e.into()))?;
+    let position: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(position), 0) + 1 FROM audiobook_files WHERE audiobook_id = $1")
+        .bind(book_id)
+        .fetch_one(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
     sqlx::query(
         "INSERT INTO audiobook_files (audiobook_id, uuid, position, title, filename, mime, seconds, bytes)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
@@ -587,7 +580,10 @@ pub(crate) struct FolderBook {
 }
 
 pub(crate) enum FolderOutcome {
-    Added { id: i64, title: String },
+    Added {
+        id: i64,
+        title: String,
+    },
     /// The owner already has an audiobook with these files.
     Duplicate,
 }
@@ -604,8 +600,10 @@ pub(crate) async fn import_folder(state: &AppState, owner_id: i64, found: &Folde
     // same audiobook, without reading gigabytes to be sure.
     let own: Vec<(i64,)> = sqlx::query_as("SELECT id FROM audiobooks WHERE owner_id = $1").bind(owner_id).fetch_all(&state.db).await?;
     for (id,) in own {
-        let have: Vec<i64> =
-            sqlx::query_scalar("SELECT bytes FROM audiobook_files WHERE audiobook_id = $1 ORDER BY position").bind(id).fetch_all(&state.db).await?;
+        let have: Vec<i64> = sqlx::query_scalar("SELECT bytes FROM audiobook_files WHERE audiobook_id = $1 ORDER BY position")
+            .bind(id)
+            .fetch_all(&state.db)
+            .await?;
         if have == sizes {
             return Ok(FolderOutcome::Duplicate);
         }
@@ -624,7 +622,8 @@ pub(crate) async fn import_folder(state: &AppState, owner_id: i64, found: &Folde
     let stored: anyhow::Result<()> = async {
         tokio::fs::create_dir_all(&dir).await?;
         for (file, bytes) in found.files.iter().zip(&sizes) {
-            let filename = if found.single { found.name.clone() } else { file.file_name().and_then(|n| n.to_str()).unwrap_or("audio").to_string() };
+            let filename =
+                if found.single { found.name.clone() } else { file.file_name().and_then(|n| n.to_str()).unwrap_or("audio").to_string() };
             let (ext, mime) = audio_type(&filename).ok_or_else(|| anyhow::anyhow!("{filename}: not mp3, m4a or m4b"))?;
             let uuid = new_uuid();
             let path = dir.join(format!("{uuid}.{ext}"));
@@ -647,7 +646,11 @@ pub(crate) async fn import_folder(state: &AppState, owner_id: i64, found: &Folde
 
     let title: String = sqlx::query_scalar("SELECT title FROM audiobooks WHERE id = $1").bind(id).fetch_one(&state.db).await?;
     if let Some(cover) = &found.cover {
-        let mime = if cover.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("png")) { "image/png" } else { "image/jpeg" };
+        let mime = if cover.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("png")) {
+            "image/png"
+        } else {
+            "image/jpeg"
+        };
         match tokio::fs::read(cover).await {
             Ok(data) if !data.is_empty() && data.len() <= crate::images::MAX_COVER_BYTES => {
                 store_cover(state, id, &book_uuid, &data, mime).await.map_err(|_| anyhow::anyhow!("the cover could not be stored"))?;
@@ -727,13 +730,7 @@ pub async fn add_files(
     }
 
     if book.parts == 0 {
-        crate::audit::log(
-            &state,
-            crate::audit::by(&user.0),
-            "audiobook.added",
-            serde_json::json!({ "audiobook_id": book.id }),
-        )
-        .await;
+        crate::audit::log(&state, crate::audit::by(&user.0), "audiobook.added", serde_json::json!({ "audiobook_id": book.id })).await;
     }
     let Json(detail) = detail(&state, &headers, user.0.id, id).await?;
     Ok(Json(Added { detail, errors }))
@@ -780,13 +777,7 @@ pub async fn new_feed_key(
     } else {
         "UPDATE audiobook_feeds SET feed_key = $1 WHERE audiobook_id = $2 AND user_id = $3"
     };
-    sqlx::query(sql)
-        .bind(new_uuid())
-        .bind(id)
-        .bind(user.0.id)
-        .execute(&state.db)
-        .await
-        .map_err(|e| internal(e.into()))?;
+    sqlx::query(sql).bind(new_uuid()).bind(id).bind(user.0.id).execute(&state.db).await.map_err(|e| internal(e.into()))?;
     detail(&state, &headers, user.0.id, id).await
 }
 
@@ -891,7 +882,13 @@ async fn send_audio(state: &AppState, path: &std::path::Path, mime: &str, header
 
 /// The same as send_audio, for a file that is only in the bucket: the
 /// range asked for is fetched from there and passed on as it comes.
-async fn send_remote_audio(state: &AppState, path: &std::path::Path, size: u64, mime: &str, headers: &HeaderMap) -> Result<Response, Response> {
+async fn send_remote_audio(
+    state: &AppState,
+    path: &std::path::Path,
+    size: u64,
+    mime: &str,
+    headers: &HeaderMap,
+) -> Result<Response, Response> {
     let wanted = headers.get(header::RANGE).and_then(|v| v.to_str().ok());
     let Some(range) = byte_range(wanted, size) else {
         return Ok((StatusCode::RANGE_NOT_SATISFIABLE, [(header::CONTENT_RANGE, format!("bytes */{size}"))]).into_response());
@@ -988,9 +985,7 @@ fn feed_xml(base: &str, book: &Audiobook, files: &[Part]) -> String {
     for (i, part) in files.iter().enumerate() {
         let n = i as i64 + 1;
         let ext = audio_type(&part.filename).map_or("mp3", |(ext, _)| ext);
-        let date = (epoch + time::Duration::days(i as i64))
-            .format(&time::format_description::well_known::Rfc2822)
-            .unwrap_or_default();
+        let date = (epoch + time::Duration::days(i as i64)).format(&time::format_description::well_known::Rfc2822).unwrap_or_default();
         let title = part.title.clone().unwrap_or_else(|| format!("Part {n}"));
         items.push_str(&format!(
             "    <item>\n      <title>{title}</title>\n      <guid isPermaLink=\"false\">{guid}</guid>\n      \
@@ -1018,14 +1013,11 @@ fn feed_xml(base: &str, book: &Audiobook, files: &[Part]) -> String {
         String::new()
     };
     let author = book.author.as_deref().map(|a| format!("    <itunes:author>{}</itunes:author>\n", xml(a))).unwrap_or_default();
-    let description = [
-        book.description.clone(),
-        book.narrator.as_deref().map(|n| format!("Read by {n}.")),
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>()
-    .join(" ");
+    let description = [book.description.clone(), book.narrator.as_deref().map(|n| format!("Read by {n}."))]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
          <rss version=\"2.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\">\n  <channel>\n    \
@@ -1042,11 +1034,7 @@ async fn feed(State(state): State<AppState>, headers: HeaderMap, Path(key): Path
     let book = by_key(&state, &key).await?;
     let files = parts(&state, book.id).await?;
     let body = feed_xml(&crate::invite::base(&state, &headers), &book, &files);
-    Ok((
-        [(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (header::CACHE_CONTROL, "private, no-store")],
-        body,
-    )
-        .into_response())
+    Ok(([(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (header::CACHE_CONTROL, "private, no-store")], body).into_response())
 }
 
 async fn feed_cover(State(state): State<AppState>, Path(key): Path<String>) -> Result<Response, Response> {
@@ -1064,11 +1052,7 @@ async fn feed_audio(
 ) -> Result<Response, Response> {
     let book = by_key(&state, &key).await?;
     let uuid = file.split('.').next().unwrap_or("");
-    let part = parts(&state, book.id)
-        .await?
-        .into_iter()
-        .find(|p| p.uuid == uuid)
-        .ok_or_else(|| StatusCode::NOT_FOUND.into_response())?;
+    let part = parts(&state, book.id).await?.into_iter().find(|p| p.uuid == uuid).ok_or_else(|| StatusCode::NOT_FOUND.into_response())?;
     send_audio(&state, &part_path(&state, &book.uuid, &part), &part.mime, &headers).await
 }
 

@@ -206,12 +206,7 @@ pub async fn update(
     // The place is the reader's bookkeeping, not a change to the highlight:
     // written without touching updated_at, which devices go by.
     if let Some(place) = clean_place(req.place) {
-        sqlx::query("UPDATE annotations SET place = $1 WHERE id = $2")
-            .bind(place)
-            .bind(id)
-            .execute(&state.db)
-            .await
-            .map_err(internal)?;
+        sqlx::query("UPDATE annotations SET place = $1 WHERE id = $2").bind(place).bind(id).execute(&state.db).await.map_err(internal)?;
         if req.note.is_none() && req.cfi.is_none() {
             return Ok(Json(fetch(&state, user.0.id, id).await?));
         }
@@ -430,7 +425,12 @@ pub async fn restore(State(state): State<AppState>, user: AuthUser, Path(id): Pa
         return Err(not_found());
     };
     // Dated now, so that a device takes it as the newer.
-    sqlx::query("UPDATE annotations SET updated_at = $1 WHERE id = $2").bind(now_ts()).bind(new_id).execute(&mut *tx).await.map_err(internal)?;
+    sqlx::query("UPDATE annotations SET updated_at = $1 WHERE id = $2")
+        .bind(now_ts())
+        .bind(new_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(internal)?;
     sqlx::query("DELETE FROM annotation_trash WHERE id = $1").bind(id).execute(&mut *tx).await.map_err(internal)?;
     tx.commit().await.map_err(internal)?;
     Ok(Json(fetch(&state, user.0.id, new_id).await?))

@@ -419,10 +419,10 @@ fn resolve(base: &str, href: &str) -> Option<String> {
 
 fn load(bytes: &[u8]) -> anyhow::Result<Package> {
     let mut archive = open_archive(bytes)?;
-    let names: Vec<String> = (0..archive.len()).filter_map(|i| archive.by_index_raw(i).ok().and_then(|f| f.name().ok().map(|n| n.to_string()))).collect();
-    let from_container = read_text(&mut archive, "META-INF/container.xml").and_then(|c| {
-        tags(&c).iter().find(|t| t.local() == "rootfile").and_then(|t| attr(t.raw(&c), "full-path"))
-    });
+    let names: Vec<String> =
+        (0..archive.len()).filter_map(|i| archive.by_index_raw(i).ok().and_then(|f| f.name().ok().map(|n| n.to_string()))).collect();
+    let from_container = read_text(&mut archive, "META-INF/container.xml")
+        .and_then(|c| tags(&c).iter().find(|t| t.local() == "rootfile").and_then(|t| attr(t.raw(&c), "full-path")));
     let opf_name = from_container
         .filter(|n| names.contains(n))
         .or_else(|| names.iter().find(|n| n.to_lowercase().ends_with(".opf")).cloned())
@@ -679,9 +679,11 @@ pub fn claims_copyright(bytes: &[u8]) -> bool {
 pub fn encrypted(bytes: &[u8]) -> bool {
     let Ok(mut archive) = open_archive(bytes) else { return false };
     let Some(xml) = read_text(&mut archive, "META-INF/encryption.xml") else { return false };
-    tags(&xml).iter().filter(|t| t.local() == "EncryptionMethod").filter_map(|t| attr(t.raw(&xml), "Algorithm")).any(|a| {
-        a != "http://www.idpf.org/2008/embedding" && a != "http://ns.adobe.com/pdf/enc#RC"
-    })
+    tags(&xml)
+        .iter()
+        .filter(|t| t.local() == "EncryptionMethod")
+        .filter_map(|t| attr(t.raw(&xml), "Algorithm"))
+        .any(|a| a != "http://www.idpf.org/2008/embedding" && a != "http://ns.adobe.com/pdf/enc#RC")
 }
 
 /// The language the content documents declare on their root element.
@@ -1063,7 +1065,11 @@ pub fn write_metadata(bytes: &[u8], meta: &Meta) -> anyhow::Result<Option<Vec<u8
     let meta_end = package.all[package.metadata.1].start;
     let set_text = |edits: &mut Edits, e: &Element, value: &str| match e.content {
         Some((start, end)) => edits.replace(start, end, escape(value)),
-        None => edits.replace(e.start, e.end, format!("{}>{}</{}>", opf[e.start..e.end].trim_end_matches("/>").trim_end(), escape(value), e.tag.name)),
+        None => edits.replace(
+            e.start,
+            e.end,
+            format!("{}>{}</{}>", opf[e.start..e.end].trim_end_matches("/>").trim_end(), escape(value), e.tag.name),
+        ),
     };
     let of = |local: &str| elements.iter().filter(|e| e.tag.local() == local).collect::<Vec<_>>();
 
@@ -1118,7 +1124,8 @@ pub fn write_metadata(bytes: &[u8], meta: &Meta) -> anyhow::Result<Option<Vec<u8
     // from any EPUB, and belongs-to-collection in EPUB 3.
     let metas = of("meta");
     let named = |name: &str| metas.iter().copied().find(|e| attr(e.tag.raw(opf), "name").as_deref() == Some(name));
-    let property = |name: &str| metas.iter().copied().filter(|e| attr(e.tag.raw(opf), "property").as_deref() == Some(name)).collect::<Vec<_>>();
+    let property =
+        |name: &str| metas.iter().copied().filter(|e| attr(e.tag.raw(opf), "property").as_deref() == Some(name)).collect::<Vec<_>>();
     let collection = property("belongs-to-collection").into_iter().next();
     let collection_id = collection.and_then(|e| attr(e.tag.raw(opf), "id"));
     let refining = |prop: &str| {
@@ -1155,7 +1162,10 @@ pub fn write_metadata(bytes: &[u8], meta: &Meta) -> anyhow::Result<Option<Vec<u8
                 (Some(p), None) => edits.replace(p.start, p.end, ""),
                 (None, Some(i)) => {
                     if let Some(id) = &collection_id {
-                        edits.insert(meta_end, format!("<{opf_prefix}meta refines=\"#{id}\" property=\"group-position\">{}</{opf_prefix}meta>\n", number(i)));
+                        edits.insert(
+                            meta_end,
+                            format!("<{opf_prefix}meta refines=\"#{id}\" property=\"group-position\">{}</{opf_prefix}meta>\n", number(i)),
+                        );
                     }
                 }
                 (None, None) => {}
@@ -1177,7 +1187,10 @@ pub fn write_metadata(bytes: &[u8], meta: &Meta) -> anyhow::Result<Option<Vec<u8
                 escape(name)
             );
             if let Some(i) = index {
-                block.push_str(&format!("<{opf_prefix}meta refines=\"#{id}\" property=\"group-position\">{}</{opf_prefix}meta>\n", number(i)));
+                block.push_str(&format!(
+                    "<{opf_prefix}meta refines=\"#{id}\" property=\"group-position\">{}</{opf_prefix}meta>\n",
+                    number(i)
+                ));
             }
             edits.insert(meta_end, block);
         }
@@ -1356,7 +1369,10 @@ pub(crate) mod tests {
     fn issues_are_found_and_the_fixable_ones_repaired() {
         let bytes = ailing();
         let issues = inspect(&bytes).unwrap();
-        assert_eq!(codes(&issues), ["no_language", "no_identifier", "no_cover", "no_toc", "missing_files", "broken_links", "missing_images"]);
+        assert_eq!(
+            codes(&issues),
+            ["no_language", "no_identifier", "no_cover", "no_toc", "missing_files", "broken_links", "missing_images"]
+        );
         let by = |code: &str| issues.iter().find(|i| i.code == code).unwrap().clone();
         assert!(by("no_language").fixable && by("no_cover").fixable && by("no_toc").fixable && by("missing_files").fixable);
         assert_eq!((by("missing_files").count, by("missing_files").examples), (1, vec!["gone.css".to_string()]));
@@ -1416,10 +1432,17 @@ pub(crate) mod tests {
     #[test]
     fn metadata_is_written_and_reads_back() {
         let bytes = healthy();
-        let same = Meta { title: "Röda rummet", author: Some("August Strindberg"), language: Some("sv"), series: None, series_index: None };
+        let same =
+            Meta { title: "Röda rummet", author: Some("August Strindberg"), language: Some("sv"), series: None, series_index: None };
         assert!(write_metadata(&bytes, &same).unwrap().is_none(), "nothing to change");
 
-        let meta = Meta { title: "Röda rummet & annat", author: Some("A. Strindberg"), language: Some("sv-SE"), series: Some("Samlade <verk>"), series_index: Some(2.5) };
+        let meta = Meta {
+            title: "Röda rummet & annat",
+            author: Some("A. Strindberg"),
+            language: Some("sv-SE"),
+            series: Some("Samlade <verk>"),
+            series_index: Some(2.5),
+        };
         let out = write_metadata(&bytes, &meta).unwrap().unwrap();
         assert!(write_metadata(&out, &meta).unwrap().is_none(), "writing twice changes nothing");
         let package = load(&out).unwrap();
@@ -1427,7 +1450,9 @@ pub(crate) mod tests {
         assert_eq!(package.text_of("language").as_deref(), Some("sv-SE"));
         // One author for one creator: the element and its sort name are kept.
         assert!(package.opf.contains("<dc:creator id=\"c1\">A. Strindberg</dc:creator>") && package.opf.contains("Strindberg, August"));
-        assert!(package.opf.contains("name=\"calibre:series\" content=\"Samlade &lt;verk&gt;\"") && package.opf.contains("content=\"2.5\""));
+        assert!(
+            package.opf.contains("name=\"calibre:series\" content=\"Samlade &lt;verk&gt;\"") && package.opf.contains("content=\"2.5\"")
+        );
         assert!(package.opf.contains("property=\"belongs-to-collection\"") && package.opf.contains("property=\"group-position\">2.5<"));
         // The other entries are untouched, and mimetype is still first.
         assert!(mimetype_first(&out));
@@ -1449,7 +1474,12 @@ pub(crate) mod tests {
         let none = Meta { series: None, series_index: None, ..joined };
         let out3 = write_metadata(&out2, &none).unwrap().unwrap();
         let opf = load(&out3).unwrap().opf;
-        assert!(!opf.contains("calibre:series") && !opf.contains("belongs-to-collection") && !opf.contains("group-position") && !opf.contains("collection-type"));
+        assert!(
+            !opf.contains("calibre:series")
+                && !opf.contains("belongs-to-collection")
+                && !opf.contains("group-position")
+                && !opf.contains("collection-type")
+        );
         assert!(write_metadata(&out3, &none).unwrap().is_none());
     }
 
@@ -1457,7 +1487,8 @@ pub(crate) mod tests {
     fn metadata_goes_into_a_file_that_lacks_the_elements() {
         let opf = r#"<opf:package xmlns:opf="http://www.idpf.org/2007/opf" version="2.0"><opf:metadata></opf:metadata><opf:manifest><opf:item id="one" href="one.xhtml" media-type="application/xhtml+xml"/></opf:manifest><opf:spine><opf:itemref idref="one"/></opf:spine></opf:package>"#;
         let bytes = build(opf, &[("one.xhtml", CHAPTER)], true);
-        let meta = Meta { title: "Ny titel", author: Some("Någon"), language: Some("sv"), series: Some("Serien"), series_index: Some(3.0) };
+        let meta =
+            Meta { title: "Ny titel", author: Some("Någon"), language: Some("sv"), series: Some("Serien"), series_index: Some(3.0) };
         let out = write_metadata(&bytes, &meta).unwrap().unwrap();
         let package = load(&out).unwrap();
         assert!(package.opf.contains("<dc:title xmlns:dc=\"http://purl.org/dc/elements/1.1/\">Ny titel</dc:title>"));
@@ -1507,7 +1538,11 @@ pub(crate) mod tests {
         assert!(!codes(&inspect(&out).unwrap()).contains(&"cover_unmarked"));
 
         // An EPUB 2 file is right as it is, and so is one with both markings.
-        let epub2 = build(&UNMARKED_COVER_OPF.replace(r#"version="3.0""#, r#"version="2.0""#), &[("one.xhtml", CHAPTER), ("nav.xhtml", CHAPTER), ("images/cover.jpg", "jpeg bytes")], true);
+        let epub2 = build(
+            &UNMARKED_COVER_OPF.replace(r#"version="3.0""#, r#"version="2.0""#),
+            &[("one.xhtml", CHAPTER), ("nav.xhtml", CHAPTER), ("images/cover.jpg", "jpeg bytes")],
+            true,
+        );
         assert!(!codes(&inspect(&epub2).unwrap()).contains(&"cover_unmarked"));
         assert!(!codes(&inspect(&healthy()).unwrap()).contains(&"cover_unmarked"));
     }
@@ -1575,7 +1610,10 @@ pub(crate) mod tests {
         assert!(!claims_copyright(&with("<dc:rights>Public domain in the USA.</dc:rights>", "Copyright laws are changing.")));
         assert!(!claims_copyright(&with("<dc:rights>© 2020 A. Author, CC BY 4.0</dc:rights>", "Text")));
         // Without a statement that says either, the pages decide.
-        assert!(claims_copyright(&with("<dc:rights>Sven Delblancs efterlevande 1981</dc:rights>", "&#169; N&#229;gon 1981. Alla r&#228;ttigheter f&#246;rbeh&#229;llna.")));
+        assert!(claims_copyright(&with(
+            "<dc:rights>Sven Delblancs efterlevande 1981</dc:rights>",
+            "&#169; N&#229;gon 1981. Alla r&#228;ttigheter f&#246;rbeh&#229;llna."
+        )));
         assert!(claims_copyright(&with("", "First published 2006. All rights reserved.")));
         assert!(!claims_copyright(&with("", "This eBook is for the use of anyone anywhere. Project Gutenberg. Copyright status: free.")));
         assert!(!claims_copyright(&with("", "Det var en gång.")));
@@ -1590,7 +1628,10 @@ pub(crate) mod tests {
         assert_eq!(with_attr("<spine>", "toc", "ncx"), r#"<spine toc="ncx">"#);
         assert_eq!(with_attr("<item id=\"a\" />", "properties", "nav"), r#"<item id="a" properties="nav"/>"#);
         let found = tags("<a x='>'><!-- <b> --><![CDATA[<c>]]><d/></a>");
-        assert_eq!(found.iter().map(|t| (t.name.as_str(), t.kind)).collect::<Vec<_>>(), [("a", Kind::Open), ("d", Kind::Empty), ("a", Kind::Close)]);
+        assert_eq!(
+            found.iter().map(|t| (t.name.as_str(), t.kind)).collect::<Vec<_>>(),
+            [("a", Kind::Open), ("d", Kind::Empty), ("a", Kind::Close)]
+        );
         assert_eq!(resolve("OEBPS/text/", "../img/a%20b.png#f").as_deref(), Some("OEBPS/img/a b.png"));
         assert_eq!(resolve("OEBPS/", "https://example.org/x"), None);
         assert_eq!(resolve("OEBPS/", "mailto:a@b.c"), None);
@@ -1606,7 +1647,8 @@ pub(crate) mod tests {
             let mut changes = Changes::default();
             changes.files.insert(
                 "META-INF/encryption.xml".into(),
-                format!("<encryption><EncryptedData><EncryptionMethod Algorithm=\"{algorithm}\"/></EncryptedData></encryption>").into_bytes(),
+                format!("<encryption><EncryptedData><EncryptionMethod Algorithm=\"{algorithm}\"/></EncryptedData></encryption>")
+                    .into_bytes(),
             );
             rewrite(&base, &changes).unwrap()
         };
