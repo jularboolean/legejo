@@ -4,6 +4,13 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## 1.51.1 (2026-12-06)
+
+- **rsa 0.10.** The federation signs its requests with the instance's
+  private key, and rsa 0.9 leaked timing information about that key (the
+  Marvin attack, RUSTSEC-2023-0071). Keys made by earlier versions keep
+  working.
+
 ## 1.51.0 (2026-12-06)
 
 - **Listen on a unix socket.** `LEGEJO_ADDR` can now be a path to a unix
