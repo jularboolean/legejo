@@ -4,6 +4,14 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## 1.51.0 (2026-12-06)
+
+- **Listen on a unix socket.** `LEGEJO_ADDR` can now be a path to a unix
+  socket, an abstract socket (`@name`), or a socket handed over by systemd
+  socket activation (`sd-listen`), besides `ip:port`. `legejo healthcheck`
+  reaches the server over a unix socket too. Thanks to @quantenzitrone.
+- **DOMPurify 3.5.0**, with fixes for two security advisories.
+
 ## 1.50.3 (2026-12-06)
 
 - **A warning when a setting is given twice.** When both `NAME` and
