@@ -74,7 +74,8 @@ and the browser shows the ordinary login.</p>""",
 the password on the <strong>Account</strong> page instead. Any setting can be read from a file by
 adding <code>_FILE</code> to its name, for example
 <code>LEGEJO_ADMIN_PASSWORD_FILE=/run/secrets/admin</code>, which is how Docker and Kubernetes
-secrets are meant to be used. Under systemd, a credential works the same way:
+secrets are meant to be used. If both are set, the plain variable wins and the log warns about
+it. Under systemd, a credential works the same way:
 <code>LoadCredential=admin-pass:/etc/legejo/admin-pass</code> with
 <code>Environment=LEGEJO_ADMIN_PASSWORD_FILE=%d/admin-pass</code>, where <code>%d</code> is the
 credentials directory.</p>"""),

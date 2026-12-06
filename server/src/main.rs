@@ -521,6 +521,7 @@ async fn main() -> anyhow::Result<()> {
         Some("json") => tracing_subscriber::fmt().json().with_env_filter(filter).init(),
         _ => tracing_subscriber::fmt().with_ansi(ansi).with_env_filter(filter).init(),
     }
+    settings::warn_shadowed_files();
     let settings = settings::Settings::from_env()?;
 
     let data_dir = PathBuf::from(settings::var("LEGEJO_DATA_DIR")?.unwrap_or_else(|| "data".into()));

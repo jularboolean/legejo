@@ -2,7 +2,8 @@
 //!
 //! Secrets may come from files: for any variable NAME, NAME_FILE names a
 //! file holding the value (Docker/Kubernetes secrets), used when NAME itself
-//! is unset.
+//! is unset. When both are set, NAME wins; `warn_shadowed_files` says so in
+//! the log at startup.
 
 use std::path::PathBuf;
 
@@ -38,6 +39,28 @@ pub fn var_lossy(name: &str) -> Option<String> {
         tracing::error!("{e:#}");
         None
     })
+}
+
+/// Variables set both as NAME and as NAME_FILE. NAME wins, so the file is
+/// not read; sorted by name.
+pub fn shadowed_files() -> Vec<String> {
+    let mut names: Vec<String> = std::env::vars_os()
+        .filter_map(|(key, value)| {
+            let key = key.into_string().ok()?;
+            let name = key.strip_suffix("_FILE")?;
+            (!name.is_empty() && !value.is_empty() && std::env::var_os(name).is_some_and(|v| !v.is_empty())).then(|| name.to_string())
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+/// A warning in the log for every NAME_FILE that is ignored because NAME
+/// is set too.
+pub fn warn_shadowed_files() {
+    for name in shadowed_files() {
+        tracing::warn!("both {name} and {name}_FILE are set; {name} is used and the file is not read");
+    }
 }
 
 /// "1", "true", "yes", "on" (any case).
@@ -315,8 +338,10 @@ mod tests {
         // The plain variable wins.
         std::env::set_var("LEGEJO_TEST_A", "direct");
         assert_eq!(var("LEGEJO_TEST_A").unwrap().as_deref(), Some("direct"));
+        assert!(shadowed_files().contains(&"LEGEJO_TEST_A".to_string()));
         std::env::set_var("LEGEJO_TEST_B_FILE", dir.join("missing"));
         assert!(var("LEGEJO_TEST_B").is_err());
+        assert!(!shadowed_files().contains(&"LEGEJO_TEST_B".to_string()), "a file alone is not shadowed");
         assert_eq!(var("LEGEJO_TEST_C").unwrap(), None);
         std::env::set_var("LEGEJO_TEST_D", "x");
         assert!(number("LEGEJO_TEST_D", 1).is_err());

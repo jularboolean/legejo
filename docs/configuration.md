@@ -99,7 +99,9 @@ Everything is configured with environment variables, and all of them are
 optional. Any variable can instead be read from a file by appending `_FILE` to
 its name (for example `LEGEJO_ADMIN_PASSWORD_FILE=/run/secrets/admin`), which
 works with Docker and Kubernetes secrets. This includes the S3 keys
-(`AWS_ACCESS_KEY_ID_FILE`, `AWS_SECRET_ACCESS_KEY_FILE`). Under systemd, point
+(`AWS_ACCESS_KEY_ID_FILE`, `AWS_SECRET_ACCESS_KEY_FILE`). When both `NAME` and
+`NAME_FILE` are set, `NAME` wins and the file is not read; the log says so at
+startup. Under systemd, point
 the variable at a credential:
 
 ```ini
