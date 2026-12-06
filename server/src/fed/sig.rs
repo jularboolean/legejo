@@ -11,22 +11,22 @@ use base64::Engine;
 use rsa::pkcs1v15::{Signature, SigningKey, VerifyingKey};
 use rsa::pkcs8::{DecodePrivateKey, DecodePublicKey, EncodePrivateKey, EncodePublicKey, LineEnding};
 use rsa::signature::{SignatureEncoding, Signer, Verifier};
-use rsa::{RsaPrivateKey, RsaPublicKey};
+use rsa::{PrivateKey, PublicKey};
 use sha2::{Digest, Sha256};
 
 const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STANDARD;
 
 /// The actor's key pair, created on first use (RSA 2048, stored in ap_keys
 /// so database backups include it). Returns (private key, public PEM).
-pub async fn key_for(state: &AppState, actor_iri: &str) -> anyhow::Result<(RsaPrivateKey, String)> {
+pub async fn key_for(state: &AppState, actor_iri: &str) -> anyhow::Result<(PrivateKey, String)> {
     let row: Option<(String, String)> = sqlx::query_as("SELECT private_pem, public_pem FROM ap_keys WHERE actor_iri = $1")
         .bind(actor_iri)
         .fetch_optional(&state.db)
         .await?;
     if let Some((private_pem, public_pem)) = row {
-        return Ok((RsaPrivateKey::from_pkcs8_pem(&private_pem)?, public_pem));
+        return Ok((PrivateKey::from_pkcs8_pem(&private_pem)?, public_pem));
     }
-    let key = tokio::task::spawn_blocking(|| RsaPrivateKey::new(&mut rand::thread_rng(), 2048)).await??;
+    let key = tokio::task::spawn_blocking(|| PrivateKey::new(&mut getrandom::SysRng, 2048)).await??;
     let private_pem = key.to_pkcs8_pem(LineEnding::LF)?.to_string();
     let public_pem = key.to_public_key().to_public_key_pem(LineEnding::LF)?;
     // Two first requests may race; whoever loses reads the winner's key.
@@ -38,11 +38,11 @@ pub async fn key_for(state: &AppState, actor_iri: &str) -> anyhow::Result<(RsaPr
         .await?;
     let (private_pem, public_pem): (String, String) =
         sqlx::query_as("SELECT private_pem, public_pem FROM ap_keys WHERE actor_iri = $1").bind(actor_iri).fetch_one(&state.db).await?;
-    Ok((RsaPrivateKey::from_pkcs8_pem(&private_pem)?, public_pem))
+    Ok((PrivateKey::from_pkcs8_pem(&private_pem)?, public_pem))
 }
 
-pub fn parse_public_pem(pem: &str) -> Option<RsaPublicKey> {
-    RsaPublicKey::from_public_key_pem(pem.trim()).ok().or_else(|| rsa::pkcs1::DecodeRsaPublicKey::from_pkcs1_pem(pem.trim()).ok())
+pub fn parse_public_pem(pem: &str) -> Option<PublicKey> {
+    PublicKey::from_public_key_pem(pem.trim()).ok().or_else(|| rsa::pkcs1::DecodeRsaPublicKey::from_pkcs1_pem(pem.trim()).ok())
 }
 
 pub fn digest_header(body: &[u8]) -> String {
@@ -51,7 +51,7 @@ pub fn digest_header(body: &[u8]) -> String {
 
 /// The headers to add to an outgoing request: Date, (Digest), Signature.
 /// `host` is the URL's host as sent in the Host header.
-pub fn sign(method: &str, url: &reqwest::Url, body: Option<&[u8]>, key_id: &str, key: &RsaPrivateKey) -> Vec<(&'static str, String)> {
+pub fn sign(method: &str, url: &reqwest::Url, body: Option<&[u8]>, key_id: &str, key: &PrivateKey) -> Vec<(&'static str, String)> {
     let date = httpdate::fmt_http_date(std::time::SystemTime::now());
     let host = match url.port() {
         Some(p) => format!("{}:{p}", url.host_str().unwrap_or("")),
@@ -210,8 +210,23 @@ mod tests {
     use super::*;
     use axum::http::{HeaderMap, HeaderName, HeaderValue};
 
-    fn key() -> RsaPrivateKey {
-        RsaPrivateKey::new(&mut rand::thread_rng(), 2048).unwrap()
+    fn key() -> PrivateKey {
+        PrivateKey::new(&mut getrandom::SysRng, 2048).unwrap()
+    }
+
+    /// A key stored by an earlier version (PKCS#8 PEM, made here with
+    /// OpenSSL for this test only) still loads, and signs exactly as OpenSSL
+    /// does: PKCS#1 v1.5 signatures are deterministic.
+    #[test]
+    fn a_stored_key_signs_as_openssl_does() {
+        const PEM: &str = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCdpMEyIMsn8VVg\nx0t3M6pulKreC2etQUMzCSrAobhK94DG8ov+U5c8ongI9touOr+unqyc89saFd74\nqxdqG7+bkTbNsf+hL7GtMnhPt4fewR02IbwG0pvjBZWFQmhWwaiwQ9loa/Dgi22T\nRxoqmNNOgOnuwQMVvRpz0EaXkqbC5+HEoB5EDjidiAR00qY0wpniPwSwGfOXwwXa\nhJu/n7KGpBKV+zEMLW7bh3hucb1ImsnY/faXXT0hL12wc1QdCaswuPWaSlnZ6SXn\nXvRyFu2xBMM1V9hGi2obwi5CuUpqBTlISouubA20Nbga3bYF/CEWvq/M2/UsSTPP\nH8OymXRjAgMBAAECggEAFC4iky2yhAb3VH++r+A7yZMbenhASeQIW7CpOeaZ5nLf\nl9g1xpVhz1/G+PLMxE09+3cRhrgKzMCO/gs84JbzxNDmkJdgL3yhBJho4V+Ps5rK\nCANyg/cTAJFW7iutmqmI1COjYaQrvjrrCIb6GQjeR/blu2wW3oIKMFgxqTabRWjh\nRPuCveWZEHPEQEk3GQAoU7L+pdkhxf/MJgEwVzTKo7axELNxa+YbnRnBSgOK9EfY\nl7iZvlqvoZ9ZMpJeF0a4fHDDXh/3l/qoNYHnYNDeElmooeNMt6thPzPxHzmTwW3z\nCvAKAXa+09CbzqYK0kfEvh0S9a2AbetYTNpxAFbLvQKBgQDKmNfWR110rQEl84o4\n7Vsb98f4NB/V6WDx3GcBli1IIGv76E3/y/zn1NhdkR2NLBPKLws1WDocg138pvwT\n+ib6KPbEcV/2mT4IgashcUnYNYtv6Pt7mLRJ+q/LouqcglE/sGJjyoptwgMUHvGI\nGKq8ZSBPIgBOOh4y6+Own3lhzwKBgQDHMnjBBmYg5mLPbehHnh5DQaZhlAtWayhq\nsJ07rW7CNEHMhEDJVsjW4DG1q7uh64cEjzJROtojN04742HHWyzJnrSSv4JEIS9r\nU2vAu8z7BQ5XuLBRqhGfwLt4c8D6njAP9r4vYZ+NaCM+CwghpoG2SvGKzM5vqApQ\n3/o+iKhNLQKBgF29GGihvoEEpzpbE8JBOF2ZaOHTpENCZ0Og+dwHE06DCdOVabmI\nNa1CkxW/1g+CrGlpGOOGveSBd9Q1ov7PSIeIupyr5H3h64zeCkM/+q3aIHkYMHvA\nbPKp1fr/l1PxDAzO3MdVaHVeRjRiGNkiqKTgmXFjxwZq55wh/sizEOOLAoGBAIdY\n4fe101rzb5wlv7g51bI5P0X6A6IaeYHUs2FDPIi0XSkLi8HCOADYoK4iHAGvOTR9\n3+CVrnZTM9M5csy0RMBSF7vGaErGiaPRMNvqPyMoklBEa3lxpzv3BuqXLD6dkWan\nbx5epLy+T4Pulv3WVzh3v5tiAbqYYToGldA7pq+ZAoGAYJ0jGW9vum6xFduLrEf7\niEyivnixVJQJIa6E3e4VMpSKnEqh8CLC6+VPgJMQX0q+MOMseqwand+tRofxkZDV\nMYXZDwC6AGFY0Du2X/Uc2eGdzczSGkxZgbfaIGCotgucwpby0Bd8mSe3wgXJk+xR\n9zCrgIaaNyoGz4KzVnWX/6M=\n-----END PRIVATE KEY-----";
+        const OPENSSL_SIGNATURE: &str = "Ri6Px5SkBEFBiRCDVZl0dxXFd/jhwveRfAGvs4YF4zd7m9wleCAqXKyb2vDpc2QpSxQSSmTJiwVjNkE+r0MQdDhpGWNLPh1kzCMyeHXykg/1nEWSLm2P0azL0wmJv+QKeJ8UPo9ZnihCBZJV86JT6k00oM13WUX002rzEqz5QCPlN1Rl0vhziqrGK4FdsSfN5zHUJ39/DKmMivcl3CXwWUpP5pvJNZxA7lUZOR0gcW8FEZ2mZosH3W8ze83Ih+0VoLnajGAEtu6bnfVZew4usuFD9z5Ui5FQo/1DInkMNWGYOPXuhsLnVzu/cHnq0VkiGjXRqKQaWFAV+RuYlC2r+A==";
+        use base64::Engine;
+        let key = PrivateKey::from_pkcs8_pem(PEM).unwrap();
+        let signature = SigningKey::<Sha256>::new(key.clone()).sign(b"legejo signs this");
+        assert_eq!(base64::engine::general_purpose::STANDARD.encode(signature.to_bytes()), OPENSSL_SIGNATURE);
+        let openssl = Signature::try_from(base64::engine::general_purpose::STANDARD.decode(OPENSSL_SIGNATURE).unwrap().as_slice()).unwrap();
+        assert!(VerifyingKey::<Sha256>::new(key.to_public_key()).verify(b"legejo signs this", &openssl).is_ok());
     }
 
     fn headers_of(signed: &[(&'static str, String)], host: &str) -> HeaderMap {

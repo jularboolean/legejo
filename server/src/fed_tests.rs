@@ -273,7 +273,7 @@ mod requests {
     async fn an_incoming_follow_from_an_undecided_instance_is_recorded() {
         let (app, db, _) = local_instance().await;
         let admin = admin(&db).await;
-        let key = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 2048).unwrap();
+        let key = rsa::PrivateKey::new(&mut getrandom::SysRng, 2048).unwrap();
         let actor = "http://127.0.0.1:9/ap/actor";
         let body = json!({
             "id": "http://127.0.0.1:9/ap/follows/1", "type": "Follow", "actor": actor,
@@ -308,7 +308,7 @@ mod requests {
         let (app, db, _) = local_instance().await;
         let admin = admin(&db).await;
         set_mode(&db, "open").await;
-        let key = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 2048).unwrap();
+        let key = rsa::PrivateKey::new(&mut getrandom::SysRng, 2048).unwrap();
         // Port 9 answers nothing: a fetch of the key would fail.
         let actor = "http://127.0.0.1:9/users/gone";
         let post = |body: String| {

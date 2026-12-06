@@ -41,7 +41,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use rsa::pkcs1v15::{Signature, VerifyingKey};
 use rsa::signature::Verifier;
-use rsa::{BigUint, RsaPublicKey};
+use rsa::{BoxedUint, PublicKey};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -726,8 +726,8 @@ pub(crate) fn verify_id_token(
     let (Some(n), Some(e)) = (&jwk.n, &jwk.e) else {
         return Err(TokenError::UnknownKey);
     };
-    let key =
-        RsaPublicKey::new(BigUint::from_bytes_be(&decode(n)?), BigUint::from_bytes_be(&decode(e)?)).map_err(|_| TokenError::UnknownKey)?;
+    let key = PublicKey::new(BoxedUint::from_be_slice_vartime(&decode(n)?), BoxedUint::from_be_slice_vartime(&decode(e)?))
+        .map_err(|_| TokenError::UnknownKey)?;
     let signature = Signature::try_from(decode(s)?.as_slice()).map_err(|_| TokenError::Malformed)?;
     VerifyingKey::<Sha256>::new(key).verify(format!("{h}.{p}").as_bytes(), &signature).map_err(|_| TokenError::BadSignature)?;
 
@@ -784,23 +784,23 @@ pub(crate) mod test_support {
     use rsa::pkcs1v15::SigningKey;
     use rsa::signature::{SignatureEncoding, Signer};
     use rsa::traits::PublicKeyParts;
-    use rsa::RsaPrivateKey;
+    use rsa::PrivateKey;
 
     pub struct TestKey {
-        key: RsaPrivateKey,
+        key: PrivateKey,
     }
 
     impl TestKey {
         pub fn new() -> TestKey {
-            TestKey { key: RsaPrivateKey::new(&mut rand::thread_rng(), 2048).unwrap() }
+            TestKey { key: PrivateKey::new(&mut getrandom::SysRng, 2048).unwrap() }
         }
 
         pub fn jwks_json(&self, kid: &str) -> Value {
             let public = self.key.to_public_key();
             json!({ "keys": [{
                 "kty": "RSA", "kid": kid, "use": "sig", "alg": "RS256",
-                "n": URL_SAFE_NO_PAD.encode(public.n().to_bytes_be()),
-                "e": URL_SAFE_NO_PAD.encode(public.e().to_bytes_be()),
+                "n": URL_SAFE_NO_PAD.encode(public.n().to_be_bytes_trimmed_vartime()),
+                "e": URL_SAFE_NO_PAD.encode(public.e().to_be_bytes_trimmed_vartime()),
             }]})
         }
 
