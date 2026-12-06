@@ -127,10 +127,7 @@ use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::Router;
 use sqlx::AnyPool;
-use std::any::Any;
-use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::str::FromStr;
 use tokio_listener::ListenerAddress;
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
@@ -465,7 +462,13 @@ pub(crate) fn serve_web(app: Router, web_dir: &std::path::Path) -> Router {
 async fn main() -> anyhow::Result<()> {
     if std::env::args().nth(1).as_deref() == Some("healthcheck") {
         let listen = settings::var("LEGEJO_ADDR")?.unwrap_or_else(|| "127.0.0.1:3000".into());
-        let ok = healthcheck::target(&listen).is_some_and(healthcheck::healthy);
+        let ok = match healthcheck::target(&listen) {
+            Ok(target) => healthcheck::healthy(&target),
+            Err(e) => {
+                eprintln!("{e}");
+                false
+            }
+        };
         std::process::exit(if ok { 0 } else { 1 });
     }
     if std::env::args().nth(1).as_deref() == Some("reset-password") {
