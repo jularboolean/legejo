@@ -4,6 +4,12 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## 1.51.2 (2026-12-07)
+
+- **Dates in one style.** "Added" on the book page, "since" in Admin →
+  Users, the federation admin and the fediverse page showed raw ISO dates;
+  they now read like every other date in the web (`7 Dec 2026`).
+
 ## 1.51.1 (2026-12-06)
 
 - **rsa 0.10.** The federation signs its requests with the instance's
