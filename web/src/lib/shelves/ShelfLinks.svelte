@@ -5,6 +5,7 @@
 	import { Check, Copy, Link, X } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
 	import { getLocale, t } from '#lib/i18n';
+	import { dateLocale } from '#lib/dates';
 	import type { ShelfLink } from '#lib/types';
 
 	let { shelfId }: { shelfId: number } = $props();
@@ -17,7 +18,7 @@
 	let copied = $state<number | null>(null);
 	let removing = $state<ShelfLink | null>(null);
 
-	const fmt = $derived(new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), { dateStyle: 'medium' }));
+	const fmt = $derived(new Intl.DateTimeFormat(dateLocale(getLocale()), { dateStyle: 'medium' }));
 	const address = (link: ShelfLink) => `${location.origin}/api/opds/shared/${link.token}`;
 	const expired = (link: ShelfLink) => link.expires_at !== null && new Date(link.expires_at).getTime() <= Date.now();
 

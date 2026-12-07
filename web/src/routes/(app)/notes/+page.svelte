@@ -10,6 +10,7 @@
 	import ShareQuote from '#lib/ShareQuote.svelte';
 	import { cover } from '#lib/cover';
 	import { getLocale, t } from '#lib/i18n';
+	import { dateLocale } from '#lib/dates';
 	import { byBook, placeLine, search, type Note } from '#lib/notes';
 	import type { PageData } from './$types';
 
@@ -24,7 +25,7 @@
 	// Highlights a Kobo removed, for 30 days.
 	let trashBusy = $state<number | null>(null);
 	let trashError = $state('');
-	const fmtDay = $derived(new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), { dateStyle: 'medium' }));
+	const fmtDay = $derived(new Intl.DateTimeFormat(dateLocale(getLocale()), { dateStyle: 'medium' }));
 
 	async function fromTrash(id: number, how: 'restore' | 'purge') {
 		trashBusy = id;

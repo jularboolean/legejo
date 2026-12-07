@@ -13,6 +13,7 @@
 	import { startOver } from '#lib/offline/newVersion';
 	import { availability } from '#lib/offline/store';
 	import { LANGUAGES, getLocale, setLocale, t } from '#lib/i18n';
+	import { dateLocale } from '#lib/dates';
 	import type { Account, KoboDevices } from '#lib/types';
 	import type { PageData } from './$types';
 
@@ -70,7 +71,7 @@
 			})
 			.catch(() => {});
 	});
-	const dateFmt = $derived(new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), { dateStyle: 'medium', timeStyle: 'short' }));
+	const dateFmt = $derived(new Intl.DateTimeFormat(dateLocale(getLocale()), { dateStyle: 'medium', timeStyle: 'short' }));
 	function syncParts(sync: NonNullable<KoboDevices['last_sync']>): string {
 		const parts = [
 			sync.new ? t('kobo.syncNew', { count: sync.new }) : '',

@@ -3,6 +3,7 @@
 	import { BookCheck, Download, FileJson, FileSpreadsheet, PackageOpen, Trash2 } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
 	import { getLocale, t } from '#lib/i18n';
+	import { dateLocale } from '#lib/dates';
 
 	type Export = {
 		id: number;
@@ -28,7 +29,7 @@
 		return `${Math.max(1, Math.round(bytes / 1024))} kB`;
 	}
 	const fmtDate = $derived(
-		new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), { dateStyle: 'long' })
+		new Intl.DateTimeFormat(dateLocale(getLocale()), { dateStyle: 'long' })
 	);
 
 	async function refresh() {

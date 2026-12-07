@@ -2,7 +2,8 @@
 	import { invalidateAll } from '$app/navigation';
 	import { Ban, Check, Search, Trash2 } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
-	import { t } from '#lib/i18n';
+	import { getLocale, t } from '#lib/i18n';
+	import { formatDate, formatDateTime } from '#lib/dates';
 	import type {
 		FedAdminSettings,
 		FedInstance,
@@ -230,10 +231,10 @@
 	}
 
 	function day(ts: string | null): string {
-		return ts ? ts.slice(0, 10) : '—';
+		return ts ? formatDate(ts, getLocale()) : '—';
 	}
 	function minute(ts: string): string {
-		return ts.replace('T', ' ').slice(0, 16);
+		return formatDateTime(ts, getLocale());
 	}
 </script>
 

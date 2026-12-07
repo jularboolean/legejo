@@ -2,6 +2,7 @@
 	import { Check, Copy, Plus, Trash2 } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
 	import { getLocale, t } from '#lib/i18n';
+	import { dateLocale } from '#lib/dates';
 
 	type AppPassword = { id: number; name: string; created_at: string; last_used_at: string | null };
 
@@ -13,7 +14,7 @@
 	let removing = $state<AppPassword | null>(null);
 	let errorMsg = $state('');
 
-	const fmt = $derived(new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), { dateStyle: 'medium' }));
+	const fmt = $derived(new Intl.DateTimeFormat(dateLocale(getLocale()), { dateStyle: 'medium' }));
 
 	async function load() {
 		const res = await fetch('/api/account/app-passwords');

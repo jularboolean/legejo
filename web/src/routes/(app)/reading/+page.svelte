@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { getLocale, t } from '#lib/i18n';
+	import { dateLocale } from '#lib/dates';
 	import { formatLength } from '#lib/audio';
 	import { languageLabel } from '#lib/library';
 	import ReadingRow from '#lib/library/ReadingRow.svelte';
@@ -13,7 +14,7 @@
 	const ROW = 12;
 	const percentRead = $derived(s.total ? Math.round((s.finished.length / s.total) * 100) : 0);
 
-	const monthFmt = $derived(new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), { month: 'short' }));
+	const monthFmt = $derived(new Intl.DateTimeFormat(dateLocale(getLocale()), { month: 'short' }));
 	const max = (xs: number[]) => Math.max(1, ...xs);
 
 	function show(status: string) {

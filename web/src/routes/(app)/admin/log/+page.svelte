@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import Tabs from '#lib/Tabs.svelte';
 	import { getLocale, t, type MessageKey } from '#lib/i18n';
+	import { dateLocale } from '#lib/dates';
 	import { LOG_GROUPS, logActor, logText, type LogEntry, type LogPage } from '#lib/logText';
 	import type { PageData } from './$types';
 
@@ -46,7 +47,7 @@
 		goto(action ? `/admin/log?action=${action}` : '/admin/log');
 	}
 
-	const locale = $derived(getLocale() === 'en' ? 'en-GB' : getLocale());
+	const locale = $derived(dateLocale(getLocale()));
 	const fmtTime = $derived(new Intl.DateTimeFormat(locale, { timeStyle: 'short' }));
 	const fmtDay = $derived(new Intl.DateTimeFormat(locale, { dateStyle: 'full' }));
 

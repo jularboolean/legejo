@@ -1,3 +1,5 @@
+import { dateLocale } from './dates';
+
 // Book dates on the web side, mirroring server/src/pubdate.rs: `published`
 // (this edition) is "YYYY" or "YYYY-MM-DD"; `first_published` is a year.
 
@@ -23,7 +25,7 @@ export function normalizePublished(raw: string | null | undefined): string | nul
 export function formatPublished(published: string, locale: string): string {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(published)) return published;
 	const [y, m, d] = published.split('-').map(Number);
-	return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+	return new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' }).format(
 		new Date(Date.UTC(y, m - 1, d))
 	);
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ArrowLeft } from '@lucide/svelte';
 	import { getLocale, t } from '#lib/i18n';
+	import { dateLocale } from '#lib/dates';
 	import { eventText, fromElsewhere, type ShelfEvent, type ShelfEventPage } from '#lib/shelfEvents';
 	import type { PageData } from './$types';
 
@@ -41,7 +42,7 @@
 		}
 	}
 
-	const locale = $derived(getLocale() === 'en' ? 'en-GB' : getLocale());
+	const locale = $derived(dateLocale(getLocale()));
 	const fmtTime = $derived(new Intl.DateTimeFormat(locale, { timeStyle: 'short' }));
 	const fmtDay = $derived(new Intl.DateTimeFormat(locale, { dateStyle: 'full' }));
 

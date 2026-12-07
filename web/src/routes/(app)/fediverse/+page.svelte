@@ -5,6 +5,7 @@
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
 	import { fedHost, formatSize } from '#lib/fed';
 	import { getLocale, t } from '#lib/i18n';
+	import { formatDate } from '#lib/dates';
 	import {
 		SHARED_SORT_KEYS,
 		languageLabel,
@@ -390,7 +391,7 @@
 						<p class="hint warn state-note">
 							{t('fed.unreachableHint', {
 								domain: fedHost(selected.actor),
-								date: selected.unreachable_since.slice(0, 10)
+								date: formatDate(selected.unreachable_since, getLocale())
 							})}
 						</p>
 					{:else if selected.state === 'pending'}

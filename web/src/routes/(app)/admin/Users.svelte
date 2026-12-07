@@ -3,7 +3,8 @@
 	import { BookOpen, Library, Mail, ShieldCheck } from '@lucide/svelte';
 	import Avatar from '#lib/Avatar.svelte';
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
-	import { t } from '#lib/i18n';
+	import { getLocale, t } from '#lib/i18n';
+	import { formatDate } from '#lib/dates';
 	import type { AdminUserRow } from '#lib/types';
 	import Invite from './Invite.svelte';
 
@@ -127,7 +128,7 @@
 						{#if user.email}<span><Mail size={12} /> {user.email}</span>{/if}
 						<span><BookOpen size={12} /> {t('adminUsers.books', { count: user.book_count })}</span>
 						<span><Library size={12} /> {t('adminUsers.shelves', { count: user.shelf_count })}</span>
-						<span>{t('adminUsers.since', { date: user.created_at.slice(0, 10) })}</span>
+						<span>{t('adminUsers.since', { date: formatDate(user.created_at, getLocale()) })}</span>
 					</div>
 					{#if user.invited}
 						<div class="invite-actions">

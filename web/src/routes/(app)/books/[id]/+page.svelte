@@ -7,6 +7,7 @@
 	import { formatLength } from '#lib/audio';
 	import { canRepair, fixedList, issueText, needsAttention } from '#lib/health';
 	import { getLocale, t } from '#lib/i18n';
+	import { dateLocale, formatDate } from '#lib/dates';
 	import { onOpenLibrary } from '#lib/library';
 	import { splitAuthors } from '#lib/library/authors';
 	import { authorYears, yearsText, type Years } from '#lib/library/authorYears';
@@ -87,7 +88,7 @@
 		}
 		readBusy = false;
 	}
-	const readDateFmt = $derived(new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), { dateStyle: 'medium' }));
+	const readDateFmt = $derived(new Intl.DateTimeFormat(dateLocale(getLocale()), { dateStyle: 'medium' }));
 
 	let kindleState = $state<'idle' | 'sending' | 'sent'>('idle');
 	let kindleError = $state('');
@@ -526,7 +527,7 @@
 					{/if}
 				</dd>
 			{/if}
-			<dt>{t('book.added')}</dt><dd>{book.created_at.slice(0, 10)}</dd>
+			<dt>{t('book.added')}</dt><dd>{formatDate(book.created_at, getLocale())}</dd>
 		</dl>
 
 		{#if data.words}<Vocabulary bookId={book.id} part="stats" />{/if}
