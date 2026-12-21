@@ -37,6 +37,97 @@ const HAS_TEXT: &str = "format IN ('epub', 'pdf')";
 /// which the indexed text never holds).
 const MARK_START: char = '\u{E000}';
 const MARK_END: char = '\u{E001}';
+/// Where the worker has looked for CJK text stored before it was indexed
+/// one character at a time (SQLite; `fill_cjk`).
+const CJK_CHECKED: &str = "fulltext_cjk_checked";
+
+// ---------------------------------------------------------------------------
+// Scripts written without spaces: Chinese characters and Japanese kana. The
+// databases keep a run of them as one word, so only its start could be found;
+// the index sees each character as a word of its own instead, and a search
+// for several is a phrase of them in a row.
+
+/// The CJK characters, as ranges. The Postgres migration that marks such text
+/// for indexing again (0041_cjk_text.sql) lists the same ranges.
+const CJK_RANGES: &[(char, char)] = &[
+    ('\u{3040}', '\u{30FF}'),   // Hiragana, Katakana
+    ('\u{31F0}', '\u{31FF}'),   // Katakana Phonetic Extensions
+    ('\u{3400}', '\u{4DBF}'),   // CJK Extension A
+    ('\u{4E00}', '\u{9FFF}'),   // CJK Unified Ideographs
+    ('\u{F900}', '\u{FAFF}'),   // CJK Compatibility Ideographs
+    ('\u{FF66}', '\u{FF9D}'),   // Halfwidth Katakana
+    ('\u{20000}', '\u{2FA1F}'), // CJK Extensions B–F, Compatibility Supplement
+    ('\u{30000}', '\u{323AF}'), // CJK Extensions G–H
+];
+
+pub(crate) fn is_cjk(c: char) -> bool {
+    CJK_RANGES.iter().any(|&(lo, hi)| (lo..=hi).contains(&c))
+}
+
+/// The text as the index sees it: a space on each side of every CJK
+/// character ("宝玉看见" → " 宝  玉  看  见 ").
+pub(crate) fn spaced(text: &str) -> std::borrow::Cow<'_, str> {
+    if !text.chars().any(is_cjk) {
+        return std::borrow::Cow::Borrowed(text);
+    }
+    let mut out = String::with_capacity(text.len() * 2);
+    for c in text.chars() {
+        if is_cjk(c) {
+            out.push(' ');
+            out.push(c);
+            out.push(' ');
+        } else {
+            out.push(c);
+        }
+    }
+    std::borrow::Cow::Owned(out)
+}
+
+/// CJK punctuation and full-width forms ("。", "，"), which stand next to
+/// the characters without a space too.
+fn is_cjk_mark(c: char) -> bool {
+    ('\u{3000}'..='\u{303F}').contains(&c) || ('\u{FF00}'..='\u{FFEF}').contains(&c)
+}
+
+/// A passage as it was written again: no space between two CJK characters
+/// or between one and CJK punctuation, with the marks around a match not
+/// counted; marked characters that now touch are one mark ("黛" "玉" →
+/// "黛玉", as Postgres marks each word of a phrase).
+fn unspaced(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let is_mark = |c: char| c == MARK_START || c == MARK_END;
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i].is_whitespace() {
+            let end = (i..chars.len()).find(|&j| !chars[j].is_whitespace()).unwrap_or(chars.len());
+            let before = chars[..i].iter().rev().find(|&&c| !is_mark(c)).copied();
+            let after = chars[end..].iter().find(|&&c| !is_mark(c)).copied();
+            let cjk_or_mark = |c: Option<char>| c.is_some_and(|c| is_cjk(c) || is_cjk_mark(c));
+            let joined = (before.is_some_and(is_cjk) && cjk_or_mark(after)) || (after.is_some_and(is_cjk) && cjk_or_mark(before));
+            if !joined {
+                out.extend(&chars[i..end]);
+            }
+            i = end;
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out.replace(&format!("{MARK_END}{MARK_START}"), "")
+}
+
+/// The CJK characters as a class in a Postgres regular expression.
+fn pg_cjk_class() -> String {
+    let escape = |c: char| if (c as u32) > 0xFFFF { format!("\\U{:08X}", c as u32) } else { format!("\\u{:04X}", c as u32) };
+    let ranges: String = CJK_RANGES.iter().map(|&(lo, hi)| format!("{}-{}", escape(lo), escape(hi))).collect();
+    format!("[{ranges}]")
+}
+
+/// A Postgres expression for `text` as the index sees it, as `spaced` does.
+fn pg_spaced(text: &str) -> String {
+    format!("regexp_replace({text}, '({})', ' \\1 ', 'g')", pg_cjk_class())
+}
 
 fn internal(e: impl std::fmt::Display) -> Response {
     tracing::error!("internal error: {e}");
@@ -210,15 +301,19 @@ async fn index_book(state: &AppState, id: i64, uuid: &str, format: Format, sha: 
     // cannot leave it half done: the second to commit fails on the unique
     // key, and the next round links the book to what the first stored.
     let insert = match state.backend {
-        Backend::Sqlite => "INSERT INTO book_text (text_hash, section, pos, place, title, body) VALUES ($1, $2, $3, $4, $5, $6)",
-        Backend::Postgres => {
-            "INSERT INTO book_text (text_hash, section, pos, place, title, body, tsv)
-             VALUES ($1, $2, $3, $4, $5, $6, to_tsvector('simple', $6))"
+        Backend::Sqlite => {
+            "INSERT INTO book_text (text_hash, section, pos, place, title, body) VALUES ($1, $2, $3, $4, $5, $6)".to_string()
         }
+        Backend::Postgres => format!(
+            "INSERT INTO book_text (text_hash, section, pos, place, title, body, tsv)
+             VALUES ($1, $2, $3, $4, $5, $6, to_tsvector('simple', {}))",
+            pg_spaced("$6")
+        ),
     };
+    let cjk = found.iter().any(|part| part.body.chars().any(is_cjk));
     let mut tx = state.db.begin().await?;
     for part in found {
-        sqlx::query(insert)
+        sqlx::query(&insert)
             .bind(&hash)
             .bind(part.section as i64)
             .bind(part.pos as i64)
@@ -227,6 +322,13 @@ async fn index_book(state: &AppState, id: i64, uuid: &str, format: Format, sha: 
             .bind(part.body)
             .execute(&mut *tx)
             .await?;
+    }
+    if cjk && state.backend == Backend::Sqlite {
+        let rows: Vec<(i64, String)> =
+            sqlx::query_as("SELECT id, body FROM book_text WHERE text_hash = $1").bind(&hash).fetch_all(&mut *tx).await?;
+        for (part, body) in rows {
+            store_cjk(&mut tx, part, &body).await?;
+        }
     }
     sqlx::query("UPDATE books SET text_hash = $1, text_sha256 = $2 WHERE id = $3").bind(&hash).bind(sha).bind(id).execute(&mut *tx).await?;
     tx.commit().await?;
@@ -261,13 +363,59 @@ pub(crate) async fn fill_words(state: &AppState) -> anyhow::Result<u64> {
     if state.backend != Backend::Postgres {
         return Ok(0);
     }
-    let done = sqlx::query(
-        "UPDATE book_text SET tsv = to_tsvector('simple', body)
+    let done = sqlx::query(&format!(
+        "UPDATE book_text SET tsv = to_tsvector('simple', {})
          WHERE id IN (SELECT id FROM book_text WHERE tsv IS NULL LIMIT 50)",
-    )
+        pg_spaced("body")
+    ))
     .execute(&state.db)
     .await?;
     Ok(done.rows_affected())
+}
+
+/// SQLite keeps a part with CJK text a second time, one character to a
+/// word, in book_text_cjk_fts; the main index reads book_text as it is.
+async fn store_cjk(tx: &mut sqlx::Transaction<'_, sqlx::Any>, part: i64, body: &str) -> anyhow::Result<()> {
+    if !body.chars().any(is_cjk) {
+        return Ok(());
+    }
+    sqlx::query("DELETE FROM book_text_cjk_fts WHERE rowid = $1").bind(part).execute(&mut **tx).await?;
+    sqlx::query("INSERT INTO book_text_cjk_fts (rowid, body) VALUES ($1, $2)")
+        .bind(part)
+        .bind(spaced(body).as_ref())
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
+/// Index the CJK text of parts stored before it was indexed one character at
+/// a time, or by a version still running while an update rolls out, a few
+/// at a time (SQLite; Postgres does it in `fill_words`). Returns how many
+/// parts were looked at.
+pub(crate) async fn fill_cjk(state: &AppState) -> anyhow::Result<u64> {
+    if state.backend != Backend::Sqlite {
+        return Ok(0);
+    }
+    let checked: i64 = sqlx::query_scalar::<_, String>("SELECT value FROM settings WHERE key = $1")
+        .bind(CJK_CHECKED)
+        .fetch_optional(&state.db)
+        .await?
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let rows: Vec<(i64, String)> =
+        sqlx::query_as("SELECT id, body FROM book_text WHERE id > $1 ORDER BY id LIMIT 200").bind(checked).fetch_all(&state.db).await?;
+    let Some(&(last, _)) = rows.last() else { return Ok(0) };
+    let mut tx = state.db.begin().await?;
+    for (part, body) in &rows {
+        store_cjk(&mut tx, *part, body).await?;
+    }
+    sqlx::query("INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
+        .bind(CJK_CHECKED)
+        .bind(last.to_string())
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(rows.len() as u64)
 }
 
 /// Drop the texts no book points to any more (their books deleted, or
@@ -289,6 +437,7 @@ pub(crate) async fn clear(state: &AppState) -> anyhow::Result<()> {
     }
     sqlx::query("UPDATE books SET text_hash = NULL, text_sha256 = NULL WHERE text_sha256 IS NOT NULL").execute(&state.db).await?;
     sqlx::query("DELETE FROM book_text").execute(&state.db).await?;
+    sqlx::query("DELETE FROM settings WHERE key = $1").bind(CJK_CHECKED).execute(&state.db).await?;
     if state.backend == Backend::Sqlite {
         // Gives the index's pages back.
         let _ = sqlx::query("INSERT INTO book_text_fts (book_text_fts) VALUES ('optimize')").execute(&state.db).await;
@@ -315,7 +464,14 @@ pub async fn worker(state: AppState) {
                     false
                 }
             };
-            indexed || filled
+            let cjk = match fill_cjk(&state).await {
+                Ok(n) => n > 0,
+                Err(e) => {
+                    tracing::warn!("full-text index: {e:#}");
+                    false
+                }
+            };
+            indexed || filled || cjk
         } else {
             if let Err(e) = clear(&state).await {
                 tracing::warn!("full-text index: {e:#}");
@@ -347,9 +503,10 @@ pub(crate) enum Term {
     Phrase(Vec<String>),
 }
 
-/// The words of `text` as the index sees them: runs of letters and digits.
+/// The words of `text` as the index sees them: runs of letters and digits,
+/// and each CJK character on its own.
 fn words(text: &str) -> Vec<String> {
-    text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_string).collect()
+    spaced(text).split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_string).collect()
 }
 
 /// What the user typed, as terms: text in double quotes is a phrase (an
@@ -530,10 +687,11 @@ fn scope_condition(scope: Scope) -> String {
 async fn matching(state: &AppState, user: i64, expr: &str, scope: Scope) -> Result<(Vec<(i64, Vec<i64>)>, bool), Response> {
     let sql = match state.backend {
         Backend::Sqlite => format!(
-            "SELECT t.id, b.id FROM book_text_fts f
-             JOIN book_text t ON t.id = f.rowid
+            "SELECT t.id, b.id FROM book_text t
              JOIN books b ON b.text_hash = t.text_hash
-             WHERE book_text_fts MATCH $2 AND {condition}
+             WHERE t.id IN (SELECT rowid FROM book_text_fts WHERE book_text_fts MATCH $2
+                            UNION SELECT rowid FROM book_text_cjk_fts WHERE book_text_cjk_fts MATCH $2)
+               AND {condition}
              ORDER BY b.id, t.section, t.pos LIMIT $3",
             condition = scope_condition(scope),
         ),
@@ -541,10 +699,11 @@ async fn matching(state: &AppState, user: i64, expr: &str, scope: Scope) -> Resu
             "SELECT t.id, b.id FROM book_text t
              JOIN books b ON b.text_hash = t.text_hash
              WHERE (t.tsv @@ to_tsquery('simple', $2)
-                    OR (t.tsv IS NULL AND to_tsvector('simple', t.body) @@ to_tsquery('simple', $2)))
+                    OR (t.tsv IS NULL AND to_tsvector('simple', {body}) @@ to_tsquery('simple', $2)))
                AND {condition}
              ORDER BY b.id, t.section, t.pos LIMIT $3",
             condition = scope_condition(scope),
+            body = pg_spaced("t.body"),
         ),
     };
     let rows: Vec<(i64, i64)> =
@@ -571,18 +730,27 @@ async fn passages(state: &AppState, expr: &str, by_book: &[(i64, Vec<i64>)]) -> 
     }
     let list = shown.join(",");
     let sql = match state.backend {
+        // A part with CJK text is shown from book_text_cjk_fts, where its
+        // characters are words that a match can be marked in.
         Backend::Sqlite => format!(
             "SELECT t.id, t.section, t.title, t.place,
+                    snippet(book_text_cjk_fts, 0, char(57344), char(57345), '…', 24) AS text
+             FROM book_text_cjk_fts f JOIN book_text t ON t.id = f.rowid
+             WHERE book_text_cjk_fts MATCH $1 AND t.id IN ({list})
+             UNION ALL
+             SELECT t.id, t.section, t.title, t.place,
                     snippet(book_text_fts, 0, char(57344), char(57345), '…', 24) AS text
              FROM book_text_fts f JOIN book_text t ON t.id = f.rowid
-             WHERE book_text_fts MATCH $1 AND t.id IN ({list})"
+             WHERE book_text_fts MATCH $1 AND t.id IN ({list})
+               AND t.id NOT IN (SELECT rowid FROM book_text_cjk_fts)"
         ),
         Backend::Postgres => format!(
             "SELECT t.id, t.section, t.title, t.place,
-                    ts_headline('simple', t.body, to_tsquery('simple', $1),
+                    ts_headline('simple', {body}, to_tsquery('simple', $1),
                         'StartSel=' || chr(57344) || ', StopSel=' || chr(57345) ||
-                        ', MaxWords=30, MinWords=15, MaxFragments=1, FragmentDelimiter=\" … \"') AS text
-             FROM book_text t WHERE t.id IN ({list})"
+                        ', MaxWords=30, MinWords=15, MaxFragments=1, FragmentDelimiter=\" … \", ShortWord=0') AS text
+             FROM book_text t WHERE t.id IN ({list})",
+            body = pg_spaced("t.body"),
         ),
     };
     let rows: Vec<(i64, i64, Option<String>, f64, String)> =
@@ -590,7 +758,7 @@ async fn passages(state: &AppState, expr: &str, by_book: &[(i64, Vec<i64>)]) -> 
     Ok(rows
         .into_iter()
         .map(|(part, section, title, place, text)| {
-            let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            let text = unspaced(&text.split_whitespace().collect::<Vec<_>>().join(" "));
             (part, Passage { section, title, percent: (place * 1000.0).round() / 10.0, text })
         })
         .collect())
@@ -769,6 +937,33 @@ mod tests {
         assert_eq!(text_expr_in(Backend::Sqlite, "hund", &sv).unwrap(), "\"hund\"*");
         let eo = vec!["eo".to_string()];
         assert_eq!(text_expr_in(Backend::Sqlite, "domojn", &eo).unwrap(), "(\"domojn\"* OR \"dom\"*)");
+    }
+
+    #[test]
+    fn cjk_characters_are_words_of_their_own() {
+        assert_eq!(spaced("宝玉看见"), " 宝  玉  看  见 ");
+        assert_eq!(spaced("no change"), "no change");
+        assert_eq!(words("林黛玉走了。Hamlet"), ["林", "黛", "玉", "走", "了", "Hamlet"]);
+        assert_eq!(terms("林黛玉"), [Term::Phrase(vec!["林".into(), "黛".into(), "玉".into()])]);
+        assert_eq!(terms("林"), [Term::Word("林".into())]);
+        // Kana and the rarer ideographs too; Hangul is written with spaces.
+        assert!(is_cjk('か') && is_cjk('カ') && is_cjk('\u{20000}') && !is_cjk('한') && !is_cjk('a'));
+        assert_eq!(text_expr(Backend::Sqlite, "黛玉").unwrap(), "\"黛 玉\"");
+        assert_eq!(text_expr(Backend::Postgres, "黛玉").unwrap(), "(黛 <-> 玉)");
+    }
+
+    #[test]
+    fn a_passage_loses_the_spaces_between_cjk_characters() {
+        let marked = format!(" 宝  玉  看  见  林  {MARK_START}黛  玉{MARK_END}  走  了 。 Hamlet 也 .");
+        assert_eq!(unspaced(&marked), format!(" 宝玉看见林{MARK_START}黛玉{MARK_END}走了。 Hamlet 也 ."));
+        let each = format!("林 {MARK_START}黛{MARK_END} {MARK_START}玉{MARK_END} 走");
+        assert_eq!(unspaced(&each), format!("林{MARK_START}黛玉{MARK_END}走"));
+    }
+
+    #[test]
+    fn the_postgres_migration_lists_the_same_characters() {
+        let migration = include_str!("../migrations/postgres/0041_cjk_text.sql");
+        assert!(migration.contains(&pg_cjk_class()), "{}", pg_cjk_class());
     }
 
     #[test]

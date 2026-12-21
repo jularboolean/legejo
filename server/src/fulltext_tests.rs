@@ -311,3 +311,81 @@ async fn a_text_stored_with_image_alt_text_is_read_again() {
     let (_, v) = send(&app, Method::GET, "/api/search/text?q=storm", Some(&a), None).await;
     assert_eq!(v["books"].as_array().map(Vec::len), Some(1), "the book's own words are still found: {v}");
 }
+
+/// An EPUB whose one chapter holds these paragraphs.
+fn book_of(title: &str, language: &str, paragraphs: &[&str]) -> Vec<u8> {
+    use std::io::Write;
+    let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    let mut file = |name: &str, content: String| {
+        z.start_file(name, stored).unwrap();
+        z.write_all(content.as_bytes()).unwrap();
+    };
+    file("mimetype", "application/epub+zip".into());
+    file(
+        "META-INF/container.xml",
+        r#"<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="c.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#.into(),
+    );
+    file(
+        "c.opf",
+        format!(
+            r#"<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="i"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>{title}</dc:title><dc:language>{language}</dc:language><dc:identifier id="i">urn:test:{title}</dc:identifier></metadata><manifest><item id="c1" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>"#
+        ),
+    );
+    let body: String = paragraphs.iter().map(|p| format!("<p>{p}</p>")).collect();
+    file(
+        "one.xhtml",
+        format!(r#"<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><h1>第三回</h1>{body}</body></html>"#),
+    );
+    z.finish().unwrap().into_inner()
+}
+
+/// The number of books a search for `q` finds.
+async fn found(app: &Router, token: &str, q: &str) -> (usize, serde_json::Value) {
+    let q: String = url::form_urlencoded::byte_serialize(q.as_bytes()).collect();
+    let (_, v) = send(app, Method::GET, &format!("/api/search/text?q={q}"), Some(token), None).await;
+    (v["books"].as_array().map_or(0, Vec::len), v)
+}
+
+#[tokio::test]
+async fn chinese_words_are_found_inside_a_run_of_characters() {
+    let (app, db, state) = test_app_on().await;
+    let (_, a) = add_user(&db, "alice").await;
+    let book = book_of("红楼梦", "zh", &["宝玉看见林黛玉走了进来。", "Hamlet 也在这里。"]);
+    upload(&app, &a, &[("hlm.epub", book)], "").await;
+    fulltext::index_pending(&state, 10).await.unwrap();
+
+    // The start of a run was found before; the middle of one is now.
+    for q in ["宝玉", "黛玉", "林黛玉", "走了进来", "看", "Hamlet", "黛玉 进来"] {
+        assert_eq!(found(&app, &a, q).await.0, 1, "{q}");
+    }
+    // The characters must stand in a row, in that order.
+    for q in ["玉黛", "林玉", "宝钗"] {
+        assert_eq!(found(&app, &a, q).await.0, 0, "{q}");
+    }
+    // The passage reads as written, with the match marked.
+    let (_, v) = found(&app, &a, "黛玉").await;
+    let text = v["books"][0]["passages"][0]["text"].as_str().unwrap();
+    assert!(text.contains("看见林") && text.contains("走了进来"), "{text}");
+    assert!(text.contains("林\u{E000}黛玉\u{E001}走") && text.contains("进来。"), "{text:?}");
+}
+
+#[tokio::test]
+async fn chinese_text_stored_by_an_earlier_version_is_indexed_again() {
+    let (app, db, state) = test_app_on().await;
+    let (_, a) = add_user(&db, "alice").await;
+    upload(&app, &a, &[("hlm.epub", book_of("红楼梦", "zh", &["宝玉看见林黛玉走了进来。"]))], "").await;
+    fulltext::index_pending(&state, 10).await.unwrap();
+    // As an earlier version left it: only the main index.
+    sqlx::query("DELETE FROM book_text_cjk_fts").execute(&db).await.unwrap();
+    assert_eq!(found(&app, &a, "黛玉").await.0, 0);
+
+    assert!(fulltext::fill_cjk(&state).await.unwrap() > 0);
+    assert_eq!(fulltext::fill_cjk(&state).await.unwrap(), 0, "each part is looked at once");
+    assert_eq!(found(&app, &a, "黛玉").await.0, 1);
+
+    // Dropping the text drops its CJK index too.
+    sqlx::query("DELETE FROM book_text").execute(&db).await.unwrap();
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM book_text_cjk_fts").fetch_one(&db).await.unwrap();
+    assert_eq!(left, 0);
+}
