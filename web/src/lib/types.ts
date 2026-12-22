@@ -21,6 +21,8 @@ export type Book = {
 	file_size: number;
 	/** How many things the health check found wrong with the file. */
 	health_issues: number;
+	/** In the library folder, read where it lies: 'missing' while its file is not there. */
+	folder?: 'here' | 'missing';
 	has_cover: boolean;
 	created_at: string;
 	updated_at: string | null;
@@ -95,6 +97,8 @@ export type BookDetail = Book & {
 	reading_time: ReadingTime | null;
 	/** Minutes the owner has spent reading it in the web reader. */
 	reader_minutes: number;
+	/** Where in the library folder the file lies, or lay when it is missing. */
+	folder_path: string | null;
 };
 
 /** A book's length and the reader's pace (readingtime.rs). */

@@ -212,6 +212,28 @@ moved to `imported/`, `duplicates/` or `failed/` inside the folder.
 | `LEGEJO_IMPORT_INTERVAL` | `60` | Seconds between scans |
 | `LEGEJO_IMPORT_DELETE` | `false` | Delete imported files instead of moving them |
 
+**Library folder.** EPUB, PDF and CBZ files read where they lie, for a library that other
+programs use too. Legejo never writes to, moves or deletes anything in the folder, so it
+can be mounted read-only (`/path/to/books:/library:ro`). Its books belong to one user.
+
+- A file that is moved or renamed inside the folder is known by its content and keeps its
+  reading position and notes. A file whose content has changed is added as a new book.
+- A book whose file is gone is marked as missing and opens again when the file is back, so
+  a share that is not mounted does not empty the library.
+- Edits stay in the database. Files are not repaired; **Copy into the library** on the
+  book's page makes a copy in `/data` that can be.
+- A book deleted in Legejo is not added again while its file stays in the folder.
+- Hidden folders, folders whose names begin with `@` or `#`, and symbolic links are skipped.
+  A file larger than `LEGEJO_MAX_UPLOAD_MB` is not added.
+- The data directory gets a symbolic link for each book, so it must be on a file system
+  that has them. The folder is not part of a backup of `/data`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `LEGEJO_LIBRARY_DIR` | | The folder; read access is enough. Not inside `/data` or an import folder |
+| `LEGEJO_LIBRARY_USER` | oldest admin | Who gets the books |
+| `LEGEJO_LIBRARY_INTERVAL` | `300` | Seconds between scans |
+
 **Import folder for audiobooks.** Each entry at the top of the folder becomes one
 audiobook: a folder with its mp3, m4a or m4b files (subfolders such as `CD 1` included,
 in the order of their names), or a single audio file. An image beside the files becomes

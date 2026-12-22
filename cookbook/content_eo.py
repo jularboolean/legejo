@@ -204,6 +204,19 @@ plej malnova administranto, krom se <code>LEGEJO_IMPORT_USER</code> nomas iun al
 <p>Tio estas enirejo, ne spegulo. Legejo prenas sian propran kopion kaj ne observas, kion vi faras al
 la dosieroj poste.</p>"""),
 
+ ("Legi dosierujon tie, kie ĝi kuŝas",
+  "<p>Viaj libroj estas en NAS en viaj propraj dosierujoj, kaj tie ili restu.</p>",
+  """<p>La persono, kiu funkciigas la instancon, agordas <code>LEGEJO_LIBRARY_DIR</code> al la
+dosierujo, kiu povas esti muntita nur por legado. Ĉiu EPUB-, PDF- kaj CBZ-dosiero en ĝi fariĝas
+libro, kaj estas legata tie, kie ĝi kuŝas.</p>""",
+  """<p>Legejo neniam skribas en la dosierujon, kaj neniam movas aŭ forigas ion en ĝi. Movu aŭ
+renomu dosieron laŭplaĉe: ĝi estas rekonata laŭ sia enhavo, kaj konservas sian legopozicion kaj
+notojn. Libro, kies dosiero malaperis, estas markita <em>Mankas</em>, ĝis la dosiero revenos.</p>
+<p>Viaj ŝanĝoj konserviĝas en la katalogo, ne en la dosiero. Por ripari dosieron, elektu
+<strong>Kopii en la bibliotekon</strong> en la paĝo de la libro. La libroj iras al la plej malnova
+administranto, krom se <code>LEGEJO_LIBRARY_USER</code> nomas iun alian, kaj la dosierujo estas
+trarigardata ĉiujn kvin minutojn; <code>LEGEJO_LIBRARY_INTERVAL</code> ŝanĝas tion, en sekundoj.</p>"""),
+
  ("Konservi PDF-ojn kaj bildstriojn",
   "<p>Ne ĉio, kion vi legas, estas EPUB.</p>",
   """<p>Alŝutu PDF- kaj CBZ-dosierojn same. Ili staras apud la libroj, kun kovriloj, bretoj,
@@ -1091,6 +1104,7 @@ funkcias. Ambaŭ manieroj estas notataj en la sistema protokolo (Recepto 12.5).<
 <tr><td><code>LEGEJO_MAX_UPLOAD_MB</code></td><td><code>200</code></td><td>Plej granda akceptata alŝuto</td></tr>
 <tr><td><code>LEGEJO_LOG_FORMAT</code></td><td><code>text</code></td><td><code>json</code> por unu objekto po linio</td></tr>
 <tr><td><code>LEGEJO_IMPORT_DIR</code></td><td></td><td>Dosierujo observata por libroj</td></tr>
+<tr><td><code>LEGEJO_LIBRARY_DIR</code></td><td></td><td>Dosierujo kun libroj legataj surloke</td></tr>
 <tr><td><code>LEGEJO_AUDIOBOOK_IMPORT_DIR</code></td><td></td><td>Dosierujo observata por aŭdlibroj</td></tr>
 <tr><td><code>LEGEJO_MCP</code></td><td><code>false</code></td><td>La servilo por AI-asistantoj</td></tr>
 <tr><td><code>LEGEJO_FULLTEXT</code></td><td></td><td>Serĉado ene de la libroj; venkas super la ŝaltilo en la paĝo Administrado</td></tr>

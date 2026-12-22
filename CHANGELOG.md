@@ -4,6 +4,15 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## Unreleased
+
+- **A library folder, read in place.** With `LEGEJO_LIBRARY_DIR` Legejo reads
+  the EPUB, PDF and CBZ files of a folder where they lie, and never writes to,
+  moves or deletes anything there; it may be mounted read-only. A file that is
+  moved or renamed keeps its reading position and notes, and one that is gone
+  is marked as missing until it is back. **Copy into the library** makes a copy
+  that can be repaired. Suggested by @TenviLi.
+
 ## 1.53.1 (2026-12-22)
 
 - **Only the language in use is loaded.** Every interface language was part

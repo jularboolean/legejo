@@ -201,6 +201,19 @@ through every 60 seconds; <code>LEGEJO_IMPORT_INTERVAL</code> changes that, and
 <p>This is a way in, not a mirror. Legejo takes its own copy and does not watch what you do to
 the files afterwards.</p>"""),
 
+ ("Reading a Folder Where It Lies",
+  "<p>Your books are on a NAS in folders of your own, and there they shall stay.</p>",
+  """<p>The person who runs the instance sets <code>LEGEJO_LIBRARY_DIR</code> to the folder, which
+may be mounted read-only. Every EPUB, PDF and CBZ file in it becomes a book, and is read from
+where it lies.</p>""",
+  """<p>Legejo never writes to the folder, and never moves or deletes anything in it. Move or
+rename a file as you like: it is known by its content, and keeps its reading position and notes.
+A book whose file is gone is marked <em>Missing</em> until the file is back.</p>
+<p>Your edits are kept in the catalog, not in the file. To have a file repaired, choose
+<strong>Copy into the library</strong> on the book's page. The books go to the oldest admin
+unless <code>LEGEJO_LIBRARY_USER</code> names someone else, and the folder is looked through
+every five minutes; <code>LEGEJO_LIBRARY_INTERVAL</code> changes that, in seconds.</p>"""),
+
  ("Keeping PDFs and Comics",
   "<p>Not everything you read is an EPUB.</p>",
   """<p>Upload PDF and CBZ files the same way. They sit beside the books, with covers, shelves,
@@ -1079,6 +1092,7 @@ Both ways are noted in the system log (Recipe 12.5).</p>"""),
 <tr><td><code>LEGEJO_MAX_UPLOAD_MB</code></td><td><code>200</code></td><td>Largest accepted upload</td></tr>
 <tr><td><code>LEGEJO_LOG_FORMAT</code></td><td><code>text</code></td><td><code>json</code> for one object per line</td></tr>
 <tr><td><code>LEGEJO_IMPORT_DIR</code></td><td></td><td>Folder watched for books</td></tr>
+<tr><td><code>LEGEJO_LIBRARY_DIR</code></td><td></td><td>Folder of books read where they lie</td></tr>
 <tr><td><code>LEGEJO_AUDIOBOOK_IMPORT_DIR</code></td><td></td><td>Folder watched for audiobooks</td></tr>
 <tr><td><code>LEGEJO_MCP</code></td><td><code>false</code></td><td>The server for AI assistants</td></tr>
 <tr><td><code>LEGEJO_FULLTEXT</code></td><td></td><td>Searching inside the books; wins over the switch on the Admin page</td></tr>

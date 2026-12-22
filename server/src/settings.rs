@@ -112,6 +112,9 @@ pub struct Settings {
     /// The same for audiobooks (audioimport.rs). None unless
     /// LEGEJO_AUDIOBOOK_IMPORT_DIR is set.
     pub audio_import: Option<ImportDir>,
+    /// The library folder, read in place (folder.rs). None unless
+    /// LEGEJO_LIBRARY_DIR is set; `delete` is never set.
+    pub library: Option<ImportDir>,
     /// Mark cookies Secure, as LEGEJO_SECURE_COOKIES says; unset, it follows
     /// the public address as it is now (auth::secure_cookies).
     pub secure_cookies: Option<bool>,
@@ -210,6 +213,7 @@ impl Default for Settings {
             metrics: Metrics::Off,
             import: None,
             audio_import: None,
+            library: None,
             secure_cookies: None,
             mcp: false,
             fulltext: None,
@@ -255,6 +259,15 @@ impl Settings {
                 delete: flag("LEGEJO_AUDIOBOOK_IMPORT_DELETE")?,
             }),
         };
+        let library = match var("LEGEJO_LIBRARY_DIR")? {
+            None => None,
+            Some(dir) => Some(ImportDir {
+                dir: PathBuf::from(dir),
+                user: var("LEGEJO_LIBRARY_USER")?,
+                interval_secs: number("LEGEJO_LIBRARY_INTERVAL", 300)?.max(5) as u64,
+                delete: false,
+            }),
+        };
         let secure_cookies = match var("LEGEJO_SECURE_COOKIES")? {
             Some(_) => Some(flag("LEGEJO_SECURE_COOKIES")?),
             None => None,
@@ -270,6 +283,7 @@ impl Settings {
             metrics,
             import,
             audio_import,
+            library,
             secure_cookies,
             mcp,
             fulltext,
