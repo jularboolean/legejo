@@ -4,6 +4,17 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## 1.52.0 (2026-12-22)
+
+- **Search inside Chinese and Japanese books.** The search inside the books
+  took a run of characters written without spaces as one word, so only its
+  start could be found. Each Chinese character and Japanese kana is now
+  indexed on its own, and a search for several finds them in a row anywhere
+  in the text. Text already indexed is indexed again in the background after
+  the update. Thanks to @TenviLi for the report and for testing.
+- **Vite 8.4.4** in the web build, with a fix for a security advisory about
+  its development server, which the released image does not contain.
+
 ## 1.51.2 (2026-12-07)
 
 - **Dates in one style.** "Added" on the book page, "since" in Admin →
