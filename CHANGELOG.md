@@ -4,6 +4,13 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## 1.53.1 (2026-12-22)
+
+- **Only the language in use is loaded.** Every interface language was part
+  of the web's first files, so each reader fetched all twelve. They are now
+  fetched when chosen, and the login page loads 366 kB of scripts instead of
+  more than 1,300 kB. Changing language still works offline.
+
 ## 1.53.0 (2026-12-22)
 
 - **Chinese, Japanese and Korean interface.** The web can now be read in
