@@ -70,6 +70,7 @@
 					<BookCover title={book.title} author={book.author} format={book.format} />
 				{/if}
 				{#if book.has_cover && book.format && book.format !== 'epub'}<span class="format">{book.format.toUpperCase()}</span>{/if}
+				{#if book.folder === 'missing'}<span class="format gone">{t('folder.badge')}</span>{/if}
 				{#if book.progress_percent != null}
 					{@const percent = Math.round(book.progress_percent * 100)}
 					<span class="read-progress" title={t('book.progress', { percent })}>
@@ -170,6 +171,10 @@
 		font-size: 0.66rem;
 		font-weight: 700;
 		letter-spacing: 0.04em;
+	}
+	.gone {
+		left: auto;
+		right: 0.4rem;
 	}
 	.cover img {
 		width: 100%;

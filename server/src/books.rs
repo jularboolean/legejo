@@ -59,6 +59,11 @@ pub struct Book {
     /// How many things about the file need attention (see epubfix::Issue).
     #[sqlx(default)]
     pub health_issues: i64,
+    /// For a book of the library folder (folder.rs): "here", or "missing"
+    /// while its file is not there. Such a file is never written to.
+    #[sqlx(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
     pub has_cover: DbFlag,
     pub created_at: String,
     pub updated_at: Option<String>,
@@ -119,6 +124,8 @@ pub struct BookDetail {
     pub reading_time: Option<crate::readingtime::ReadingTime>,
     /// Minutes the owner has spent reading it in the web reader.
     pub reader_minutes: i64,
+    /// Where in the library folder the file lies, or lay when it is missing.
+    pub folder_path: Option<String>,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -186,7 +193,7 @@ impl Book {
 // return as an integer the Any driver can decode (see db::DbFlag).
 pub(crate) const BOOK_COLUMNS: &str = "id, uuid, title, author, language, description, publisher, published, first_published, \
      category, identifier, isbn, libris_id, source_uuid, series, series_index, rating, \
-     license, license_source_url, author_death_year, cover_is_free, fed_source, want_to_read, wanted_at, format, file_size, health_issues, \
+     license, license_source_url, author_death_year, cover_is_free, fed_source, want_to_read, wanted_at, format, file_size, health_issues, folder, \
      CAST(CASE WHEN cover_mime IS NOT NULL THEN 1 ELSE 0 END AS BIGINT) AS has_cover, \
      created_at, updated_at, read_at";
 
@@ -194,7 +201,7 @@ pub(crate) const BOOK_COLUMNS: &str = "id, uuid, title, author, language, descri
 pub(crate) const BOOK_COLUMNS_B: &str =
     "b.id, b.uuid, b.title, b.author, b.language, b.description, b.publisher, b.published, b.first_published, \
      b.category, b.identifier, b.isbn, b.libris_id, b.source_uuid, b.series, b.series_index, b.rating, \
-     b.license, b.license_source_url, b.author_death_year, b.cover_is_free, b.fed_source, b.want_to_read, b.wanted_at, b.format, b.file_size, b.health_issues, \
+     b.license, b.license_source_url, b.author_death_year, b.cover_is_free, b.fed_source, b.want_to_read, b.wanted_at, b.format, b.file_size, b.health_issues, b.folder, \
      CAST(CASE WHEN b.cover_mime IS NOT NULL THEN 1 ELSE 0 END AS BIGINT) AS has_cover, \
      b.created_at, b.updated_at, b.read_at";
 
@@ -241,6 +248,15 @@ pub(crate) async fn file_body(path: &std::path::Path) -> std::io::Result<(u64, a
     Ok((len, axum::body::Body::from_stream(tokio_util::io::ReaderStream::new(file))))
 }
 
+/// A book file that could not be opened: "not found" when it is not there
+/// (missing from the library folder), else an error of ours.
+pub(crate) fn no_file(e: std::io::Error) -> Response {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => not_found(),
+        _ => internal(e.into()),
+    }
+}
+
 pub(crate) fn download_name(title: &str, format: Format) -> String {
     let safe: String = title.chars().map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' { c } else { '_' }).collect();
     format!("{safe}.{}", format.as_str())
@@ -267,12 +283,12 @@ pub(crate) async fn book_tags(state: &AppState, book_id: i64) -> Result<Vec<Stri
         .map_err(|e| internal(e.into()))
 }
 
-fn internal(e: anyhow::Error) -> Response {
+pub(crate) fn internal(e: anyhow::Error) -> Response {
     tracing::error!("internal error: {e:#}");
     (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": "internal error" }))).into_response()
 }
 
-fn not_found() -> Response {
+pub(crate) fn not_found() -> Response {
     (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "not found" }))).into_response()
 }
 
@@ -457,6 +473,7 @@ pub async fn get_one(State(state): State<AppState>, user: AuthUser, Path(id): Pa
     let annotation_count = crate::annotations::count(&state, user.0.id, book.id).await;
     let reading_time = reading_time(&state, user.0.id, book.id).await?;
     let reader_minutes = crate::readingtime::reader_minutes(&state, user.0.id, book.id).await.map_err(internal)?;
+    let folder_path = crate::folder::path_of(&state, book.id).await;
     Ok(Json(BookDetail {
         book,
         shelves,
@@ -469,6 +486,7 @@ pub async fn get_one(State(state): State<AppState>, user: AuthUser, Path(id): Pa
         annotation_count,
         reading_time,
         reader_minutes,
+        folder_path,
     }))
 }
 
@@ -787,6 +805,7 @@ pub async fn update(
     let annotation_count = crate::annotations::count(&state, user.0.id, book.id).await;
     let reading_time = reading_time(&state, user.0.id, book.id).await?;
     let reader_minutes = crate::readingtime::reader_minutes(&state, user.0.id, book.id).await.map_err(internal)?;
+    let folder_path = crate::folder::path_of(&state, book.id).await;
     Ok(Json(BookDetail {
         book,
         shelves,
@@ -799,6 +818,7 @@ pub async fn update(
         annotation_count,
         reading_time,
         reader_minutes,
+        folder_path,
     }))
 }
 
@@ -1037,7 +1057,7 @@ pub async fn bulk(State(state): State<AppState>, user: AuthUser, Json(req): Json
             details = serde_json::json!({ "count": done, "series": series, "numbered": numbered });
         }
         BulkAction::Repair => {
-            for b in &mine {
+            for b in mine.iter().filter(|b| b.folder.is_none()) {
                 match tend_file(&state, b, true).await {
                     Ok(_) => done += 1,
                     Err(e) => tracing::warn!("could not repair {}: {e:#}", b.uuid),
@@ -1518,11 +1538,34 @@ fn parse_other(format: Format, bytes: &[u8], fallback_title: &str) -> Result<Par
     })
 }
 
+/// A file of the library folder as a new book of `owner_id`: read as an
+/// upload is, but neither copied nor repaired.
+pub(crate) async fn store_linked(
+    state: &AppState,
+    owner_id: i64,
+    bytes: &[u8],
+    file: &std::path::Path,
+) -> Result<Result<Book, String>, Response> {
+    let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("book").to_string();
+    store(state, owner_id, bytes, &name, Some(file)).await
+}
+
 /// Store one file as a new book of `owner_id`: file, cover, metadata, tags.
 /// In an EPUB, what can be repaired without asking is repaired first, so the
 /// stored file may differ from the uploaded one; a PDF or a comic archive is
 /// stored as it is. Ok(Err(..)) when the file is not a readable book.
 pub(crate) async fn store_book(state: &AppState, owner_id: i64, bytes: &[u8], filename: &str) -> Result<Result<Book, String>, Response> {
+    store(state, owner_id, bytes, filename, None).await
+}
+
+/// `linked`: the file itself, when the book is to be read where it lies.
+async fn store(
+    state: &AppState,
+    owner_id: i64,
+    bytes: &[u8],
+    filename: &str,
+    linked: Option<&std::path::Path>,
+) -> Result<Result<Book, String>, Response> {
     let books_dir = state.data_dir.join("books");
     let covers_dir = state.data_dir.join("covers");
     tokio::fs::create_dir_all(&books_dir).await.map_err(|e| internal(e.into()))?;
@@ -1537,7 +1580,7 @@ pub(crate) async fn store_book(state: &AppState, owner_id: i64, bytes: &[u8], fi
         let (data, title) = (bytes.to_vec(), fallback_title.clone());
         let parsed = tokio::task::spawn_blocking(move || parse_other(format, &data, &title)).await.map_err(|e| internal(e.into()))?;
         return match parsed {
-            Ok(parsed) => insert_book(state, owner_id, bytes, format, parsed, None, &upload_sha256).await.map(Ok),
+            Ok(parsed) => insert_book(state, owner_id, bytes, format, parsed, None, &upload_sha256, linked).await.map(Ok),
             Err(e) => Ok(Err(e)),
         };
     }
@@ -1546,13 +1589,14 @@ pub(crate) async fn store_book(state: &AppState, owner_id: i64, bytes: &[u8], fi
     // panic on a hostile file ends in an error rather than a dropped
     // connection.
     let (data, title, name) = (bytes.to_vec(), fallback_title.clone(), filename.to_string());
-    let read = tokio::task::spawn_blocking(move || read_epub(&data, &title, &name)).await.map_err(|e| internal(e.into()))?;
+    let repair = linked.is_none();
+    let read = tokio::task::spawn_blocking(move || read_epub(&data, &title, &name, repair)).await.map_err(|e| internal(e.into()))?;
     let ReadEpub { repaired, parsed, health, copyright } = match read {
         Ok(read) => read,
         Err(e) => return Ok(Err(e)),
     };
     let bytes = repaired.as_deref().unwrap_or(bytes);
-    let mut book = insert_book(state, owner_id, bytes, format, parsed, health, &upload_sha256).await?;
+    let mut book = insert_book(state, owner_id, bytes, format, parsed, health, &upload_sha256, linked).await?;
     if copyright {
         let _ = sqlx::query("UPDATE books SET license = $1 WHERE id = $2")
             .bind(License::Copyright.as_str())
@@ -1575,14 +1619,15 @@ struct ReadEpub {
 }
 
 /// Reads an uploaded EPUB: refuses a copy-protected one, repairs what can be
-/// repaired (kept only when the result still reads as a book), parses the
+/// repaired when `repair` says so (kept only when the result still reads as a book), parses the
 /// metadata and runs the health check. Synchronous: call it off the runtime.
-fn read_epub(bytes: &[u8], fallback_title: &str, filename: &str) -> Result<ReadEpub, String> {
+fn read_epub(bytes: &[u8], fallback_title: &str, filename: &str, repair: bool) -> Result<ReadEpub, String> {
     // A copy-protected file cannot be read here or sent on to a device.
     if epubfix::encrypted(bytes) {
         return Err("copy-protected".to_string());
     }
     let repaired = match epubfix::repair(bytes) {
+        _ if !repair => None,
         Ok((Some(out), fixed)) if parse_epub(&out, fallback_title).is_ok() => Some((out, fixed)),
         Ok(_) => None,
         Err(e) => {
@@ -1601,6 +1646,7 @@ fn read_epub(bytes: &[u8], fallback_title: &str, filename: &str) -> Result<ReadE
 }
 
 /// The row, the file, the cover and the tags of a new book.
+#[allow(clippy::too_many_arguments)]
 async fn insert_book(
     state: &AppState,
     owner_id: i64,
@@ -1609,14 +1655,20 @@ async fn insert_book(
     parsed: ParsedEpub,
     health: Option<Health>,
     upload_sha256: &str,
+    linked: Option<&std::path::Path>,
 ) -> Result<Book, Response> {
     let covers_dir = state.data_dir.join("covers");
     let uuid = new_uuid();
     let file_size = bytes.len() as i64;
     let sha256 = sha256_hex(bytes);
     let path = book_path(state, &uuid, format);
-    tokio::fs::write(&path, bytes).await.map_err(|e| internal(e.into()))?;
-    state.storage.persist(&path).await.map_err(internal)?;
+    match linked {
+        Some(file) => crate::folder::link(file, &path).map_err(|e| internal(e.into()))?,
+        None => {
+            tokio::fs::write(&path, bytes).await.map_err(|e| internal(e.into()))?;
+            state.storage.persist(&path).await.map_err(internal)?;
+        }
+    }
 
     // Some EPUBs declare their cover XHTML page as the cover item; only a
     // real image is worth storing.
@@ -1900,7 +1952,7 @@ pub async fn cover(
 pub async fn download(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> Result<Response, Response> {
     let (uuid, _, title) = owned_book(&state, user.0.id, id).await?;
     let (path, format) = book_file(&state, &uuid).await;
-    let (len, body) = file_body(&path).await.map_err(|e| internal(e.into()))?;
+    let (len, body) = file_body(&path).await.map_err(no_file)?;
     Ok((
         [
             (header::CONTENT_TYPE, format.mime().to_string()),
@@ -1951,7 +2003,7 @@ pub async fn send_to_kindle(State(state): State<AppState>, user: AuthUser, Path(
     if format == Format::Cbz {
         return Err(fail(StatusCode::CONFLICT, "not-supported"));
     }
-    let size = tokio::fs::metadata(&path).await.map_err(|e| internal(e.into()))?.len();
+    let size = tokio::fs::metadata(&path).await.map_err(no_file)?.len();
     if size > KINDLE_MAX_BYTES {
         return Err(fail(StatusCode::PAYLOAD_TOO_LARGE, "too-large"));
     }
@@ -1984,6 +2036,15 @@ pub(crate) async fn remove_book(state: &AppState, owner_id: i64, id: i64, uuid: 
         .bind(uuid)
         .bind(owner_id)
         .bind(crate::db::now_ts())
+        .execute(&state.db)
+        .await
+        .map_err(|e| internal(e.into()))?;
+    // A book deleted while its file in the library folder is gone is
+    // forgotten, and is a new book should the file come back. A file still
+    // there stays known, so that the next look at the folder does not bring
+    // the book back.
+    sqlx::query("DELETE FROM library_files WHERE book_id = $1 AND missing_at IS NOT NULL")
+        .bind(id)
         .execute(&state.db)
         .await
         .map_err(|e| internal(e.into()))?;
@@ -2055,10 +2116,12 @@ pub(crate) async fn apply_cover(
         .map_err(|e| internal(e.into()))?;
 
     // Best effort: put the image into the EPUB as well. Other formats keep
-    // their cover in the catalog only.
+    // their cover in the catalog only, and so does a file in the library folder.
+    let in_folder = crate::folder::in_folder(&state, id).await.map_err(internal)?;
     let (epub_path, format) = book_file(&state, &uuid).await;
     let (path, image, image_mime) = (epub_path.clone(), bytes.clone(), mime.clone());
     let epub_updated = format == Format::Epub
+        && !in_folder
         && tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
             let out = epubfix::set_cover(&std::fs::read(&path)?, &image, &image_mime)?;
             write_atomic(&path, &out)?;
@@ -2159,6 +2222,10 @@ pub(crate) async fn tend_file(state: &AppState, book: &Book, repair: bool) -> an
     if Format::parse(&book.format) != Format::Epub {
         return Ok(false);
     }
+    // Nor is a file in the library folder: the edits stay in the catalog.
+    if book.folder.is_some() {
+        return Ok(false);
+    }
     let path = book_path(state, &book.uuid, Format::Epub);
     state.storage.fetch(&path).await;
     let (title, author, language, series, series_index) =
@@ -2227,6 +2294,10 @@ pub async fn repair(State(state): State<AppState>, user: AuthUser, Path(id): Pat
         .await
         .map_err(|e| internal(e.into()))?;
     let book = book.ok_or_else(not_found)?;
+    if book.folder.is_some() {
+        let error = "the file is in the library folder, which is not written to: copy the book into the library first";
+        return Err((StatusCode::CONFLICT, Json(serde_json::json!({ "error": error }))).into_response());
+    }
     let changed = tend_file(&state, &book, true).await.map_err(|e| {
         tracing::warn!("could not repair {}: {e:#}", book.uuid);
         (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": "could not repair the file" }))).into_response()
@@ -2338,7 +2409,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 /// The same hash, streamed from disk: a book may be a few hundred MB.
-fn sha256_file(path: &std::path::Path) -> std::io::Result<String> {
+pub(crate) fn sha256_file(path: &std::path::Path) -> std::io::Result<String> {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
     let mut file = std::fs::File::open(path)?;

@@ -299,8 +299,10 @@ pub async fn import_book(State(state): State<AppState>, user: AuthUser, Path(id)
     // file is written as a new file and renamed into place (books.rs), so
     // the two part the moment one owner changes theirs. The cover is copied:
     // it is small, and a new cover is written over the old one.
-    if tokio::fs::hard_link(&src_file, &dst_file).await.is_err() {
-        tokio::fs::copy(&src_file, &dst_file).await.map_err(|e| internal(e.into()))?;
+    // A book of the library folder is a link (folder.rs), and is copied: a
+    // second name for a link would still lead to the folder.
+    if crate::folder::is_link(&src_file) || tokio::fs::hard_link(&src_file, &dst_file).await.is_err() {
+        crate::folder::copy_content(&src_file, &dst_file).await.map_err(crate::books::no_file)?;
     }
     // In a bucket the two are two objects.
     state.storage.persist(&dst_file).await.map_err(internal)?;

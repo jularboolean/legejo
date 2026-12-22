@@ -42,6 +42,9 @@ mod export;
 mod fed;
 #[cfg(test)]
 mod fed_tests;
+mod folder;
+#[cfg(test)]
+mod folder_tests;
 mod followmail;
 mod follows;
 #[cfg(test)]
@@ -290,6 +293,7 @@ fn router(state: AppState) -> Router {
         .route("/books/{id}", get(books::get_one).put(books::update).delete(books::delete))
         .route("/books/{id}/cover", get(books::cover).post(books::upload_cover).layer(cover))
         .route("/books/{id}/repair", post(books::repair))
+        .route("/books/{id}/copy", post(folder::copy_into_library))
         .route("/books/{id}/kindle", post(books::send_to_kindle))
         .route("/books/{id}/cover/openlibrary", post(openlibrary::use_cover))
         .route("/books/{id}/file", get(books::download))
@@ -610,6 +614,7 @@ async fn main() -> anyhow::Result<()> {
     }
     tokio::spawn(importdir::worker(state.clone()));
     tokio::spawn(audioimport::worker(state.clone()));
+    tokio::spawn(folder::worker(state.clone()));
 
     let mut app = router(state.clone());
 

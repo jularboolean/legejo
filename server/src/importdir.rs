@@ -49,7 +49,7 @@ pub(crate) fn skip_dir(name: &str) -> bool {
     name.starts_with('.') || [IMPORTED, DUPLICATES, FAILED].contains(&name)
 }
 
-fn is_book(path: &Path) -> bool {
+pub(crate) fn is_book(path: &Path) -> bool {
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| ["epub", "pdf", "cbz"].iter().any(|ext| e.eq_ignore_ascii_case(ext)))
         && !path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with('.'))
 }
@@ -106,7 +106,8 @@ fn original_name(claimed: &Path) -> String {
     name.split_once('-').map(|(_, rest)| rest).unwrap_or(name).to_string()
 }
 
-async fn owner(state: &AppState, config: &ImportDir) -> anyhow::Result<(i64, String)> {
+/// Who gets the books; `setting` is the variable that names them.
+pub(crate) async fn owner(state: &AppState, config: &ImportDir, setting: &str) -> anyhow::Result<(i64, String)> {
     let row: Option<(i64, String)> = match &config.user {
         Some(name) => {
             sqlx::query_as("SELECT id, username FROM users WHERE LOWER(username) = LOWER($1)")
@@ -117,7 +118,7 @@ async fn owner(state: &AppState, config: &ImportDir) -> anyhow::Result<(i64, Str
         None => sqlx::query_as("SELECT id, username FROM users WHERE is_admin <> 0 ORDER BY id LIMIT 1").fetch_optional(&state.db).await?,
     };
     row.ok_or_else(|| match &config.user {
-        Some(name) => anyhow::anyhow!("LEGEJO_IMPORT_USER={name}: no such user"),
+        Some(name) => anyhow::anyhow!("{setting}={name}: no such user"),
         None => anyhow::anyhow!("no admin account to import to"),
     })
 }
@@ -143,7 +144,7 @@ pub(crate) async fn scan(state: &AppState, config: &ImportDir, settle: Duration)
     if files.is_empty() {
         return Ok(0);
     }
-    let (owner_id, owner_name) = owner(state, config).await?;
+    let (owner_id, owner_name) = owner(state, config, "LEGEJO_IMPORT_USER").await?;
 
     let mut added = 0;
     for file in files {

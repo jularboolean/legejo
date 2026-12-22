@@ -2097,7 +2097,7 @@ async fn download_file(state: &AppState, token: &str, filename: &str) -> Result<
 /// The file streamed from disk, with its length: a comic made into a book
 /// for the device can be hundreds of MB.
 async fn epub_response(path: &std::path::Path) -> Result<Response, Response> {
-    let (len, body) = crate::books::file_body(path).await.map_err(|e| internal(e.into()))?;
+    let (len, body) = crate::books::file_body(path).await.map_err(crate::books::no_file)?;
     Ok(([(header::CONTENT_TYPE, "application/epub+zip".to_string()), (header::CONTENT_LENGTH, len.to_string())], body).into_response())
 }
 

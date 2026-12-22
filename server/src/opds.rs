@@ -477,7 +477,7 @@ pub async fn cover(State(state): State<AppState>, user: BasicUser, Path(id): Pat
 pub async fn download(State(state): State<AppState>, user: BasicUser, Path(id): Path<i64>) -> Result<Response, Response> {
     let (uuid, _, title) = owned_book(&state, user.id, id).await?;
     let (path, format) = crate::books::book_file(&state, &uuid).await;
-    let (len, body) = crate::books::file_body(&path).await.map_err(|e| internal(e.into()))?;
+    let (len, body) = crate::books::file_body(&path).await.map_err(crate::books::no_file)?;
     Ok((
         [
             (header::CONTENT_TYPE, format.mime().to_string()),
