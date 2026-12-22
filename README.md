@@ -58,8 +58,8 @@ with SQLite built in.
   assistant, and a librarian that suggests books from your shelves using a
   model the operator chooses.
 - **Accounts:** several users, invitations, OpenID Connect sign-in, a full
-  export, and an interface in English, Swedish, Norwegian Bokmål, Finnish, German, French,
-  Spanish and Esperanto.
+  export, and an interface in English, Swedish, Norwegian Bokmål, Finnish, German,
+  French, Spanish, Esperanto, Simplified Chinese, Traditional Chinese, Japanese and Korean.
 
 *The Legejo Cookbook*, the user manual, comes with every new instance and
 describes it all in detail.
