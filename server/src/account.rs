@@ -530,7 +530,7 @@ pub async fn avatar(State(state): State<AppState>, _user: AuthUser, Path(id): Pa
 
 /// The interface's languages; the same codes as LANGUAGES in the web app
 /// (web/src/lib/i18n/locale.svelte.ts).
-pub(crate) const LOCALES: [&str; 8] = ["en", "sv", "fi", "eo", "fr", "de", "es", "nb"];
+pub(crate) const LOCALES: [&str; 12] = ["en", "sv", "fi", "eo", "fr", "de", "es", "nb", "zh-CN", "zh-TW", "ja", "ko"];
 
 #[derive(Deserialize)]
 pub struct UpdateLocale {
