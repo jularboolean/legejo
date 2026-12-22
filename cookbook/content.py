@@ -25,7 +25,7 @@ you came for.</p>
 <p><strong>Bold</strong> is something you click or tap, by the name it has on the screen.
 <code>Constant width</code> is something you type, the name of a setting, or an address. Names of
 buttons are given in English; Legejo itself also speaks Swedish, Finnish, German, French, Spanish,
-Norwegian Bokmål and Esperanto, and Recipe 11.1 says how to change it.</p>
+Norwegian Bokmål, Esperanto, Chinese (Simplified and Traditional), Japanese and Korean, and Recipe 11.1 says how to change it.</p>
 <p class="note"><strong>Optional features.</strong> Several parts of Legejo are off until
 someone turns them on: the Open Library and Libris lookups, audiobooks, catalogs of other libraries, the librarian, federation,
 shelves by private link, highlights from a Kobo, the Kobo store beside Legejo. A recipe says so when it concerns one of them. If a button described here
@@ -922,7 +922,7 @@ stops working, and nobody else's is affected.</p>"""),
 <strong>Current password</strong> is needed to save. Give an <strong>Email</strong> address,
 for resetting your password. Choose a <strong>Profile picture</strong>.
 Choose a <strong>Language</strong>: English, Swedish, Finnish, German, French, Spanish,
-Norwegian Bokmål or Esperanto.</p>""",
+Norwegian Bokmål, Esperanto, Simplified Chinese, Traditional Chinese, Japanese or Korean.</p>""",
   "<p>Where the instance sends mail, a new email address is used once you open the link sent to it; until then the old one stays, and it is told of the change. In English or Esperanto, <strong>Add the manual in this language to my library</strong> puts this book in that language on your shelves. The language takes effect at once, for your account only. A small thing worth knowing: a link to a book or a shelf that asks you to log in takes you to that book or shelf once you have, not to the start page.</p>"),
 
  ("Giving Each App a Password of Its Own",

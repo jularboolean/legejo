@@ -4,6 +4,17 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## 1.53.0 (2026-12-22)
+
+- **Chinese, Japanese and Korean interface.** The web can now be read in
+  Simplified Chinese, Traditional Chinese, Japanese and Korean; choose the
+  language under Account. Thanks to @TenviLi for the translations.
+  Corrections from native speakers, of Japanese and Korean above all, are
+  welcome as issues or pull requests.
+- **Highlights translated into the right Chinese.** A reader who has chosen
+  Simplified or Traditional Chinese gets translations of highlights written
+  in those characters.
+
 ## 1.52.0 (2026-12-22)
 
 - **Search inside Chinese and Japanese books.** The search inside the books
