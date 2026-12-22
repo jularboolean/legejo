@@ -30,6 +30,11 @@
 	let creating = $state(data.setup);
 	let repeat = $state('');
 
+	async function changeLocale(select: HTMLSelectElement) {
+		// Its texts could not be fetched: the list shows the language still in use.
+		if (!(await setLocale(select.value))) select.value = getLocale();
+	}
+
 	async function createAdmin(e: SubmitEvent) {
 		e.preventDefault();
 		error = '';
@@ -108,7 +113,7 @@
 		</div>
 		<label>
 			{t('setup.language')}
-			<select value={getLocale()} onchange={(e) => setLocale(e.currentTarget.value)}>
+			<select value={getLocale()} onchange={(e) => changeLocale(e.currentTarget)}>
 				{#each LANGUAGES as language (language.code)}
 					<option value={language.code}>{language.label}</option>
 				{/each}

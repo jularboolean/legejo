@@ -19,7 +19,9 @@ export const load: LayoutLoad = async ({ fetch, url }) => {
 		error(503, t('offline.unreachable'));
 	}
 	const user = res.ok ? await res.json() : null;
-	setLocale(user?.locale ?? 'en');
+	// Fetches the language's texts beside the rest below. Without them the
+	// page is shown in English rather than not at all.
+	const language = setLocale(user?.locale ?? 'en');
 	// The answer came from the device's own cache (service-worker.ts): the
 	// server cannot be reached. Only what is on the device can be shown.
 	const offline = res.headers.get(CACHED_HEADER) === '1';
@@ -58,7 +60,8 @@ export const load: LayoutLoad = async ({ fetch, url }) => {
 		const [shelvesRes, configRes, fedRes] = await Promise.all([
 			fetch('/api/shelves').catch(() => null),
 			fetch('/api/config').catch(() => null),
-			fetch('/api/fed/status').catch(() => null)
+			fetch('/api/fed/status').catch(() => null),
+			language
 		]);
 		if (fedRes?.ok) {
 			fed = await fedRes.json().catch(() => fed);

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { locales, setLocale, t, type MessageKey } from '#lib/i18n';
+import { getLocale, LANGUAGES, loadMessages, setLocale, t, type MessageKey } from '#lib/i18n';
 import { en } from './en';
 
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+const locales = Object.fromEntries(await Promise.all(LANGUAGES.map(async ({ code }) => [code, await loadMessages(code)] as const)));
 
 describe('translations', () => {
 	it('have a text for every key they list, in every language', () => {
@@ -44,14 +46,35 @@ describe('translations', () => {
 	});
 });
 
+describe('setLocale', () => {
+	it('changes to every language offered', async () => {
+		for (const { code } of LANGUAGES) {
+			expect(await setLocale(code), code).toBe(true);
+			expect(getLocale()).toBe(code);
+			expect(t('nav.logout')).toBe(locales[code]['nav.logout']);
+		}
+		await setLocale('en');
+	});
+
+	it('stays with the language it has when there is no such one', async () => {
+		expect(await setLocale('xx')).toBe(false);
+		expect(getLocale()).toBe('en');
+	});
+
+	it('ends with the one chosen last', async () => {
+		await Promise.all([setLocale('sv'), setLocale('fi'), setLocale('en')]);
+		expect(getLocale()).toBe('en');
+	});
+});
+
 describe('t', () => {
 	it('fills in the parameters', () => {
 		setLocale('en');
 		expect(t('log.book.deleted', { title: 'Dracula' })).toBe('deleted “Dracula”');
 	});
 
-	it('falls back to English for a text the language lacks', () => {
-		setLocale('sv');
+	it('falls back to English for a text the language lacks', async () => {
+		await setLocale('sv');
 		const missing = (Object.keys(en) as MessageKey[]).find((key) => !(key in locales.sv));
 		if (missing) expect(t(missing)).toBe(en[missing]);
 		setLocale('en');

@@ -170,8 +170,13 @@
 	async function changeLocale(code: string) {
 		const previous = locale;
 		locale = code;
-		setLocale(code); // applies to the whole UI immediately
 		localeError = '';
+		// Applies to the whole UI as soon as the language's texts are here.
+		if (!(await setLocale(code))) {
+			locale = previous;
+			localeError = t('common.network');
+			return;
+		}
 		try {
 			const res = await fetch('/api/account/locale', {
 				method: 'PUT',
