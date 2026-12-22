@@ -241,7 +241,8 @@ and figures of speech by their sense, keep old or literary language literary, an
 passage begins or ends in the middle of a sentence, so does the translation. Answer with the translation alone: no \
 quotation marks around it, no notes, no explanations, and nothing about the original.";
 
-/// The English name of a language the reader can choose, for the model.
+/// The English name of a language the reader can choose, for the model; a
+/// book's language comes without its region.
 fn language_name(code: &str) -> &str {
     match code {
         "sv" => "Swedish",
@@ -252,6 +253,11 @@ fn language_name(code: &str) -> &str {
         "fr" => "French",
         "fi" => "Finnish",
         "nb" => "Norwegian Bokmål",
+        "zh" => "Chinese",
+        "zh-CN" => "Simplified Chinese",
+        "zh-TW" => "Traditional Chinese (as written in Taiwan)",
+        "ja" => "Japanese",
+        "ko" => "Korean",
         other => other,
     }
 }
@@ -259,6 +265,16 @@ fn language_name(code: &str) -> &str {
 /// "en-GB" → "en".
 fn primary(tag: &str) -> String {
     tag.split(['-', '_']).next().unwrap_or(tag).trim().to_lowercase()
+}
+
+/// The language to translate into for a reader with this locale. Chinese
+/// keeps its region, which says which characters it is written in.
+fn target_language(locale: Option<&str>) -> String {
+    match locale {
+        Some(chinese @ ("zh-CN" | "zh-TW")) => chinese.to_string(),
+        Some(other) => primary(other),
+        None => "en".to_string(),
+    }
 }
 
 /// POST /api/annotations/{id}/translate: the passage in the reader's own
@@ -280,7 +296,7 @@ pub async fn translate(State(state): State<AppState>, user: AuthUser, Path(id): 
         .await
         .map_err(internal)?
         .flatten();
-    let target = locale.as_deref().map(primary).unwrap_or_else(|| "en".to_string());
+    let target = target_language(locale.as_deref());
     if current.translation.is_some() && current.translation_language.as_deref() == Some(target.as_str()) {
         return Ok(Json(current));
     }
@@ -290,7 +306,7 @@ pub async fn translate(State(state): State<AppState>, user: AuthUser, Path(id): 
             .fetch_one(&state.db)
             .await
             .map_err(internal)?;
-    if language.as_deref().map(primary).as_deref() == Some(target.as_str()) {
+    if language.as_deref().map(primary) == Some(primary(&target)) {
         return Err(fail(StatusCode::UNPROCESSABLE_ENTITY, "same-language"));
     }
     if crate::librarian::used_this_hour(&state, user.0.id, "translation").await.map_err(internal)? >= TRANSLATIONS_PER_HOUR {
@@ -592,6 +608,16 @@ pub async fn export(State(state): State<AppState>, user: AuthUser, Path(book_id)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every language a reader can choose has a name to give the model.
+    #[test]
+    fn the_model_is_told_the_name_of_every_language() {
+        for code in crate::account::LOCALES {
+            let target = target_language(Some(code));
+            assert_ne!(language_name(&target), target, "{code}");
+        }
+        assert_eq!(target_language(None), "en");
+    }
 
     #[test]
     fn a_translation_comes_without_its_wrapping() {

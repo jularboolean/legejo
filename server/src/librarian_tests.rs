@@ -214,6 +214,47 @@ async fn translator() -> (String, Arc<Mutex<Vec<Value>>>) {
 }
 
 #[tokio::test]
+async fn a_translation_into_chinese_is_in_the_characters_the_reader_chose() {
+    let (_, db, state) = test_app().await;
+    let (url, seen) = translator().await;
+    state.live.set_ai(Some(crate::settings::Ai { base_url: url, key: "secret-key".into(), model: "test-model".into() }));
+    let app = crate::router(state.clone());
+    let (alice, a) = add_user(&db, "alice").await;
+    let (book, _) = crate::testutil::add_book(&db, alice, "Madame Bovary").await;
+    sqlx::query("UPDATE books SET language = 'fr' WHERE id = ?").bind(book).execute(&db).await.unwrap();
+    send(&app, Method::PUT, "/api/account/librarian", Some(&a), Some(json!({ "enabled": true }))).await;
+    let (_, h) = send(
+        &app,
+        Method::POST,
+        &format!("/api/books/{book}/annotations"),
+        Some(&a),
+        Some(json!({ "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:9)", "text": "Nous étions à l'Étude." })),
+    )
+    .await;
+    let translate = format!("/api/annotations/{}/translate", h["id"]);
+
+    // Changing between the two asks again: the one kept is in the other's characters.
+    for (n, (locale, name)) in [("zh-CN", "into Simplified Chinese"), ("zh-TW", "into Traditional Chinese")].into_iter().enumerate() {
+        send(&app, Method::PUT, "/api/account/locale", Some(&a), Some(json!({ "locale": locale }))).await;
+        for _ in 0..2 {
+            let (status, t) = send(&app, Method::POST, &translate, Some(&a), None).await;
+            assert_eq!(status, StatusCode::OK, "{t}");
+            assert_eq!(t["translation_language"], locale);
+        }
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), n + 1, "asked once for {locale}");
+        let system = seen[n]["messages"][0]["content"].as_str().unwrap();
+        assert!(system.contains(name) && system.contains("written in French"), "{system}");
+    }
+
+    // A Chinese book needs none, whichever characters it is in.
+    sqlx::query("UPDATE books SET language = 'zh' WHERE id = ?").bind(book).execute(&db).await.unwrap();
+    sqlx::query("UPDATE annotations SET translation = NULL").execute(&db).await.unwrap();
+    let (status, v) = send(&app, Method::POST, &translate, Some(&a), None).await;
+    assert_eq!((status, v["error"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("same-language")));
+}
+
+#[tokio::test]
 async fn a_highlight_is_translated_into_the_readers_language_once() {
     let (_, db, state) = test_app().await;
     let (url, seen) = translator().await;
