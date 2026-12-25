@@ -287,6 +287,8 @@ export type Account = {
 	/** Whether the server sends mail: a new address is then confirmed first. */
 	mail_configured: boolean;
 	kobo_token: string | null;
+	/** The address for Kobo devices when they have one of their own; null for this one. */
+	kobo_url: string | null;
 	/** Where Send to Kindle mails the user's books. */
 	kindle_email: string | null;
 	/** False for an account made at a single sign-on, until a password is chosen. */

@@ -60,6 +60,45 @@ get in. It runs only when an admin presses it, and sends the address. The addres
 is not kept. An instance that answers is counted once a month by the random id
 it gives at `/api/instance`, and those counts are dropped after a year.
 
+## An address of its own for Kobo
+
+Most instances need none of this: a Kobo syncs with the public address.
+
+On Kobo firmware 6 (6.1.286258), a sync through a proxy that speaks HTTP/2 has
+been seen to fail now and then: the Kobo says that the sync failed, or a book
+never downloads, and the missing requests never reach the proxy. Over HTTP/1.1
+the same Kobo synced and downloaded. Whether HTTP/2 itself is the cause is not
+settled. Some proxies cannot turn HTTP/2 off, Cloudflare's free plan among
+them. The Kobo can then be given an address of its own:
+
+1. Point a second name, such as `kobo.example.org`, at the server, past the
+   proxy that speaks HTTP/2 (at Cloudflare: *DNS only*). This makes the
+   server's own IP address public.
+2. Serve that name over HTTP/1.1, with only the paths a Kobo uses. The `Host`
+   header has to reach Legejo unchanged. With Caddy:
+
+   ```
+   kobo.example.org {
+   	tls {
+   		alpn http/1.1
+   	}
+   	@kobo path /api/kobo/* /api/v3/* /api/UserStorage/* /api/internal/*
+   	handle @kobo {
+   		reverse_proxy 127.0.0.1:3000
+   	}
+   	handle {
+   		respond 404
+   	}
+   }
+   ```
+
+3. Set `LEGEJO_KOBO_URL=https://kobo.example.org` and restart.
+
+**Kobo sync**, under Account → Devices and apps, then shows the new address. A
+Kobo moves to it when `api_endpoint` in `.kobo/Kobo/Kobo eReader.conf` is
+changed; one that is left on the public address goes on as before. The update to
+firmware 6 may also have removed the `api_endpoint` line, so look for that first.
+
 ## Book files in S3 or R2
 
 Legejo can keep the book files, covers, audiobooks, avatars and exports in an
@@ -116,6 +155,7 @@ Environment=LEGEJO_ADMIN_PASSWORD_FILE=%d/admin-pass
 | `LEGEJO_STORAGE` | | `s3://bucket/prefix`: keep book files, covers, audiobooks, avatars and exports in an S3 bucket, with the `AWS_*` variables above |
 | `LEGEJO_ADDR` | `127.0.0.1:3000` | Address to listen on. Can be of format `<ip-address>:<port>` (to listen via TCP), `/path/to/socket` (to listen at a unix socket on the provided path), `@abstract_unix_socket` (to listen on an abstract unix socket), `sd-listen` (to listen on a socket provided by socket activation), `sd-listen:name` (to listen on a named socket provided by socket activation) or `sd-listen:*` (to listen on all sockets provided by socket activation). `legejo healthcheck`, the container's health check, works with an address or a unix socket, not with `sd-listen` |
 | `LEGEJO_PUBLIC_URL` | | The address the instance is reached on: `https://books.example.org`, or on a local network `http://192.168.1.10:3000`. A Kobo downloads its books from it |
+| `LEGEJO_KOBO_URL` | | A second address of the same instance for Kobo devices alone, such as `https://kobo.example.org`; see [An address of its own for Kobo](#an-address-of-its-own-for-kobo) |
 | `LEGEJO_SECURE_COOKIES` | on with an `https` public URL | Mark session cookies `Secure`. Set to `false` to serve over plain HTTP |
 | `LEGEJO_ADMIN_USER` | `admin` | Initial admin account, made at the start when the database is empty and `LEGEJO_ADMIN_PASSWORD` is set |
 | `LEGEJO_ADMIN_PASSWORD` | | Its password. Unset, the first visitor creates the admin in the browser |

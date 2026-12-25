@@ -89,7 +89,7 @@
 	let copied = $state(false);
 
 	const koboUrl = $derived(
-		account.kobo_token ? `${location.origin}/api/kobo/${account.kobo_token}` : ''
+		account.kobo_token ? `${account.kobo_url ?? location.origin}/api/kobo/${account.kobo_token}` : ''
 	);
 
 	async function save(e: SubmitEvent) {

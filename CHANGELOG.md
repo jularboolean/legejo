@@ -4,6 +4,14 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## Unreleased
+
+- **An address of its own for Kobo.** `LEGEJO_KOBO_URL` names a second address
+  of the instance for Kobo devices, for one that fails to sync through the proxy
+  in front of the public address, as has been seen with Kobo firmware 6 behind
+  Cloudflare. Without it nothing changes. How to set it up is in
+  [the configuration guide](docs/configuration.md#an-address-of-its-own-for-kobo).
+
 ## 1.53.1 (2026-12-22)
 
 - **Only the language in use is loaded.** Every interface language was part

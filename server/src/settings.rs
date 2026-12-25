@@ -134,6 +134,9 @@ pub struct Settings {
     /// Log all that is said with a Kobo (kobotrace.rs). Off unless
     /// LEGEJO_KOBO_TRACE=true.
     pub kobo_trace: bool,
+    /// A second address of this instance, for Kobo devices alone:
+    /// LEGEJO_KOBO_URL (kobo.rs, base_url).
+    pub kobo_url: Option<String>,
     /// Where the catalogue of language packs is (langcatalogue.rs):
     /// LEGEJO_LANGUAGES_URL, by default https://legejo.se/languages. None
     /// when it is set to the empty string: no catalogue, packs only from a
@@ -217,6 +220,7 @@ impl Default for Settings {
             dictionary: DictionaryServices::default(),
             shelf_suggestions: true,
             kobo_trace: false,
+            kobo_url: None,
             languages_url: Some(LANGUAGES_URL.to_string()),
         }
     }
@@ -277,6 +281,7 @@ impl Settings {
             dictionary: d.dictionary,
             shelf_suggestions: shelf_suggestions()?,
             kobo_trace: flag("LEGEJO_KOBO_TRACE")?,
+            kobo_url: var("LEGEJO_KOBO_URL")?.map(|u| crate::live::url_from_env("LEGEJO_KOBO_URL", &u)).transpose()?,
             languages_url: languages_url()?,
         })
     }

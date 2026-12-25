@@ -147,10 +147,20 @@ struct Setup {
 /// Alice, an admin with a Kobo token and one book, on a Legejo whose Kobo
 /// is at `kobo`; the store beside Legejo and the highlights as given.
 async fn setup(kobo: &str, store: bool, highlights: bool) -> Setup {
+    setup_at(kobo, store, highlights, None, None).await
+}
+
+/// The same with a public address and one for Kobo devices.
+async fn setup_at(kobo: &str, store: bool, highlights: bool, public_url: Option<&str>, kobo_url: Option<&str>) -> Setup {
     let (_, db, mut state) = test_app().await;
     let services =
         crate::settings::KoboServices { store: kobo.into(), reading: kobo.into(), images: "https://cdn.test/book-images".into() };
-    state.settings = Arc::new(crate::settings::Settings { kobo: services, ..crate::settings::Settings::default() });
+    state.settings = Arc::new(crate::settings::Settings {
+        kobo: services,
+        kobo_url: kobo_url.map(String::from),
+        ..crate::settings::Settings::default()
+    });
+    state.live = Arc::new(crate::live::Live::fixed(None, None, public_url.map(String::from)));
     let app = crate::router(state);
     let (alice, cookie) = add_user(&db, "alice").await;
     sqlx::query("UPDATE users SET is_admin = 1 WHERE id = ?").bind(alice).execute(&db).await.unwrap();
@@ -242,6 +252,58 @@ async fn initialization_is_kobos_own_list_with_legejos_library_in_it() {
     // Kobo was asked with the device's own account, and without Legejo's token in the path.
     let asked = kobo.asked("GET", "/v1/initialization").expect("Kobo was asked");
     assert_eq!(asked.headers.get(header::AUTHORIZATION).unwrap(), KOBO_ACCESS);
+}
+
+/// A Kobo's GET, as it arrives at one of the instance's addresses.
+async fn asked_on(app: &Router, host: &str, uri: &str) -> String {
+    let req = Request::builder().uri(uri).header(header::HOST, host).header("x-kobo-deviceid", DEVICE).body(Body::empty()).unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK, "{uri}");
+    String::from_utf8(axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap().to_vec()).unwrap()
+}
+
+#[tokio::test]
+async fn a_device_on_the_kobo_address_is_kept_on_it() {
+    const PUBLIC: &str = "https://books.example.org";
+    const KOBO: &str = "https://ereader.example.org:8443";
+    let (_kobo, base) = start_kobo().await;
+    for store in [false, true] {
+        let s = setup_at(&base, store, true, Some(PUBLIC), Some(KOBO)).await;
+        let paths = ["v1/initialization".to_string(), "v1/library/sync".into(), format!("v1/library/{OURS_DASHED}/metadata")];
+        for path in paths {
+            let uri = format!("/api/kobo/{}/{path}", s.token);
+            // Every address in the answer is on the host the device asked.
+            let there = asked_on(&s.app, "EReader.example.org:8443", &uri).await;
+            assert!(there.contains(&format!("{KOBO}/api/kobo/{}/", s.token)), "{path}: {there}");
+            assert!(!there.contains(PUBLIC), "{path}: {there}");
+            // Anywhere else nothing has changed.
+            for host in ["books.example.org", "ereader.example.org", "10.0.0.2:3000"] {
+                let here = asked_on(&s.app, host, &uri).await;
+                assert!(here.contains(&format!("{PUBLIC}/api/kobo/{}/", s.token)), "{path}: {here}");
+                assert!(!here.contains(KOBO), "{path}: {here}");
+            }
+        }
+        let init = asked_on(&s.app, "ereader.example.org:8443", &format!("/api/kobo/{}/v1/initialization", s.token)).await;
+        let init: Value = serde_json::from_str(&init).unwrap();
+        assert_eq!(init["Resources"]["reading_services_host"], KOBO);
+        // The account page shows the address to give a Kobo.
+        let (_, account) = send(&s.app, Method::GET, "/api/account", Some(&s.cookie), None).await;
+        assert_eq!(account["kobo_url"], KOBO);
+    }
+    let (_, account) = {
+        let s = setup(&base, false, false).await;
+        send(&s.app, Method::GET, "/api/account", Some(&s.cookie), None).await
+    };
+    assert_eq!(account["kobo_url"], Value::Null);
+}
+
+#[test]
+fn the_kobo_address_has_to_be_one() {
+    assert_eq!(crate::live::url_from_env("LEGEJO_KOBO_URL", "https://kobo.example.org/").unwrap(), "https://kobo.example.org");
+    for raw in ["ereader.example.org", "https://kobo.example.org/api/kobo", "ftp://kobo.example.org", ""] {
+        let error = crate::live::url_from_env("LEGEJO_KOBO_URL", raw).unwrap_err().to_string();
+        assert!(error.starts_with("LEGEJO_KOBO_URL must be an address"), "{error}");
+    }
 }
 
 #[tokio::test]
