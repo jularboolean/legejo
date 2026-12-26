@@ -4,7 +4,7 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
-## Unreleased
+## 1.54.0 (2026-12-26)
 
 - **An address of its own for Kobo.** `LEGEJO_KOBO_URL` names a second address
   of the instance for Kobo devices, for one that fails to sync through the proxy
