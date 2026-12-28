@@ -96,10 +96,6 @@ fn dashed(uuid: &str) -> String {
     }
 }
 
-/// External base URL for this token's endpoints. The public address wins when
-/// set: behind a reverse proxy the request may claim http, and every URL
-/// handed to the device would then redirect to https, which a PUT or POST
-/// does not survive. Otherwise derived from the request (development).
 /// Where this server is, with nothing after the host: what a key that names
 /// a host alone (readingservices_host) gets. A host with a path in it is
 /// not honoured by the device for that key: it sent nothing when tried.
@@ -108,13 +104,29 @@ fn origin_url(state: &AppState, headers: &HeaderMap) -> String {
     token_base.trim_end_matches("/api/kobo/").to_string()
 }
 
+/// External base URL for this token's endpoints. A device that came in on
+/// LEGEJO_KOBO_URL is kept there: one address leading elsewhere, and its next
+/// request goes the way that address was set up to avoid. Otherwise the
+/// public address wins when set: behind a reverse proxy the request may claim
+/// http, and every URL handed to the device would then redirect to https,
+/// which a PUT or POST does not survive. Without either, derived from the
+/// request (development).
 fn base_url(state: &AppState, headers: &HeaderMap, token: &str) -> String {
+    if let Some(base) = state.settings.kobo_url.as_deref().filter(|url| asked_at(headers, url)) {
+        return format!("{base}/api/kobo/{token}");
+    }
     if let Some(base) = state.live.public_url() {
         return format!("{base}/api/kobo/{token}");
     }
     let proto = headers.get("x-forwarded-proto").and_then(|v| v.to_str().ok()).unwrap_or("http");
     let host = headers.get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("127.0.0.1:3000");
     format!("{proto}://{host}/api/kobo/{token}")
+}
+
+/// Whether the request came in on this address, by its Host.
+fn asked_at(headers: &HeaderMap, url: &str) -> bool {
+    let host = headers.get(header::HOST).and_then(|v| v.to_str().ok());
+    host.is_some_and(|host| url.split_once("://").is_some_and(|(_, address)| address.eq_ignore_ascii_case(host)))
 }
 
 // ---------------------------------------------------------------------------

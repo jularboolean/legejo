@@ -13,6 +13,14 @@ container image with the same tag.
   is marked as missing until it is back. **Copy into the library** makes a copy
   that can be repaired. Suggested by @TenviLi.
 
+## 1.54.0 (2026-12-26)
+
+- **An address of its own for Kobo.** `LEGEJO_KOBO_URL` names a second address
+  of the instance for Kobo devices, for one that fails to sync through the proxy
+  in front of the public address, as has been seen with Kobo firmware 6 behind
+  Cloudflare. Without it nothing changes. How to set it up is in
+  [the configuration guide](docs/configuration.md#an-address-of-its-own-for-kobo).
+
 ## 1.53.1 (2026-12-22)
 
 - **Only the language in use is loaded.** Every interface language was part

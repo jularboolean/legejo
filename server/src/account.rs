@@ -19,6 +19,10 @@ pub struct Account {
     #[sqlx(skip)]
     pub mail_configured: bool,
     pub kobo_token: Option<String>,
+    /// The address a Kobo is to be given when it has one of its own
+    /// (LEGEJO_KOBO_URL). None: the address the web is on.
+    #[sqlx(skip)]
+    pub kobo_url: Option<String>,
     /// Where Send to Kindle mails the user's books.
     pub kindle_email: Option<String>,
     /// The address those mails come from, which the user has to approve
@@ -73,6 +77,7 @@ async fn fetch_account(state: &AppState, user_id: i64) -> Result<Account, Respon
         .await
         .map_err(|e| internal(e.into()))?;
     account.mail_from = state.live.mail().as_ref().and_then(|m| m.from_address());
+    account.kobo_url = state.settings.kobo_url.clone();
     account.mail_configured = state.live.mail().is_some();
     account.librarian_available = state.live.ai().is_some();
     account.fediverse_available = crate::fed::active(state).await.is_some();
