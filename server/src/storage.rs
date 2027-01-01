@@ -272,6 +272,10 @@ impl Storage {
             while let Some(entry) = entries.next_entry().await? {
                 let path = entry.path();
                 let meta = entry.metadata().await?;
+                // A link to a file in the library folder (folder.rs).
+                if meta.is_symlink() {
+                    continue;
+                }
                 if meta.is_dir() {
                     stack.push(path);
                     continue;
@@ -311,8 +315,19 @@ impl Storage {
     pub fn forget_disk(&self) {
         for dir in DURABLE {
             let path = self.root.join(dir);
+            // The links to the library folder are not in the bucket; at a
+            // real start the first look at the folder makes them (folder.rs).
+            let links: Vec<(PathBuf, PathBuf)> = std::fs::read_dir(&path)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter_map(|e| std::fs::read_link(e.path()).ok().map(|to| (e.path(), to)))
+                .collect();
             let _ = std::fs::remove_dir_all(&path);
             let _ = std::fs::create_dir_all(&path);
+            for (link, to) in links {
+                let _ = std::os::unix::fs::symlink(to, link);
+            }
         }
     }
 }

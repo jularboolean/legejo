@@ -13,6 +13,7 @@ services:
     volumes:
       - legejo-data:/data
       # - ./import:/import              # watched import folder, see LEGEJO_IMPORT_DIR
+      # - /path/to/books:/library:ro    # books read in place, see LEGEJO_LIBRARY_DIR
     environment:
       # The https:// address people reach Legejo at. Empty counts as unset:
       # it can then be set on the Admin page instead.
@@ -26,6 +27,7 @@ services:
       # LEGEJO_SMTP_PASSWORD: secret
       # LEGEJO_MAIL_FROM: "Legejo <noreply@example.org>"
       # LEGEJO_IMPORT_DIR: /import
+      # LEGEJO_LIBRARY_DIR: /library
     restart: unless-stopped
 
 volumes:

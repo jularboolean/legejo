@@ -81,7 +81,7 @@
 			hasCover = true;
 			coverVersion++;
 			coverMsg =
-				data.book.format !== 'epub'
+				data.book.format !== 'epub' || data.book.folder
 					? t('cover.updated')
 					: result.epub_updated
 						? t('cover.updatedEpub')
@@ -581,7 +581,7 @@
 		<Trash2 size={13} />
 		{t('book.delete')}
 	</button>
-	<span class="hint">{t('edit.deleteHint')}</span>
+	<span class="hint">{data.book.folder ? t('folder.deleteHint') : t('edit.deleteHint')}</span>
 </div>
 
 <ConfirmDialog

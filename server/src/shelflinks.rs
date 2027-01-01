@@ -324,7 +324,7 @@ pub async fn cover(State(state): State<AppState>, Path((token, id)): Path<(Strin
 pub async fn file(State(state): State<AppState>, Path((token, id)): Path<(String, i64)>) -> Result<Response, Response> {
     let (uuid, _, title) = shared_book(&state, &token, id).await?;
     let (path, format) = crate::books::book_file(&state, &uuid).await;
-    let (len, body) = crate::books::file_body(&path).await.map_err(internal)?;
+    let (len, body) = crate::books::file_body(&path).await.map_err(crate::books::no_file)?;
     // For the owner's log of the shelf: which link it went through.
     if let Ok(link) = shared(&state, &token).await {
         let name: Option<String> = sqlx::query_scalar("SELECT name FROM shelf_links WHERE id = $1")

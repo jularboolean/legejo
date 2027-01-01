@@ -196,6 +196,28 @@
 	let repairing = $state(false);
 	let repairFailed = $state(false);
 
+	// A missing file can still be read from a copy saved on this device.
+	const readable = $derived(readHere(book) && (book.folder !== 'missing' || onDevice === true));
+
+	// A book of the library folder: its file is not written to, so a repair
+	// needs a copy of it in the library first.
+	let copying = $state(false);
+	let copyFailed = $state(false);
+
+	async function copyIntoLibrary() {
+		copying = true;
+		copyFailed = false;
+		try {
+			const res = await fetch(`/api/books/${book.id}/copy`, { method: 'POST' });
+			if (res.ok) await invalidateAll();
+			else copyFailed = true;
+		} catch {
+			copyFailed = true;
+		} finally {
+			copying = false;
+		}
+	}
+
 	async function repairFile() {
 		repairing = true;
 		repairFailed = false;
@@ -262,7 +284,7 @@
 			<p class="elsewhere">{t('book.koboTime', { time: formatLength((book.kobo_minutes ?? 0) * 60) })}</p>
 		{/if}
 		{#if !readHere(book)}<p class="elsewhere">{t('book.readElsewhere', { format: book.format.toUpperCase() })}</p>{/if}
-		{#if readHere(book) && finished}
+		{#if readable && finished}
 			<!-- A finished book opens as a visit, leaving it finished; reading it again starts over. -->
 			<a class="read" href={`/books/${book.id}/read?reread=1`}>
 				<RotateCcw size={15} />
@@ -272,17 +294,19 @@
 				<BookOpen size={14} />
 				{t('book.browse')}
 			</a>
-		{:else if readHere(book)}
+		{:else if readable}
 			<a class="read" href={`/books/${book.id}/read`}>
 				<BookOpen size={15} />
 				{progress !== null ? t('book.continue') : t('book.read')}
 			</a>
 		{/if}
-		<a class="download" href={`/api/books/${book.id}/file`} download>
-			<Download size={14} />
-			{t('book.download', { format: book.format.toUpperCase() })}
-		</a>
-		{#if readHere(book) && offline === 'ready' && onDevice !== null}
+		{#if book.folder !== 'missing'}
+			<a class="download" href={`/api/books/${book.id}/file`} download>
+				<Download size={14} />
+				{t('book.download', { format: book.format.toUpperCase() })}
+			</a>
+		{/if}
+		{#if readable && offline === 'ready' && onDevice !== null}
 			{#if saving !== null}
 				<button type="button" class="want" disabled>
 					<HardDriveDownload size={14} />
@@ -300,10 +324,10 @@
 				</button>
 			{/if}
 			{#if offlineError}<p class="kindle-error" role="alert">{offlineError}</p>{/if}
-		{:else if readHere(book) && offline === 'install'}
+		{:else if readable && offline === 'install'}
 			<p class="elsewhere">{t('offline.installHint')}</p>
 		{/if}
-		{#if data.sendToKindle && book.format !== 'cbz'}
+		{#if data.sendToKindle && book.format !== 'cbz' && book.folder !== 'missing'}
 			<button type="button" class="want" disabled={kindleState === 'sending'} onclick={sendToKindle}>
 				<Send size={14} />
 				{kindleState === 'sending' ? t('kindle.sending') : kindleState === 'sent' ? t('kindle.sent') : t('kindle.send')}
@@ -403,6 +427,13 @@
 			<a class="edit-btn" href={`/books/${book.id}/edit`}><Pencil size={13} /> {t('book.edit')}</a>
 		</div>
 
+		{#if book.folder === 'missing'}
+			<p class="kobo-removed" role="status">
+				<FileWarning size={14} />
+				<span>{t('folder.missing')}</span>
+			</p>
+		{/if}
+
 		{#if attention.length > 0}
 			<section class="health" aria-label={t('health.heading')}>
 				<h2><FileWarning size={14} /> {t('health.title')}</h2>
@@ -416,7 +447,9 @@
 						</li>
 					{/each}
 				</ul>
-				{#if repairable}
+				{#if repairable && book.folder === 'here'}
+					<p class="in-folder">{t('folder.repairHint')}</p>
+				{:else if repairable && !book.folder}
 					<button type="button" class="ghost" disabled={repairing} onclick={repairFile}>
 						<Wrench size={13} />
 						{repairing ? t('health.repairing') : t('health.repair')}
@@ -514,6 +547,18 @@
 				<dd class="fed-source"><a href={book.fed_source} target="_blank" rel="noreferrer">{fedHost(book.fed_source)}</a></dd>
 			{/if}
 			<dt>{t('book.fileSize')}</dt><dd>{formatSize(book.file_size)}</dd>
+			{#if book.folder}
+				<dt>{t('folder.label')}</dt>
+				<dd class="folder">
+					<span title={t('folder.about')}>{book.folder_path}</span>
+					{#if book.folder === 'here'}
+						<button type="button" class="ghost" disabled={copying} onclick={copyIntoLibrary}>
+							{copying ? t('folder.copying') : t('folder.copy')}
+						</button>
+					{/if}
+					{#if copyFailed}<span class="copy-failed" role="alert">{t('folder.copyFailed')}</span>{/if}
+				</dd>
+			{/if}
 			{#if health}
 				<dt>{t('health.heading')}</dt>
 				<dd>
@@ -817,6 +862,23 @@
 	}
 	.series-nav a:hover {
 		color: var(--accent);
+	}
+	.folder {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.3rem 0.6rem;
+		overflow-wrap: anywhere;
+	}
+	.folder button {
+		padding: 0.1rem 0.5rem;
+		font-size: 0.82rem;
+	}
+	.copy-failed {
+		color: var(--danger);
+	}
+	.in-folder {
+		margin: 0.5rem 0 0;
 	}
 	.kobo-removed {
 		display: flex;
