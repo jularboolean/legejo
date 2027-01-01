@@ -35,10 +35,16 @@ with SQLite built in.
 
 - **Library:** metadata read from the file or looked up in Open Library and
   Libris, and written back into the EPUB. Every EPUB is checked and repaired
-  on upload. Series, tags, ratings, full-text search and duplicate detection.
+  on upload. Series, tags, ratings and duplicate detection.
+- **Search:** titles and authors, and, when turned on, the text of all your
+  books at once, PDFs, Chinese and Japanese included.
+- **A folder of your own (optional):** EPUB, PDF and CBZ files on a NAS or in a
+  folder other programs use are read where they lie, and never written to,
+  moved or copied. See [Library folder](docs/configuration.md#environment-variables).
 - **Reading:** a web reader with themes, highlights, notes and reading aloud.
   It also reads PDF files and comics, and works offline when installed on a
-  phone or tablet.
+  phone or tablet. A highlight can be shared as a picture, and a PDF taken out
+  with your highlights and notes in it.
 - **Vocabulary and analysis:** for each book, how far its commonest words
   reach, a study list in order of frequency with English meanings and an
   export to Anki, and a closer look at its language: readability, repeated
@@ -46,17 +52,20 @@ with SQLite built in.
   Esperanto is built in; other languages come as language packs, installed
   with a click from [legejo.se/languages](https://legejo.se/languages).
 - **E-readers:** Kobo sync (books, collections, progress and highlights),
-  a KOReader sync server, OPDS 1.2 and Send to Kindle.
+  a KOReader sync server, OPDS 1.2 and Send to Kindle. If a Kobo with firmware 6
+  fails to sync through your proxy, see
+  [An address of its own for Kobo](docs/configuration.md#an-address-of-its-own-for-kobo).
 - **Shelves to share:** with users on your instance, with someone on another
   Legejo or a reading app by a private link, and, for free books, with the
-  fediverse over ActivityPub.
+  fediverse over ActivityPub. You see what happens on the shelves you share, and
+  can get a mail when a shelf you follow has new books.
 - **Audiobooks (optional):** each one becomes a private podcast feed for the
   podcast app you already use.
 - **Other libraries (optional):** browse OPDS catalogs such as Project
   Gutenberg and fetch a book into your library with one click.
 - **AI (optional, off by default):** a read-only MCP server for your own
-  assistant, and a librarian that suggests books from your shelves using a
-  model the operator chooses.
+  assistant, and a librarian that suggests books from your shelves and
+  translates passages you select, using a model the operator chooses.
 - **Accounts:** several users, invitations, OpenID Connect sign-in, a full
   export, and an interface in English, Swedish, Norwegian Bokmål, Finnish, German,
   French, Spanish, Esperanto, Simplified Chinese, Traditional Chinese, Japanese and Korean.
@@ -68,8 +77,9 @@ describes it all in detail.
 
 - Not a comic server: CBZ only, no CBR or webtoon mode.
 - Not an audiobook player: listening happens in your podcast app.
-- Not a reader of your folders: Legejo keeps its own copy of each book, so
-  it can repair it and write your corrections into it.
+- Not an organizer of your folders: Legejo keeps its own copy of the books you
+  upload, so that it can repair them and write your corrections into them. Books
+  in a library folder are only read.
 
 ## Running Legejo
 
