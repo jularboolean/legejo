@@ -4,7 +4,7 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
-## Unreleased
+## 1.55.0 (2027-01-01)
 
 - **A library folder, read in place.** With `LEGEJO_LIBRARY_DIR` Legejo reads
   the EPUB, PDF and CBZ files of a folder where they lie, and never writes to,
