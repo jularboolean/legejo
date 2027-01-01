@@ -265,6 +265,8 @@ can be mounted read-only (`/path/to/books:/library:ro`). Its books belong to one
 - A book deleted in Legejo is not added again while its file stays in the folder.
 - Hidden folders, folders whose names begin with `@` or `#`, and symbolic links are skipped.
   A file larger than `LEGEJO_MAX_UPLOAD_MB` is not added.
+- What cannot be read, or has a name that is not UTF-8, is passed over with a warning in
+  the log.
 - The data directory gets a symbolic link for each book, so it must be on a file system
   that has them. The folder is not part of a backup of `/data`.
 
@@ -273,6 +275,15 @@ can be mounted read-only (`/path/to/books:/library:ro`). Its books belong to one
 | `LEGEJO_LIBRARY_DIR` | | The folder; read access is enough. Not inside `/data` or an import folder |
 | `LEGEJO_LIBRARY_USER` | oldest admin | Who gets the books |
 | `LEGEJO_LIBRARY_INTERVAL` | `300` | Seconds between scans |
+
+*A folder on a NAS*, mounted on the host and passed on to the container:
+
+- Mount an SMB share with `iocharset=utf8`. Without it, some systems cannot read names with
+  letters such as å or 作, and those books are not found.
+- Write `/path/to/books:/library:ro,rslave`. With `:ro` alone, a container that starts before
+  the share is mounted, as can happen when the host restarts, sees an empty folder until the
+  container is restarted. If Docker refuses `rslave` because the path is not a shared mount,
+  have the share mounted before Docker starts.
 
 **Import folder for audiobooks.** Each entry at the top of the folder becomes one
 audiobook: a folder with its mp3, m4a or m4b files (subfolders such as `CD 1` included,

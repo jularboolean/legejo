@@ -45,12 +45,17 @@ pub async fn worker(state: AppState) {
     tracing::info!("library folder: reading {} every {} s", config.dir.display(), config.interval_secs);
     let mut warned = false;
     let mut first = true;
+    let mut skipped = HashSet::new();
     loop {
         match scan(&state, &config, SETTLE, first).await {
             Ok(done) => {
                 warned = false;
                 first = false;
-                if done != Scan::default() {
+                if let Some(warning) = skipped_warning(&skipped, &done.skipped) {
+                    tracing::warn!("library folder: {warning}");
+                }
+                skipped = done.skipped;
+                if done.added + done.moved + done.back + done.missing > 0 {
                     tracing::info!(
                         "library folder: {} added, {} moved, {} back, {} missing",
                         done.added,
@@ -77,6 +82,20 @@ pub(crate) struct Scan {
     pub moved: usize,
     pub back: usize,
     pub missing: usize,
+    /// Files and folders that could not be looked at, by their path inside
+    /// the folder.
+    pub skipped: HashSet<String>,
+}
+
+/// What to say of the files and folders passed over, when some of them were
+/// not at the last pass.
+pub(crate) fn skipped_warning(before: &HashSet<String>, now: &HashSet<String>) -> Option<String> {
+    let example = now.difference(before).min()?;
+    Some(format!(
+        "passed over {} of the files and folders, such as {example:?}: the name is not UTF-8, or it cannot be read. \
+         An SMB share may have to be mounted with iocharset=utf8",
+        now.len()
+    ))
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -98,33 +117,56 @@ struct Row {
     missing_at: Option<String>,
 }
 
-/// The book files of the folder by their path inside it. An error when the
-/// folder itself cannot be read; a subfolder that cannot is passed over.
-fn walk(root: &Path) -> std::io::Result<HashMap<String, Stamp>> {
+/// The book files of the folder by their path inside it, and what was passed
+/// over because it has a name that is not UTF-8 or cannot be read. An error
+/// when the folder itself cannot be read.
+fn walk(root: &Path) -> std::io::Result<(HashMap<String, Stamp>, HashSet<String>)> {
     let mut found = HashMap::new();
+    let mut skipped = HashSet::new();
+    let inside = |path: &Path| path.strip_prefix(root).unwrap_or(path).to_string_lossy().into_owned();
     let mut dirs = vec![root.to_path_buf()];
     std::fs::read_dir(root)?;
     while let Some(dir) = dirs.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            skipped.insert(inside(&dir));
+            continue;
+        };
+        let mut empty = true;
         for entry in entries.flatten() {
+            empty = false;
             let path = entry.path();
             // Links are not followed: they could lead out of the folder, or
             // round in it.
-            let Ok(kind) = entry.file_type() else { continue };
+            let Ok(kind) = entry.file_type() else {
+                skipped.insert(inside(&path));
+                continue;
+            };
             if kind.is_dir() {
                 // Hidden folders, and those a NAS keeps for itself
                 // (@eaDir, #recycle).
                 if !entry.file_name().to_string_lossy().starts_with(['.', '@', '#']) {
-                    dirs.push(path);
+                    if path.to_str().is_some() {
+                        dirs.push(path);
+                    } else {
+                        skipped.insert(inside(&path));
+                    }
                 }
             } else if kind.is_file() && crate::importdir::is_book(&path) {
-                let (Ok(meta), Some(rel)) = (entry.metadata(), path.strip_prefix(root).ok().and_then(|p| p.to_str())) else { continue };
+                let (Ok(meta), Some(rel)) = (entry.metadata(), path.strip_prefix(root).ok().and_then(|p| p.to_str())) else {
+                    skipped.insert(inside(&path));
+                    continue;
+                };
                 let mtime = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as i64);
                 found.insert(rel.to_string(), Stamp { size: meta.len() as i64, mtime });
             }
         }
+        // An SMB share mounted with the wrong character set shows the letters
+        // it lacks as question marks, and such a folder as an empty one.
+        if empty && dir.file_name().is_some_and(|n| n.to_string_lossy().contains('?')) {
+            skipped.insert(inside(&dir));
+        }
     }
-    Ok(found)
+    Ok((found, skipped))
 }
 
 /// The folder must be apart from the folders Legejo writes in.
@@ -166,7 +208,10 @@ pub(crate) async fn scan(state: &AppState, config: &ImportDir, settle: Duration,
 
     let dir = root.clone();
     let files = match tokio::task::spawn_blocking(move || walk(&dir)).await? {
-        Ok(files) => files,
+        Ok((files, skipped)) => {
+            done.skipped = skipped;
+            files
+        }
         Err(e) => {
             // Not mounted: every book is missing, and none is removed.
             for row in rows.iter().filter(|r| r.missing_at.is_none()) {
@@ -254,6 +299,7 @@ pub(crate) async fn scan(state: &AppState, config: &ImportDir, settle: Duration,
             Ok(sha) => sha,
             Err(e) => {
                 tracing::debug!("library folder: {path} could not be read: {e}");
+                done.skipped.insert(path);
                 continue;
             }
         };

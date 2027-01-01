@@ -1,6 +1,6 @@
 //! The library folder (folder.rs): files read where they lie.
 
-use crate::folder::{scan, Scan};
+use crate::folder::{scan, skipped_warning, Scan};
 use crate::library_tests::epub;
 use crate::settings::ImportDir;
 use crate::testutil::{add_user, send, test_app};
@@ -63,7 +63,7 @@ impl Drop for Lab {
 }
 
 fn found(added: usize, moved: usize, back: usize, missing: usize) -> Scan {
-    Scan { added, moved, back, missing }
+    Scan { added, moved, back, missing, ..Scan::default() }
 }
 
 /// Every file of the folder with its content and time.
@@ -338,4 +338,58 @@ async fn another_reader_who_imports_the_book_gets_a_file_of_their_own() {
     std::fs::remove_file(lab.dir.join("one.epub")).unwrap();
     let (status, _) = send(&lab.app, Method::GET, &format!("/api/books/{}/file", book["id"]), Some(&dave), None).await;
     assert_eq!(status, StatusCode::OK);
+}
+
+/// What cannot be looked at is told of, and the rest is read all the same.
+#[tokio::test]
+async fn what_is_passed_over_is_reported() {
+    use std::os::unix::fs::PermissionsExt;
+    let lab = Lab::new().await;
+    lab.put("Ada/one.epub", &epub("One", "Ada"));
+    lab.put("Shut/two.epub", &epub("Two", "Bo"));
+    lab.put("Ada/three.epub", &epub("Three", "Ada"));
+    std::fs::create_dir(lab.dir.join("??")).unwrap();
+    std::fs::create_dir(lab.dir.join("Empty")).unwrap();
+    let (shut, file) = (lab.dir.join("Shut"), lab.dir.join("Ada/three.epub"));
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).unwrap();
+    std::fs::set_permissions(&shut, std::fs::Permissions::from_mode(0o000)).unwrap();
+    // Root reads it anyway.
+    let closed = std::fs::read_dir(&shut).is_err();
+    let done = lab.scan().await;
+    std::fs::set_permissions(&shut, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
+    std::fs::remove_dir(lab.dir.join("??")).unwrap();
+    if closed {
+        assert_eq!(done.added, 1);
+        assert_eq!(done.skipped, ["??", "Ada/three.epub", "Shut"].map(String::from).into());
+        assert_eq!(lab.scan().await, found(2, 0, 0, 0));
+    }
+}
+
+/// A share mounted with the wrong character set gives names that are not
+/// UTF-8. (macOS has no such names.)
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn names_that_are_not_utf8_are_reported() {
+    use std::os::unix::ffi::OsStrExt;
+    let lab = Lab::new().await;
+    lab.put("Ada/one.epub", &epub("One", "Ada"));
+    let latin1 = |name: &[u8]| lab.dir.join(std::ffi::OsStr::from_bytes(name));
+    std::fs::create_dir(latin1(b"F\xf6rf")).unwrap();
+    std::fs::write(latin1(b"F\xf6rf/two.epub"), epub("Two", "Bo")).unwrap();
+    std::fs::write(latin1(b"\xe5.epub"), epub("Three", "Bo")).unwrap();
+    std::fs::write(latin1(b"\xe5.txt"), "not a book").unwrap();
+    let done = lab.scan().await;
+    assert_eq!(done.added, 1);
+    assert_eq!(done.skipped, ["F\u{fffd}rf".to_string(), "\u{fffd}.epub".to_string()].into());
+}
+
+#[test]
+fn what_is_passed_over_is_said_once() {
+    let set = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<std::collections::HashSet<_>>();
+    let warning = skipped_warning(&set(&[]), &set(&["b", "a"])).unwrap();
+    assert!(warning.starts_with("passed over 2 of the files and folders, such as \"a\""), "{warning}");
+    assert_eq!(skipped_warning(&set(&["a", "b"]), &set(&["a", "b"])), None);
+    assert_eq!(skipped_warning(&set(&["a", "b"]), &set(&["a"])), None);
+    assert!(skipped_warning(&set(&["a"]), &set(&["a", "b"])).unwrap().contains("\"b\""));
 }
