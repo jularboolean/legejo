@@ -976,7 +976,7 @@ petas ĝin.</p>
 la aplikaĵan pasvorton en kapo <code>X-Api-Key</code>.</p>"""),
 
  ("Elekti, kiel Legejo aspektas",
-  "<p>La grizoj ne plaĉas al vi, aŭ vi volas malhelon en taglumo, aŭ iom da movo sur la paĝo.</p>",
+  "<p>La pergameno ne plaĉas al vi, aŭ vi volas malhelon en taglumo, aŭ iom da movo sur la paĝo.</p>",
   """<p>En la paĝo <strong>Konto</strong>, malfermu <strong>Aspekto</strong> kaj elektu unu:
 <strong>Aŭtomata</strong> (hela aŭ malhela, laŭ la agordo de via sistemo), <strong>Hela</strong>,
 <strong>Malhela</strong>, aŭ <strong>Zamenhof</strong>, en la papernuancoj de malnova lernolibro, kun la

@@ -4,7 +4,7 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
-## Unreleased
+## 1.56.0 (2027-01-02)
 
 - **A new light theme.** Ink on warm parchment, after the medieval pictures on
   the shelves, with the red of the rubrics for where one is and the pigeons'

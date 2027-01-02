@@ -964,7 +964,7 @@ for it.</p>
 password in an <code>X-Api-Key</code> header instead.</p>"""),
 
  ("Choosing How Legejo Looks",
-  "<p>The greys are not for you, or you want dark in daylight, or a little movement on the page.</p>",
+  "<p>Parchment is not for you, or you want dark in daylight, or a little movement on the page.</p>",
   """<p>On the <strong>Account</strong> page, open <strong>Design</strong> and pick one:
 <strong>Automatic</strong> (light or dark, as your system is set), <strong>Light</strong>,
 <strong>Dark</strong>, or <strong>Zamenhof</strong>, in the paper tones of an old textbook with the
