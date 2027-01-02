@@ -847,7 +847,8 @@
 			border-radius: var(--radius);
 			color: var(--muted);
 			font: inherit;
-			font-size: var(--size-small);
+			/* Smaller than the scale: five labels share the width of a phone. */
+			font-size: 0.66rem;
 			font-weight: 500;
 			letter-spacing: 0.01em;
 			text-decoration: none;

@@ -207,6 +207,13 @@
 	box-sizing: border-box;
 }
 
+/* A long heading and its buttons have to fit beside each other on a phone. */
+@media (max-width: 48rem) {
+	:root {
+		--size-title: 1.4rem;
+	}
+}
+
 body {
 	margin: 0;
 	background: var(--bg);

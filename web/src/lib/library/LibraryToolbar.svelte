@@ -594,8 +594,27 @@
 			clip-path: inset(50%);
 			white-space: nowrap;
 		}
+		.controls {
+			gap: 0.25rem;
+		}
+		/* The sort gives way to the others and is cut where the room ends. */
+		.sort,
+		.sort :global(.popover) {
+			min-width: 0;
+		}
+		.sort :global(.trigger) {
+			max-width: 100%;
+		}
+		.sort > .icon,
+		.controls > :global(.popover) {
+			flex-shrink: 0;
+		}
+		.bar .controls :global(.trigger) {
+			padding-inline: 0.4rem;
+		}
 		.sort-label {
-			max-width: 4rem;
+			min-width: 0;
+			max-width: none;
 		}
 	}
 	.h-count {
