@@ -76,7 +76,7 @@
 	button {
 		background: none;
 		border: none;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		padding: 0.15rem;
 		color: inherit;
 		transition: transform 0.1s;

@@ -416,7 +416,6 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.85rem;
 	}
 	.select-toggle[aria-pressed='true'] {
 		border-color: var(--accent);
@@ -426,10 +425,10 @@
 		background: var(--card);
 		border: 1px solid var(--border);
 		border-left: 3px solid var(--gold, var(--accent));
-		border-radius: 6px;
+		border-radius: var(--radius);
 		padding: 0.6rem 0.9rem;
 		margin-bottom: 1rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.duplicates p {
 		margin: 0 0 0.3rem;
@@ -448,7 +447,7 @@
 		filter: none;
 	}
 	.dismiss {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.heading {
@@ -459,8 +458,8 @@
 		margin-bottom: 1.1rem;
 	}
 	.upload {
-		font-size: 0.78rem;
-		padding: 0.32rem 0.7rem;
+		min-height: var(--control);
+		font-weight: 600;
 	}
 	/* On a phone the two buttons keep their icons only: the words crowd the
 	   heading. They stay for a screen reader. */
@@ -502,7 +501,7 @@
 		align-items: center;
 		gap: 0.6rem;
 		font-family: 'Fraunces', Georgia, serif;
-		font-size: 1.3rem;
+		font-size: var(--size-large);
 		font-weight: 600;
 		color: var(--accent);
 		border: 2px dashed var(--accent);
@@ -511,14 +510,15 @@
 		background: var(--card);
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
+		line-height: 1.2;
 		margin: 0;
 	}
 	.count {
 		color: var(--muted);
 		font-family: 'Inter Variable', system-ui, sans-serif;
 		font-weight: 400;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 		margin-left: 0.3rem;
 		font-variant-numeric: tabular-nums;
 	}

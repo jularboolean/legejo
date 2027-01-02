@@ -22,7 +22,7 @@ export const eo: Partial<Record<keyof typeof en, string>> = {
 	'design.auto': "Aŭtomata",
 	'design.auto.about': "Hela aŭ malhela, laŭ la sistemo.",
 	'design.light': "Hela",
-	'design.light.about': "Malvarmetaj grizoj sur blanko.",
+	'design.light.about': "Inko sur varmkolora pergameno.",
 	'design.dark': "Malhela",
 	'design.dark.about': "Por la vespero.",
 	'design.zamenhof': "Zamenhof",

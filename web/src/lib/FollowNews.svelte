@@ -34,16 +34,16 @@
 		padding: 0.75rem 1rem;
 		border: 1px solid var(--border);
 		border-left: 3px solid var(--gold);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	h2 {
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
 		margin: 0 0 0.4rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 	}
 	ul {
@@ -75,7 +75,7 @@
 		white-space: nowrap;
 	}
 	.count {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--accent);
 		border: 1px solid var(--accent);
 		border-radius: 99px;
@@ -87,7 +87,7 @@
 		padding: 0;
 		color: var(--accent);
 		font: inherit;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		cursor: pointer;
 	}
 	.link:hover {

@@ -306,14 +306,14 @@
 	}
 	.count {
 		font-weight: 600;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.link {
 		background: none;
 		border: none;
 		padding: 0;
 		color: var(--accent);
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 	}
 	.link:hover {
@@ -332,12 +332,12 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 	}
 	.button {
 		padding: 0.35rem 0.7rem;
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		color: var(--fg);
 	}
 	.button:hover {
@@ -373,14 +373,14 @@
 	.shelf-name {
 		flex: 1;
 		min-width: 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.mini {
 		padding: 0.15rem 0.5rem;
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 	}
 	.item {
 		background: none;
@@ -388,9 +388,9 @@
 		color: var(--fg);
 		text-align: left;
 		padding: 0.4rem 0.5rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		font-weight: 400;
-		border-radius: 5px;
+		border-radius: var(--radius);
 	}
 	.item:hover {
 		background: var(--bg);
@@ -411,17 +411,17 @@
 		display: flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.empty {
 		margin: 0.3rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.feedback {
 		margin-top: 0.4rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		display: flex;
 		flex-direction: column;

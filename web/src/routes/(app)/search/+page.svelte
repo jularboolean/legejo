@@ -411,7 +411,7 @@
 
 <style>
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 1rem;
 	}
 	/* The search box, the box for searching the text beside it, and the view
@@ -449,7 +449,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.45rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		white-space: nowrap;
 		cursor: pointer;
 	}
@@ -459,7 +459,7 @@
 	}
 	.note {
 		color: var(--muted);
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.phrases {
 		margin: -1.1rem 0 1.5rem;
@@ -506,7 +506,7 @@
 		padding: 0.45rem 0.65rem;
 		border-left: 2px solid var(--border);
 		color: var(--fg);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		line-height: 1.45;
 	}
 	.passage:hover {
@@ -518,7 +518,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	.quote {
@@ -531,13 +531,13 @@
 		padding: 0 0.1em;
 	}
 	.ask {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	section {
 		margin-bottom: 2.25rem;
 	}
 	h2 {
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.75rem;
 		padding-bottom: 0.35rem;
 		border-bottom: 1px solid var(--border);
@@ -568,7 +568,7 @@
 		object-fit: cover;
 	}
 	.title {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 		color: var(--fg);
 		white-space: nowrap;
@@ -580,14 +580,14 @@
 		text-decoration: none;
 	}
 	.sub {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.context {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--gold);
 		white-space: nowrap;
 		overflow: hidden;
@@ -606,7 +606,7 @@
 		background: var(--card);
 	}
 	.import {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		padding: 0.3rem 0.6rem;
 		justify-content: center;
 		margin-top: 0.15rem;
@@ -617,7 +617,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.3rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 		padding: 0.3rem 0;
 		white-space: nowrap;
@@ -632,7 +632,7 @@
 		align-items: center;
 		gap: 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 		padding: 0.5rem 0.75rem;
 		color: var(--fg);
@@ -645,7 +645,7 @@
 	.shelfcover {
 		width: 3.2rem;
 		height: 3.2rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		overflow: hidden;
 		flex-shrink: 0;
 		display: flex;
@@ -672,6 +672,6 @@
 	}
 	.name {
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 </style>

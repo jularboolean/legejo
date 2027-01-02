@@ -417,7 +417,7 @@
 
 <style>
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 0.6rem;
 	}
 	section {
@@ -425,7 +425,7 @@
 		margin-bottom: 2.5rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.75rem;
 		padding-bottom: 0.4rem;
 		border-bottom: 1px solid var(--border);
@@ -434,7 +434,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	/* Each feature: its switch (or status line) and its explanation, the same
 	   distance from the one before. */
@@ -453,16 +453,16 @@
 	}
 	.ok {
 		color: var(--accent);
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		margin: 0;
 	}
 	.fulltext {
 		margin: 0;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	.hint {
 		margin: 0.4rem 0 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 </style>

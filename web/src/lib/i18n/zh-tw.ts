@@ -22,7 +22,7 @@ export const zhTW: Partial<Record<keyof typeof en, string>> = {
 	'design.auto': "自動",
 	'design.auto.about': "依照系統設定顯示淺色或深色。",
 	'design.light': "淺色",
-	'design.light.about': "白底搭配冷灰色。",
+	'design.light.about': "暖色羊皮紙上的墨跡。",
 	'design.dark': "深色",
 	'design.dark.about': "適合夜晚。",
 	'design.zamenhof': "Zamenhof",

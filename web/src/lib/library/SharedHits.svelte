@@ -135,7 +135,7 @@
 		object-fit: cover;
 	}
 	.title {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 		color: var(--fg);
 		white-space: nowrap;
@@ -147,14 +147,14 @@
 		text-decoration: none;
 	}
 	.sub {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.context {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--gold);
 		white-space: nowrap;
 		overflow: hidden;
@@ -173,7 +173,7 @@
 		background: var(--card);
 	}
 	.import {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		padding: 0.3rem 0.6rem;
 		justify-content: center;
 		margin-top: 0.15rem;
@@ -184,7 +184,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.3rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 		padding: 0.3rem 0;
 		white-space: nowrap;

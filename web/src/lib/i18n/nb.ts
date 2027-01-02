@@ -22,7 +22,7 @@ export const nb: Partial<Record<keyof typeof en, string>> = {
 	'design.auto': "Automatisk",
 	'design.auto.about': "Lyst eller mørkt, avhengig av systemets innstilling.",
 	'design.light': "Lyst",
-	'design.light.about': "Kjølige gråtoner på hvitt.",
+	'design.light.about': "Blekk på varmt pergament.",
 	'design.dark': "Mørkt",
 	'design.dark.about': "For kvelden.",
 	'design.zamenhof': "Zamenhof",

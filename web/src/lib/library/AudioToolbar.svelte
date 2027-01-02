@@ -143,8 +143,8 @@
 	}
 	.text input {
 		padding: 0.38rem 0.7rem 0.38rem 2rem;
-		font-size: 0.88rem;
-		border-radius: 8px;
+		font-size: var(--size-text);
+		border-radius: var(--radius);
 	}
 	.controls {
 		display: flex;
@@ -162,7 +162,7 @@
 		border-radius: 99px;
 		background: var(--accent);
 		color: var(--bg);
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		font-weight: 700;
 	}
 	.groups {
@@ -175,7 +175,7 @@
 	h3 {
 		margin: 0 0 0.4rem;
 		font-family: inherit;
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.07em;
@@ -191,7 +191,7 @@
 		color: var(--fg);
 		border: 1px solid var(--border);
 		border-radius: 99px;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 		letter-spacing: 0;
 		padding: 0.2rem 0.65rem;
@@ -206,7 +206,7 @@
 		color: var(--bg);
 	}
 	.num {
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		font-variant-numeric: tabular-nums;
 		opacity: 0.6;
 	}
@@ -222,7 +222,7 @@
 		color: var(--accent);
 		border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
 		border-radius: 99px;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 		letter-spacing: 0;
 		padding: 0.15rem 0.5rem 0.15rem 0.7rem;
@@ -235,7 +235,7 @@
 	.clear {
 		background: none;
 		color: var(--muted);
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 		letter-spacing: 0;
 		padding: 0.15rem 0.4rem;

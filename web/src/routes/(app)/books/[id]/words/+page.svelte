@@ -318,13 +318,13 @@
 	.track {
 		position: relative;
 		height: 10px;
-		border-radius: 5px;
+		border-radius: var(--radius);
 		background: var(--border);
 	}
 	.fill {
 		position: absolute;
 		inset: 0 auto 0 0;
-		border-radius: 5px;
+		border-radius: var(--radius);
 		background: var(--accent);
 		transition: width 0.25s;
 	}
@@ -338,7 +338,7 @@
 	}
 	.level {
 		margin: 0.3rem 0 0;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		max-width: 40rem;
 	}
@@ -354,7 +354,7 @@
 		justify-content: space-between;
 		gap: 1rem;
 		margin-top: 0.35rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.controls {
 		display: flex;
@@ -367,7 +367,7 @@
 	.seg {
 		display: inline-flex;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		overflow: hidden;
 	}
 	.seg button {
@@ -389,7 +389,7 @@
 		color: var(--bg);
 	}
 	.seg small {
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		opacity: 0.8;
 	}
 	.classes {
@@ -405,7 +405,7 @@
 		background: none;
 		color: var(--fg);
 		font: inherit;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		cursor: pointer;
 	}
 	.classes button.on {
@@ -414,14 +414,14 @@
 		color: var(--bg);
 	}
 	.hide {
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.muted {
 		color: var(--muted);
 	}
 	.small {
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		margin: 0.5rem 0 0;
 	}
 	.status {
@@ -436,7 +436,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.export button,
@@ -511,7 +511,7 @@
 		min-width: 0;
 	}
 	.head {
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		font-weight: 600;
 	}
 	.known .head {
@@ -521,7 +521,7 @@
 	.forms {
 		flex: 1;
 		min-width: 0;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;
@@ -530,7 +530,7 @@
 	.gloss {
 		width: 100%;
 		text-align: left;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -538,7 +538,7 @@
 	}
 	.count,
 	.rank {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}
@@ -578,13 +578,13 @@
 	.meaning {
 		grid-column: 2 / -1;
 		padding: 0 0 0.6rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.meaning p {
 		margin: 0 0 0.2rem;
 	}
 	.meaning .source {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 	}
 	.all-ticked {
 		margin: 0.8rem 0 0;
@@ -593,7 +593,7 @@
 		margin-top: 1.5rem;
 	}
 	.names h2 {
-		font-size: 1rem;
+		font-size: var(--size-body);
 		margin: 0;
 	}
 	.attribution {
@@ -605,7 +605,7 @@
 		gap: 0.4rem;
 		margin: 1.5rem 0 2rem;
 		padding: 0.55rem 1.1rem;
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--accent);
 		color: var(--bg);
 		text-decoration: none;

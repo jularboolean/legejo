@@ -47,19 +47,19 @@
 		margin-top: 2rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.5rem;
 	}
 	.intro {
 		color: var(--muted);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		margin: 0 0 1rem;
 		max-width: 36rem;
 	}
 	.choices {
 		max-width: 30rem;
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		background: var(--card);
 		overflow: hidden;
 	}
@@ -93,10 +93,10 @@
 	}
 	.name {
 		font-weight: 600;
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 	}
 	.about {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		line-height: 1.35;
 	}
@@ -111,9 +111,9 @@
 
 	/* Three overlapping discs in each design's own colours: page, card, accent. */
 	.swatch {
-		--a: #f3f5f5;
-		--b: #fdfefe;
-		--c: #53676c;
+		--a: #fbf9f4;
+		--b: #fffefb;
+		--c: #456069;
 		display: inline-flex;
 		flex-shrink: 0;
 	}
@@ -142,16 +142,16 @@
 		--c: #2f6b3c;
 	}
 	.swatch.light {
-		--b: #dbe1e2;
+		--b: #f1eadc;
 	}
 	.swatch.auto i:first-child {
-		background: linear-gradient(90deg, #f3f5f5 50%, #15181a 50%);
+		background: linear-gradient(90deg, #fbf9f4 50%, #15181a 50%);
 	}
 	.swatch.auto i + i {
-		background: linear-gradient(90deg, #dbe1e2 50%, #333a3d 50%);
+		background: linear-gradient(90deg, #f1eadc 50%, #333a3d 50%);
 	}
 	.swatch.auto i + i + i {
-		background: linear-gradient(90deg, #53676c 50%, #94b0b8 50%);
+		background: linear-gradient(90deg, #456069 50%, #94b0b8 50%);
 	}
 
 	.switch {

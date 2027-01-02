@@ -125,7 +125,7 @@
 		align-items: center;
 		gap: 0.35rem;
 		margin-bottom: 1rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		min-width: 0;
 	}
@@ -192,7 +192,7 @@
 	.hero-name {
 		font-family: 'Fraunces', Georgia, serif;
 		font-weight: 700;
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 	}
 	.has-image .hero-name {
 		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
@@ -201,7 +201,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.has-image .hero-meta {
@@ -249,17 +249,17 @@
 		justify-content: center;
 		gap: 0.35rem;
 		color: var(--accent);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 	}
 	.hint {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		text-align: center;
 	}
 	h1 {
 		margin: 0;
-		font-size: 1.5rem;
+		font-size: var(--size-title);
 	}
 	.rating {
 		margin: 0.5rem 0 0;
@@ -275,7 +275,7 @@
 		margin-top: 0.9rem;
 	}
 	.chip {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		padding: 0.15rem 0.6rem;
 		border-radius: 99px;
 		border: 1px solid var(--border);
@@ -302,7 +302,7 @@
 		display: grid;
 		grid-template-columns: max-content 1fr;
 		gap: 0.3rem 1.25rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	dt {
 		color: var(--muted);

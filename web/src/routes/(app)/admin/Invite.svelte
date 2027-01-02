@@ -97,11 +97,11 @@
 	}
 	h3 {
 		margin: 0;
-		font-size: 1rem;
+		font-size: var(--size-body);
 	}
 	.hint {
 		margin: 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.fields {
@@ -121,7 +121,7 @@
 	.result {
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0.75rem 0.9rem;
 		display: flex;
 		flex-direction: column;
@@ -129,14 +129,14 @@
 	}
 	.result p {
 		margin: 0;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.link-row {
 		display: flex;
 		gap: 0.5rem;
 	}
 	.link-row input {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	.link-row button {
 		flex-shrink: 0;

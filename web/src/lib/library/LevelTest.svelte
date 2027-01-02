@@ -153,7 +153,7 @@
 		max-width: 34rem;
 		padding: 0.9rem 1rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	/* Focused by the test itself, not by tabbing: no ring then. */
@@ -161,14 +161,14 @@
 		outline: none;
 	}
 	h2 {
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.3rem;
 	}
 	p {
 		margin: 0 0 0.7rem;
 	}
 	.note {
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.card {
@@ -179,12 +179,12 @@
 		padding: 1.2rem 0 0.9rem;
 	}
 	.count {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}
 	.word {
-		font-size: 1.8rem;
+		font-size: var(--size-title);
 		font-weight: 600;
 		overflow-wrap: anywhere;
 		text-align: center;
@@ -202,7 +202,7 @@
 	}
 	.check {
 		text-align: center;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.round {
@@ -266,7 +266,7 @@
 	.answers button,
 	.primary {
 		padding: 0.55rem 1rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		border: 1px solid var(--border);
 		background: none;
 		color: var(--fg);
@@ -279,7 +279,7 @@
 	}
 	.keys {
 		margin: 0.7rem 0 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.link {
@@ -288,6 +288,6 @@
 		padding: 0;
 		color: var(--accent);
 		text-decoration: underline;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 </style>

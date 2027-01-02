@@ -469,7 +469,7 @@
 	}
 	.error {
 		margin: 0 0 0.8rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--danger, #c0392b);
 	}
 	.tabs {
@@ -496,12 +496,12 @@
 		margin-top: 1.4rem;
 	}
 	h2 {
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		margin: 0;
 	}
 	.note {
 		margin: 0.1rem 0 0.6rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.books {
@@ -536,7 +536,7 @@
 		white-space: nowrap;
 	}
 	.author {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.reading {
@@ -546,7 +546,7 @@
 		border-radius: 99px;
 		background: var(--accent);
 		color: var(--bg);
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 	}
 	.bar {
 		height: 6px;
@@ -560,7 +560,7 @@
 		background: var(--accent);
 	}
 	.pct {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		text-align: right;
 		font-variant-numeric: tabular-nums;
@@ -617,14 +617,14 @@
 		font-weight: 400;
 	}
 	.gloss {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.where {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		white-space: nowrap;
 	}
@@ -643,7 +643,7 @@
 		padding: 0;
 		color: var(--accent);
 		font: inherit;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		cursor: pointer;
 		white-space: nowrap;
 	}
@@ -661,7 +661,7 @@
 	}
 	blockquote p {
 		margin: 0;
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 		line-height: 1.45;
 	}
 	blockquote mark {
@@ -675,7 +675,7 @@
 	cite {
 		display: block;
 		margin-top: 0.15rem;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		font-style: normal;
 		color: var(--muted);
 	}
@@ -692,7 +692,7 @@
 		align-items: center;
 		gap: 0.3rem;
 		margin: 0.1rem 0 0.6rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.export button {
@@ -718,7 +718,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.classes {
@@ -734,7 +734,7 @@
 		background: none;
 		color: var(--fg);
 		font: inherit;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		cursor: pointer;
 	}
 	.classes button.on {

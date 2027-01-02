@@ -5,17 +5,36 @@
 @import '@fontsource-variable/literata';
 
 :root {
-	--bg: #f3f5f5;
-	--fg: #1d2224;
-	--muted: #6c7a7e;
-	--accent: #53676c;
-	--gold: #a08242;
-	--card: #fdfefe;
-	--border: #dbe1e2;
+	/* After the medieval pictures on the shelves: vellum and ink, and the
+	   red of the rubricator (--mark) for where one is. What can be pressed
+	   has the colour of the pigeons' feathers. */
+	--bg: #fbf9f4;
+	--fg: #251d18;
+	--muted: #6b6056;
+	--accent: #456069;
+	--mark: #9a2f24;
+	--rubric: var(--mark);
+	--side: #f1eadc;
+	--side-line: #ded3be;
+	--gold: #96701f;
+	--card: #fffefb;
+	--border: #e0d8c8;
 	--danger: #b3362b;
-	--shadow: 0 1px 3px rgba(25, 35, 38, 0.1), 0 4px 14px rgba(25, 35, 38, 0.06);
+	--shadow: 0 1px 2px rgba(58, 40, 22, 0.16), 0 6px 18px rgba(58, 40, 22, 0.1);
+	--radius: 8px;
+	/* What sizes there are: five of text, and one height for what is pressed
+	   or typed in. */
+	--size-small: 0.75rem;
+	--size-text: 0.875rem;
+	--size-body: 1rem;
+	--size-large: 1.25rem;
+	--size-title: 1.75rem;
+	--control: 2.125rem;
+	/* Under the pointer, and where one is. */
+	--tint: color-mix(in srgb, var(--fg) 6%, transparent);
+	--here: color-mix(in srgb, var(--mark) 11%, transparent);
 	/* The arrow of a select, in --muted: an image cannot take a variable. */
-	--select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c7a7e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	--select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6056' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 	font-family: 'Inter Variable', system-ui, sans-serif;
 }
 
@@ -28,6 +47,10 @@
 		--fg: #e4e8e9;
 		--muted: #8d9a9e;
 		--accent: #94b0b8;
+		--mark: var(--accent);
+		--side: var(--bg);
+	--rubric: var(--muted);
+		--side-line: transparent;
 		--gold: #c0a567;
 		--card: #1d2124;
 		--border: #333a3d;
@@ -42,6 +65,10 @@
 	--fg: #e4e8e9;
 	--muted: #8d9a9e;
 	--accent: #94b0b8;
+	--mark: var(--accent);
+	--side: var(--bg);
+	--rubric: var(--muted);
+	--side-line: transparent;
 	--gold: #c0a567;
 	--card: #1d2124;
 	--border: #333a3d;
@@ -57,6 +84,11 @@
    flag, set in a book face. */
 :root[data-design='zamenhof'] {
 	color-scheme: light;
+	--mark: var(--accent);
+	--rubric: var(--muted);
+	--side: #f7f1e3;
+	--side-line: var(--border);
+	--radius: 4px;
 	--bg: #efe7d5;
 	--fg: #3b2a1a;
 	--muted: #6a563e;
@@ -153,16 +185,10 @@
 	vertical-align: -0.2em;
 }
 
-/* The sidebar is a sheet of lighter paper with a green rule across its head,
-   in the same place and of the same size as in the other designs. */
+/* The sidebar is a sheet of lighter paper with a green rule across its head. */
 :root[data-design='zamenhof'] #sidebar {
 	--card: #e9dfc8;
-	background: #f7f1e3;
-	border: 1px solid var(--border);
 	border-top: 3px solid var(--accent);
-	border-radius: 4px;
-	padding: 0.5rem 1rem 0.75rem;
-	margin-inline: -1rem;
 }
 :root[data-design='zamenhof'] .tabbar {
 	background: #f7f1e3;
@@ -206,18 +232,19 @@ a:hover {
 
 button {
 	font: inherit;
-	font-size: 0.78rem;
-	font-weight: 600;
-	letter-spacing: 0.03em;
+	font-size: var(--size-text);
+	font-weight: 500;
+	line-height: 1.25;
 	cursor: pointer;
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 	gap: 0.4rem;
 	background: var(--accent);
 	color: var(--bg);
 	border: 1px solid transparent;
-	border-radius: 4px;
-	padding: 0.28rem 0.65rem;
+	border-radius: var(--radius);
+	padding: 0.34rem 0.75rem;
 }
 button:hover {
 	filter: brightness(1.08);
@@ -226,6 +253,11 @@ button.ghost {
 	background: transparent;
 	color: var(--muted);
 	border: 1px solid var(--border);
+}
+button.ghost,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']) {
+	min-height: var(--control);
 }
 button.ghost:hover {
 	filter: none;
@@ -239,7 +271,7 @@ textarea {
 	background: var(--card);
 	color: var(--fg);
 	border: 1px solid var(--border);
-	border-radius: 4px;
+	border-radius: var(--radius);
 	padding: 0.45rem 0.7rem;
 	width: 100%;
 }
@@ -262,7 +294,7 @@ select {
 	color: var(--fg);
 	background: var(--select-arrow) no-repeat right 0.65rem center, var(--card);
 	border: 1px solid var(--border);
-	border-radius: 4px;
+	border-radius: var(--radius);
 	padding: 0.45rem 2rem 0.45rem 0.7rem;
 	max-width: 100%;
 	cursor: pointer;
@@ -347,7 +379,7 @@ label:has(> input[type='checkbox']) {
 
 .error {
 	color: var(--danger);
-	font-size: 0.9rem;
+	font-size: var(--size-text);
 }
 
 /* Motion is off until it is turned on, on the Account page: without

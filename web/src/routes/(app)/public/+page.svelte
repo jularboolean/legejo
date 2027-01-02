@@ -118,7 +118,7 @@
 <style>
 	.followed {
 		margin-left: 0.45rem;
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		font-weight: 500;
 		color: var(--accent);
 		border: 1px solid var(--accent);
@@ -139,7 +139,7 @@
 		margin: 0 0 1.5rem;
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0;
 	}
 	.empty {
@@ -154,7 +154,7 @@
 		display: flex;
 		flex-direction: column;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		overflow: hidden;
 		background: var(--card);
 		color: var(--fg);
@@ -185,21 +185,21 @@
 	}
 	.name {
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	.owner {
 		display: inline-flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.restricted {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 
@@ -245,7 +245,7 @@
 	}
 	.description {
 		margin-top: 0.25rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;

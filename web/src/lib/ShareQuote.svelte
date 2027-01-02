@@ -219,7 +219,7 @@
 		background: var(--card);
 		color: var(--fg);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		box-shadow: var(--shadow);
 		padding: 1rem 1.25rem 1.25rem;
 		width: 100%;
@@ -230,7 +230,7 @@
 		flex-direction: column;
 		gap: 0.8rem;
 		font-family: 'Inter Variable', system-ui, sans-serif;
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 	}
 	/* The dialog scrolls; its parts keep their height. */
 	.dialog > * {
@@ -243,7 +243,7 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 1.15rem;
+		font-size: var(--size-large);
 	}
 	.icon {
 		padding: 0.3rem;
@@ -254,14 +254,14 @@
 		align-items: center;
 		justify-content: center;
 		min-height: 10rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--bg);
 	}
 	.picture img {
 		display: block;
 		max-width: 100%;
 		max-height: 50dvh;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
 	}
 	.waiting,
@@ -278,7 +278,7 @@
 	}
 	.buttons button,
 	.buttons .button {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		padding: 0.45rem 0.8rem;
 	}
 	/* The download link, dressed as the ghost button beside it. */
@@ -314,7 +314,7 @@
 		font: inherit;
 		padding: 0.5rem;
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--bg);
 		color: var(--fg);
 		resize: vertical;
@@ -329,11 +329,11 @@
 		min-width: 0;
 		margin: 0;
 		white-space: pre-wrap;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.small {
 		flex-shrink: 0;
 		padding: 0.25rem 0.6rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 	}
 </style>

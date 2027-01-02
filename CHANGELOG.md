@@ -4,6 +4,14 @@ What changed in each release of Legejo, newest first. Versions follow
 [semantic versioning](https://semver.org); every release is published as a
 container image with the same tag.
 
+## Unreleased
+
+- **A new light theme.** Ink on warm parchment, after the medieval pictures on
+  the shelves, with the red of the rubrics for where one is and the pigeons'
+  blue grey for what can be pressed. The sidebar stands at the edge of the
+  window in every theme, and buttons, fields and text keep to one set of sizes.
+  The colours of the dark theme and Zamenhof are as they were.
+
 ## 1.55.0 (2027-01-01)
 
 - **A library folder, read in place.** With `LEGEJO_LIBRARY_DIR` Legejo reads

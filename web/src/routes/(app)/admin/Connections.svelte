@@ -310,19 +310,19 @@
 		margin-bottom: 2.5rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.75rem;
 		padding-bottom: 0.4rem;
 		border-bottom: 1px solid var(--border);
 	}
 	.hint {
 		margin: 0.4rem 0 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.value {
 		margin: 0.75rem 0 0;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		overflow-wrap: anywhere;
 	}
 	.row {
@@ -344,7 +344,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		min-width: 0;
 	}
@@ -361,7 +361,7 @@
 	}
 	.suggest {
 		margin-top: 0.4rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		background: none;
 		border: 1px dashed var(--border);
 		color: var(--muted);
@@ -374,11 +374,11 @@
 	}
 	.ok {
 		color: var(--accent);
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		margin: 0.5rem 0 0;
 	}
 	.error {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		margin: 0.5rem 0 0;
 		overflow-wrap: anywhere;
 	}

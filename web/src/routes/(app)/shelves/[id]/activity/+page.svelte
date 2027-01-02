@@ -85,17 +85,17 @@
 		align-items: center;
 		gap: 0.3rem;
 		color: var(--muted);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		margin-bottom: 0.75rem;
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 0.6rem;
 	}
 	.intro {
 		margin: 0 0 1.25rem;
 		color: var(--muted);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		max-width: 40rem;
 	}
 	.log {
@@ -105,7 +105,7 @@
 		max-width: 44rem;
 	}
 	.day {
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.07em;
@@ -122,18 +122,18 @@
 		gap: 0.75rem;
 		padding: 0.45rem 0;
 		border-top: 1px solid var(--border);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	time {
 		color: var(--muted);
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-variant-numeric: tabular-nums;
 	}
 	.text {
 		overflow-wrap: anywhere;
 	}
 	.tag {
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		border: 1px solid var(--border);
 		border-radius: 99px;

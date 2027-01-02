@@ -88,7 +88,7 @@
 		gap: 1rem;
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 2rem;
 	}
 	h1 {
@@ -98,12 +98,12 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		text-align: center;
 	}
 	.muted {
 		margin: 0;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		text-align: center;
 	}
@@ -111,7 +111,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	input[readonly] {

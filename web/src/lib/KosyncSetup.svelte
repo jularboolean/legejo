@@ -112,17 +112,17 @@
 		gap: 0.75rem;
 	}
 	h3 {
-		font-size: 1rem;
+		font-size: var(--size-body);
 		margin: 0;
 	}
 	.intro,
 	.hint {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.hint {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	button {
 		display: inline-flex;
@@ -138,7 +138,7 @@
 		margin: 0;
 	}
 	dt {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	dd {
@@ -148,7 +148,7 @@
 		min-width: 0;
 	}
 	dd input {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.mono {
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -161,7 +161,7 @@
 	.steps {
 		margin: 0;
 		padding-left: 1.2rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;

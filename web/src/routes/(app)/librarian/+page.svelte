@@ -227,11 +227,11 @@
 		}
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 0.25rem;
 	}
 	h2 {
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		margin: 2rem 0 0.75rem;
 		padding-bottom: 0.35rem;
 		border-bottom: 1px solid var(--border);
@@ -248,7 +248,7 @@
 	}
 	.ask input {
 		flex: 1;
-		font-size: 1rem;
+		font-size: var(--size-body);
 		padding: 0.6rem 0.85rem;
 	}
 	.ask button {
@@ -256,7 +256,7 @@
 	}
 	.privacy {
 		margin: 0.5rem 0 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.result {
@@ -275,7 +275,7 @@
 		gap: 0.2rem;
 	}
 	.looked {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}

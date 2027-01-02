@@ -101,13 +101,13 @@
 		margin-bottom: 1rem;
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 0.25rem;
 	}
 	.summary {
 		margin: 0;
 		color: var(--muted);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.tools {
 		position: sticky;
@@ -145,8 +145,8 @@
 		min-width: 1.6rem;
 		text-align: center;
 		padding: 0.1rem 0.3rem;
-		border-radius: 5px;
-		font-size: 0.82rem;
+		border-radius: var(--radius);
+		font-size: var(--size-text);
 		font-weight: 600;
 		color: var(--muted);
 	}
@@ -161,7 +161,7 @@
 	}
 	h2 {
 		font-family: Georgia, serif;
-		font-size: 1.15rem;
+		font-size: var(--size-large);
 		margin: 1.1rem 0 0.3rem;
 		color: var(--accent);
 	}
@@ -179,7 +179,7 @@
 		gap: 1rem;
 		padding: 0.5rem 0.5rem;
 		margin: 0 -0.5rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		color: var(--fg);
 	}
 	.row:hover {
@@ -194,10 +194,10 @@
 	}
 	.name {
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	.meta {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	.covers {

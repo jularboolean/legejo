@@ -154,7 +154,7 @@
 		z-index: 3;
 		background: transparent;
 		border: 2px solid transparent;
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0;
 		cursor: pointer;
 	}
@@ -197,7 +197,7 @@
 		align-items: start;
 		padding: 0.9rem 0.75rem;
 		margin: 0 -0.75rem;
-		border-radius: 10px;
+		border-radius: var(--radius);
 		transition: background 0.12s;
 	}
 	/* A straight hairline between rows, inset to the text column's edges; a
@@ -241,7 +241,7 @@
 	}
 	.title {
 		font-family: 'Fraunces', Georgia, serif;
-		font-size: 1.08rem;
+		font-size: var(--size-body);
 		font-weight: 600;
 		line-height: 1.25;
 		color: var(--fg);
@@ -255,7 +255,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.byline > * + *::before {
@@ -279,12 +279,12 @@
 	}
 	.context {
 		margin: 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--gold);
 	}
 	.snippet {
 		margin: 0.1rem 0 0;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		line-height: 1.5;
 		color: var(--muted);
 		max-width: 46rem;
@@ -304,7 +304,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		padding: 0.1rem 0.55rem;
 		border-radius: 99px;
 		border: 1px solid var(--gold);
@@ -323,7 +323,7 @@
 		padding-top: 0.15rem;
 	}
 	.percent {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-variant-numeric: tabular-nums;
 		color: var(--muted);
 	}
@@ -337,12 +337,12 @@
 	.bar span {
 		display: block;
 		height: 100%;
-		background: var(--accent);
+		background: var(--mark);
 	}
 	.download {
 		display: inline-flex;
 		padding: 0.3rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		color: var(--muted);
 	}
 	/* Hidden until the row is hovered, but only where hovering exists: on a

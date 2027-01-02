@@ -22,7 +22,7 @@ export const es: Partial<Record<keyof typeof en, string>> = {
 	'design.auto': "Automático",
 	'design.auto.about': "Claro u oscuro, según el sistema.",
 	'design.light': "Claro",
-	'design.light.about': "Grises fríos sobre blanco.",
+	'design.light.about': "Tinta sobre pergamino cálido.",
 	'design.dark': "Oscuro",
 	'design.dark.about': "Para la noche.",
 	'design.zamenhof': "Zamenhof",

@@ -149,7 +149,7 @@
 		padding: 0.75rem 0.9rem;
 		border: 1px solid var(--border);
 		border-left: 3px solid var(--accent);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 		color: var(--fg);
 		text-decoration: none;
@@ -173,7 +173,7 @@
 		min-width: 0;
 	}
 	.lead {
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.bar {
@@ -191,7 +191,7 @@
 	}
 	.vocab {
 		margin-top: 0.9rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.vocab summary {
 		cursor: pointer;
@@ -270,7 +270,7 @@
 		fill: var(--muted);
 	}
 	figcaption {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	.charac-h {
@@ -280,7 +280,7 @@
 	}
 	.note {
 		margin: 0 0 0.35rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.charac {
@@ -293,7 +293,7 @@
 		margin: 1rem 0 0;
 	}
 	.chip {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		padding: 0.1rem 0.55rem;
 		border-radius: 99px;
 		border: 1px solid var(--border);

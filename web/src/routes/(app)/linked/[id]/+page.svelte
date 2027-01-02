@@ -161,7 +161,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		text-decoration: none;
 	}
@@ -174,7 +174,7 @@
 		max-width: 46rem;
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 0.25rem;
 	}
 	.from {
@@ -182,7 +182,7 @@
 		align-items: center;
 		gap: 0.35rem;
 		margin: 0;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.description {
@@ -194,7 +194,7 @@
 	}
 	.head button {
 		flex: none;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.notice,
 	.empty {
@@ -263,11 +263,11 @@
 		text-decoration: underline;
 	}
 	.author {
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.summary {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
@@ -276,7 +276,7 @@
 		overflow: hidden;
 	}
 	.error {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--danger);
 	}
 	.books button,
@@ -285,7 +285,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		white-space: nowrap;
 	}
 	.done {

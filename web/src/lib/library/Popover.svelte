@@ -87,11 +87,12 @@
 	.trigger {
 		white-space: nowrap;
 		color: var(--fg);
-		font-weight: 500;
-		letter-spacing: 0;
+		border-color: transparent;
 	}
+	.trigger:hover,
 	.trigger.open {
-		border-color: var(--accent);
+		background: var(--tint);
+		border-color: transparent;
 	}
 	.trigger :global(svg) {
 		flex-shrink: 0;
@@ -111,7 +112,7 @@
 		min-width: 13rem;
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		box-shadow:
 			var(--shadow),
 			0 12px 32px rgba(20, 30, 34, 0.14);

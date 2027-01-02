@@ -112,7 +112,7 @@
 	.room {
 		max-width: 38rem;
 		color: var(--muted);
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 	}
 	.empty {
 		margin-top: 1.5rem;
@@ -126,9 +126,9 @@
 		margin: 0 0 1rem;
 		padding: 0.6rem 0.8rem;
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		background: var(--card);
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 	}
 	.unreachable span {
 		flex: 1;
@@ -138,7 +138,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.books {
 		list-style: none;
@@ -186,7 +186,7 @@
 	}
 	.author,
 	.meta {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -204,10 +204,10 @@
 		gap: 0.35rem;
 		padding: 0.4rem 0.7rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		color: var(--fg);
 		text-decoration: none;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 	}
 	.remove {

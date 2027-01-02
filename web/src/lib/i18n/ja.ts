@@ -22,7 +22,7 @@ export const ja: Partial<Record<keyof typeof en, string>> = {
 	'design.auto': "自動",
 	'design.auto.about': "システムの設定に合わせて、ライトまたはダークになります。",
 	'design.light': "ライト",
-	'design.light.about': "白地にクールなグレー。",
+	'design.light.about': "温かみのある羊皮紙にインク。",
 	'design.dark': "ダーク",
 	'design.dark.about': "夜にぴったり。",
 	'design.zamenhof': "Zamenhof",

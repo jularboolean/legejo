@@ -37,17 +37,17 @@
 		gap: 0.75rem;
 	}
 	h3 {
-		font-size: 1rem;
+		font-size: var(--size-body);
 		margin: 0;
 	}
 	.intro,
 	.hint {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.hint {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	.row {
 		display: flex;
@@ -57,7 +57,7 @@
 		flex: 1;
 		min-width: 0;
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.row button {
 		flex-shrink: 0;

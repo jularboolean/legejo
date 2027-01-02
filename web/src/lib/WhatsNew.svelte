@@ -78,15 +78,15 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 	}
 	.body {
 		overflow-y: auto;
 		padding: 0.25rem 1.25rem 1.25rem;
-		font-size: 0.93rem;
+		font-size: var(--size-text);
 	}
 	h3 {
-		font-size: 1rem;
+		font-size: var(--size-body);
 		margin: 1.25rem 0 0.35rem;
 	}
 	h3 small {

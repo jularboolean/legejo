@@ -543,24 +543,24 @@
 
 <style>
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 1.5rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.6rem;
 	}
 	.muted {
 		color: var(--muted);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.hint {
 		margin: 0.35rem 0 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.error.small {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	.layout {
 		display: grid;
@@ -573,7 +573,7 @@
 	}
 	.follow-form label {
 		display: block;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		margin-bottom: 0.3rem;
 	}
@@ -600,7 +600,7 @@
 		align-items: flex-start;
 		gap: 0.25rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	.follow-list li.active {
@@ -622,7 +622,7 @@
 	}
 	.follow-name {
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	.suggestions {
 		list-style: none;
@@ -636,10 +636,10 @@
 		gap: 0.25rem;
 		padding: 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 	}
 	.instance {
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.5rem;
 	}
 	.suggestions li + li {
@@ -650,7 +650,7 @@
 	}
 	.follow-handle {
 		font-family: ui-monospace, 'SF Mono', monospace;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		overflow-wrap: anywhere;
 		margin: 0;
@@ -661,7 +661,7 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin-top: 0.3rem;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	.state {
@@ -684,7 +684,7 @@
 		border: none;
 		color: var(--muted);
 		padding: 0.5rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		margin: 0.2rem;
 	}
 	.unfollow:hover {
@@ -732,19 +732,19 @@
 	}
 	.hero h1 {
 		margin: 0;
-		font-size: 1.8rem;
+		font-size: var(--size-title);
 		overflow-wrap: anywhere;
 		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 	}
 	.meta {
 		margin: 0.25rem 0 0;
 		color: rgba(255, 255, 255, 0.85);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.handle {
 		margin-left: 0.35rem;
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		overflow-wrap: anywhere;
 	}
 	.state-note {
@@ -772,7 +772,7 @@
 		padding-left: 1rem;
 		border-left: 3px solid var(--gold);
 		color: var(--muted);
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 		line-height: 1.6;
 		overflow-wrap: anywhere;
 	}
@@ -791,7 +791,7 @@
 		justify-content: center;
 		gap: 0.3rem;
 		padding: 0.3rem 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		white-space: nowrap;
 	}
 	.import {

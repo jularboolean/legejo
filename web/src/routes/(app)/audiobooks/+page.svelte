@@ -207,14 +207,14 @@
 		margin-bottom: 1.25rem;
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0;
 	}
 	.count {
 		color: var(--muted);
 		font-family: 'Inter Variable', system-ui, sans-serif;
 		font-weight: 400;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 		margin-left: 0.3rem;
 	}
 	.buttons {
@@ -222,7 +222,7 @@
 		gap: 0.5rem;
 	}
 	.buttons button {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		padding: 0.32rem 0.7rem;
 		display: inline-flex;
 		align-items: center;
@@ -231,10 +231,10 @@
 	.progress {
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0.7rem 0.9rem;
 		margin-bottom: 1rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.progress p {
 		margin: 0 0 0.5rem;
@@ -263,7 +263,7 @@
 	}
 	.hint {
 		color: var(--muted);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		max-width: 38rem;
 	}
 	.grid {
@@ -275,7 +275,7 @@
 		display: flex;
 		flex-direction: column;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		overflow: hidden;
 		background: var(--card);
 		color: var(--fg);
@@ -314,7 +314,7 @@
 		align-items: center;
 		padding: 0.8rem 0.75rem;
 		margin: 0 -0.75rem;
-		border-radius: 10px;
+		border-radius: var(--radius);
 		color: var(--fg);
 	}
 	.row:hover {
@@ -323,7 +323,7 @@
 	}
 	.cover.small {
 		border: 1px solid var(--border);
-		border-radius: 5px;
+		border-radius: var(--radius);
 		overflow: hidden;
 		background: var(--card);
 	}
@@ -340,7 +340,7 @@
 		margin-top: 0.3rem;
 	}
 	.label {
-		font-size: 0.74rem;
+		font-size: var(--size-small);
 		padding: 0.05rem 0.5rem;
 		border-radius: 99px;
 		border: 1px solid var(--border);
@@ -369,15 +369,15 @@
 	}
 	.name {
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	.shared {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--gold);
 	}
 	.by,
 	.length {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	@media (prefers-reduced-motion: reduce) {

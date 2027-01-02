@@ -231,7 +231,7 @@
 		margin-bottom: 2.5rem;
 	}
 	.count {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-weight: 400;
 		color: var(--muted);
 		margin-left: 0.3rem;
@@ -241,7 +241,7 @@
 		margin: 0;
 		padding: 0;
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		background: var(--card);
 		overflow: hidden;
 	}
@@ -278,14 +278,14 @@
 		font-weight: 600;
 	}
 	.you {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	.badge {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		color: var(--accent);
 		border: 1px solid var(--accent);
 		border-radius: 99px;
@@ -299,7 +299,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.2rem 0.9rem;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	.meta span {
@@ -314,12 +314,12 @@
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		cursor: pointer;
 	}
 	.invite-actions {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	.linkish {
 		background: none;
@@ -340,10 +340,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	.invite-msg input {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 	}
 	@media (max-width: 30rem) {
 		li {

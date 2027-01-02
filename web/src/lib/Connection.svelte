@@ -88,10 +88,10 @@
 		gap: 0.6rem;
 		max-width: calc(100vw - 2rem);
 		padding: 0.55rem 0.9rem;
-		border-radius: 10px;
+		border-radius: var(--radius);
 		background: var(--fg);
 		color: var(--bg);
-		font-size: 0.86rem;
+		font-size: var(--size-text);
 		box-shadow: var(--shadow);
 	}
 	.notice a {

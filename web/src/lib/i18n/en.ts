@@ -20,7 +20,7 @@ export const en = {
 	'design.auto': "Automatic",
 	'design.auto.about': "Light or dark, as your system is set.",
 	'design.light': "Light",
-	'design.light.about': "Cool greys on white.",
+	'design.light.about': "Ink on warm parchment.",
 	'design.dark': "Dark",
 	'design.dark.about': "For the evening.",
 	'design.zamenhof': "Zamenhof",

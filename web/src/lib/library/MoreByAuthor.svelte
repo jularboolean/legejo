@@ -74,11 +74,11 @@
 		display: flex;
 		align-items: baseline;
 		gap: 0.75rem;
-		font-size: 1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.75rem;
 	}
 	h2 a {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		font-weight: normal;
 		color: var(--accent);
 	}
@@ -114,7 +114,7 @@
 		font-size: 0.6rem;
 	}
 	.title {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		line-height: 1.3;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;

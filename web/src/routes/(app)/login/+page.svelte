@@ -182,7 +182,7 @@
 		gap: 1rem;
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 2rem;
 	}
 	/* The mark and the name under it, as at the top of the menu once logged in. */
@@ -195,7 +195,7 @@
 		font: inherit;
 	}
 	.wordmark {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 		letter-spacing: 0.04em;
 		color: var(--muted);
@@ -206,12 +206,12 @@
 
 	.welcome h2 {
 		margin: 0 0 0.35rem;
-		font-size: 1.15rem;
+		font-size: var(--size-large);
 		text-align: center;
 	}
 	.welcome p {
 		margin: 0;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		text-align: center;
 	}
@@ -219,14 +219,14 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.or {
 		display: flex;
 		align-items: center;
 		gap: 0.6rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.or::before,
@@ -240,16 +240,16 @@
 		text-align: center;
 		padding: 0.55rem 0.9rem;
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		color: var(--text);
 		text-decoration: none;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	.sso:hover {
 		border-color: var(--accent);
 	}
 	.register {
 		text-align: center;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 </style>

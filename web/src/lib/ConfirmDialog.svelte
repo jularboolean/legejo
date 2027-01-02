@@ -77,7 +77,7 @@
 	.dialog {
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		box-shadow: var(--shadow);
 		padding: 1.5rem;
 		width: 100%;
@@ -85,12 +85,12 @@
 	}
 	h2 {
 		margin: 0 0 0.5rem;
-		font-size: 1.15rem;
+		font-size: var(--size-large);
 	}
 	.message {
 		margin: 0;
 		color: var(--muted);
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 	}
 	.actions {
 		display: flex;

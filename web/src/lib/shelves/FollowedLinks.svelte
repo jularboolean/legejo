@@ -163,7 +163,7 @@
 		border: none;
 		padding: 0;
 		color: var(--muted);
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		font-weight: 400;
 		letter-spacing: 0;
 	}
@@ -176,7 +176,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.45rem;
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.9rem;
 	}
 	ul {
@@ -205,7 +205,7 @@
 		width: 3.4rem;
 		aspect-ratio: 4 / 3;
 		object-fit: cover;
-		border-radius: 6px;
+		border-radius: var(--radius);
 	}
 	.info {
 		min-width: 0;
@@ -218,7 +218,7 @@
 	}
 	.from,
 	.description {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -237,12 +237,12 @@
 		padding: 0.05rem 0.45rem;
 		border: 1px solid var(--border);
 		border-radius: 999px;
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--danger);
 	}
 	label {
 		display: block;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		margin-bottom: 0.45rem;
 	}
@@ -256,7 +256,7 @@
 	}
 	.error {
 		color: var(--danger);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		margin: 0.5rem 0 0;
 	}
 </style>

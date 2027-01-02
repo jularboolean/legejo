@@ -604,7 +604,7 @@
 		color: var(--muted);
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 1.25rem;
 	}
 	form {
@@ -617,18 +617,18 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.hint {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 	}
 	textarea {
 		font: inherit;
 		background: var(--card);
 		color: var(--fg);
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		padding: 0.5rem 0.75rem;
 		resize: vertical;
 	}
@@ -646,11 +646,11 @@
 	}
 	fieldset {
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0.75rem 1rem 1rem;
 	}
 	legend {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		padding: 0 0.3rem;
 	}
@@ -685,7 +685,7 @@
 	}
 	.status {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.status.ok {
@@ -702,7 +702,7 @@
 		gap: 0.5rem;
 	}
 	.cover-label {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.cover-row {
@@ -727,7 +727,7 @@
 	}
 	.cover-msg {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 	}
 	.libris-head {
@@ -762,16 +762,16 @@
 	}
 	.c-title {
 		font-weight: 600;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.c-meta {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		font-weight: 400;
 	}
 	.libris-msg {
 		margin: 0.6rem 0 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 	}
 	.actions {
@@ -785,7 +785,7 @@
 	.blocking {
 		margin: -0.5rem 0 0;
 		padding-left: 1.2rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--danger);
 	}
 	.danger-zone {
@@ -803,7 +803,7 @@
 		flex-shrink: 0;
 	}
 	.danger-zone .hint {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.suggest {
@@ -811,7 +811,7 @@
 		background: none;
 		border: 1px dashed var(--border);
 		color: var(--accent);
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		font-weight: 500;
 		padding: 0.15rem 0.5rem;
 	}
@@ -820,7 +820,7 @@
 		filter: none;
 	}
 	.field-error {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--danger);
 	}
 </style>

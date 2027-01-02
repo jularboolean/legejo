@@ -85,7 +85,7 @@
 	.switch {
 		display: inline-flex;
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		overflow: hidden;
 		flex-shrink: 0;
 	}
@@ -94,7 +94,7 @@
 		border: none;
 		border-radius: 0;
 		padding: 0.3rem 0.55rem;
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		font-weight: 500;
 		color: var(--muted);
 	}

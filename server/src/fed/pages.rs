@@ -17,8 +17,8 @@ const REPOSITORY: &str = "https://github.com/jularboolean/legejo";
 /// The palette and fonts follow the app's stylesheet (web/src/app.css): dark
 /// by the system when no design is chosen, or as chosen in the app.
 const STYLE: &str = "\
-:root{color-scheme:light;--bg:#f3f5f5;--fg:#1d2224;--muted:#6c7a7e;--accent:#53676c;--card:#fdfefe;--border:#dbe1e2;\
---shadow:0 1px 3px rgba(25,35,38,.1),0 4px 14px rgba(25,35,38,.06)}\
+:root{color-scheme:light;--bg:#fbf9f4;--fg:#251d18;--muted:#6b6056;--accent:#456069;--card:#fffefb;--border:#e0d8c8;\
+--shadow:0 1px 3px rgba(60,42,24,.1),0 4px 14px rgba(60,42,24,.06)}\
 @media (prefers-color-scheme:dark){:root:not([data-design]){color-scheme:dark;--bg:#15181a;--fg:#e4e8e9;--muted:#8d9a9e;\
 --accent:#94b0b8;--card:#1d2124;--border:#333a3d;--shadow:0 1px 3px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3)}}\
 :root[data-design=dark]{color-scheme:dark;--bg:#15181a;--fg:#e4e8e9;--muted:#8d9a9e;--accent:#94b0b8;--card:#1d2124;\

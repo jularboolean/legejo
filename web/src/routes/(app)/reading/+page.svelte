@@ -137,7 +137,7 @@
 
 <style>
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 1.1rem;
 	}
 	.tiles {
@@ -154,11 +154,11 @@
 		gap: 0.1rem;
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 0.7rem 0.85rem;
 		color: var(--muted);
 		font: inherit;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-weight: 400;
 		text-align: left;
 	}
@@ -168,18 +168,18 @@
 	}
 	.big {
 		font-family: Georgia, serif;
-		font-size: 1.6rem;
+		font-size: var(--size-title);
 		font-weight: 600;
 		color: var(--fg);
 		line-height: 1.1;
 	}
 	.hint {
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		margin: -0.5rem 0 1.5rem;
 	}
 	.section {
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		margin: 1rem 0 0.8rem;
 	}
 	.grid {
@@ -191,7 +191,7 @@
 	.card {
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 0.9rem 1rem;
 		min-width: 0;
 	}
@@ -200,7 +200,7 @@
 	}
 	h3 {
 		margin: 0 0 0.2rem;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.07em;
@@ -208,7 +208,7 @@
 	}
 	.sub {
 		margin: 0 0 0.6rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.chart {
 		margin: 0.6rem 0 0;
@@ -238,12 +238,12 @@
 		opacity: 0.85;
 	}
 	.val {
-		font-size: 0.68rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}
 	.mon {
-		font-size: 0.66rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;
@@ -262,7 +262,7 @@
 		grid-template-columns: minmax(0, 8.5rem) 1fr auto;
 		align-items: center;
 		gap: 0.6rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.t-label {
 		overflow: hidden;
@@ -282,12 +282,12 @@
 		border-radius: 99px;
 	}
 	.t-n {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}
 	.footnote {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		max-width: 52rem;
 		margin-top: 1rem;

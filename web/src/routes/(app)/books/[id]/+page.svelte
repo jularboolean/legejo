@@ -692,19 +692,20 @@
 	.progress span {
 		display: block;
 		height: 100%;
-		background: var(--accent);
+		background: var(--mark);
 	}
 	.read {
+		min-height: var(--control);
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		gap: 0.4rem;
 		margin-top: 0.75rem;
 		padding: 0.5rem 0.8rem;
-		border-radius: 4px;
+		border-radius: var(--radius);
 		background: var(--accent);
 		color: var(--bg);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 	}
 	.read:hover {
@@ -717,17 +718,17 @@
 		justify-content: center;
 		gap: 0.4rem;
 		margin-top: 0.6rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.elsewhere {
 		margin: 0.7rem 0 0;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		text-align: center;
 	}
 	.kindle-error {
 		margin: 0.3rem 0 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--danger);
 	}
 	.want {
@@ -740,7 +741,7 @@
 		background: none;
 		border: 1px solid var(--border);
 		color: var(--fg);
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 	}
 	.want:hover {
@@ -759,7 +760,7 @@
 	}
 	h1 {
 		margin: 0;
-		font-size: 1.5rem;
+		font-size: var(--size-title);
 	}
 	.author {
 		margin: 0.25rem 0 0;
@@ -780,9 +781,9 @@
 		align-items: center;
 		gap: 0.35rem;
 		border: 1px solid var(--border);
-		border-radius: 4px;
+		border-radius: var(--radius);
 		padding: 0.3rem 0.75rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--fg);
 	}
 	.edit-btn:hover {
@@ -799,7 +800,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		padding: 0.15rem 0.6rem;
 		border-radius: 99px;
 		border: 1px solid var(--border);
@@ -823,14 +824,14 @@
 	}
 	/* A tag is a label, a shelf a place: smaller and square-cornered. */
 	.chip.tag {
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		padding: 0.05rem 0.4rem;
 		border-radius: 2px;
 		gap: 0.25rem;
 	}
 	.series {
 		margin: 0.3rem 0 0;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.series a {
 		display: inline-flex;
@@ -844,7 +845,7 @@
 		align-items: center;
 		gap: 0.35rem;
 		margin: 0.3rem 0 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.series-nav {
@@ -852,7 +853,7 @@
 		flex-wrap: wrap;
 		gap: 0.3rem 1.25rem;
 		margin: 0.3rem 0 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.series-nav a {
 		display: inline-flex;
@@ -872,7 +873,7 @@
 	}
 	.folder button {
 		padding: 0.1rem 0.5rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 	}
 	.copy-failed {
 		color: var(--danger);
@@ -888,9 +889,9 @@
 		margin: 1rem 0 0;
 		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.health {
@@ -898,9 +899,9 @@
 		padding: 0.6rem 0.8rem;
 		border: 1px solid var(--border);
 		border-left: 3px solid var(--gold, var(--accent));
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.health h2 {
 		display: flex;
@@ -908,7 +909,7 @@
 		gap: 0.4rem;
 		margin: 0 0 0.35rem;
 		font-family: inherit;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 	}
 	.health ul {
@@ -923,7 +924,7 @@
 	}
 	.file-details {
 		margin-top: 0.9rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.file-details summary {
@@ -941,7 +942,7 @@
 	}
 	.examples {
 		display: block;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		overflow-wrap: anywhere;
 	}
 	.health .error {
@@ -978,7 +979,7 @@
 		display: grid;
 		grid-template-columns: max-content 1fr;
 		gap: 0.3rem 1.25rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	dt {
 		color: var(--muted);

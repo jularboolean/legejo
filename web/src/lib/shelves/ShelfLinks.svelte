@@ -147,12 +147,12 @@
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.4rem;
 	}
 	.hint {
 		color: var(--muted);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		margin: 0 0 1rem;
 	}
 	ul {
@@ -183,14 +183,14 @@
 		font-weight: 600;
 	}
 	.meta {
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.address {
 		width: 100%;
 		margin-top: 0.25rem;
 		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		background: none;
 		border: none;
@@ -202,7 +202,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		white-space: nowrap;
 	}
 	form {
@@ -215,7 +215,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	label:first-child {
 		flex: 1;
@@ -226,6 +226,6 @@
 	}
 	.error {
 		color: var(--danger);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 </style>

@@ -445,7 +445,7 @@
 		color: var(--muted);
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 1.25rem;
 	}
 	form {
@@ -460,14 +460,14 @@
 		gap: 0.5rem;
 	}
 	.cover-label {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.cover-preview {
 		width: 100%;
 		height: 12rem;
 		object-fit: cover;
-		border-radius: 8px;
+		border-radius: var(--radius);
 		border: 1px solid var(--border);
 	}
 	.cover-frame {
@@ -502,7 +502,7 @@
 		border-radius: 99px;
 		background: rgba(0, 0, 0, 0.45);
 		color: #fff;
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		font-variant-numeric: tabular-nums;
 	}
 	.cover-section .cover-hint {
@@ -516,19 +516,19 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	fieldset.visibility {
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0.75rem 1rem 1rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.7rem;
 	}
 	legend {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		padding: 0 0.3rem;
 	}
@@ -557,7 +557,7 @@
 		border-left: 2px solid var(--border);
 	}
 	.fed-label {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.handle-row {
@@ -567,7 +567,7 @@
 	.handle-row input,
 	.fed code {
 		font-family: ui-monospace, 'SF Mono', monospace;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		overflow-wrap: anywhere;
 	}
 	.handle-row button {
@@ -589,7 +589,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.member-name {
 		flex: 1;
@@ -606,7 +606,7 @@
 	}
 	.user-hits {
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		padding: 0.25rem;
 		background: var(--card);
 	}
@@ -619,7 +619,7 @@
 		border: none;
 		background: none;
 		color: var(--fg);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		text-align: left;
 	}
 	.user-hit:hover,
@@ -633,7 +633,7 @@
 	.blocking {
 		margin: -0.5rem 0 0;
 		padding-left: 1.2rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--danger);
 		display: flex;
 		flex-direction: column;
@@ -645,7 +645,7 @@
 		accent-color: var(--accent);
 	}
 	.hint {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		margin-top: -0.75rem;
 	}
@@ -657,7 +657,7 @@
 		background: var(--card);
 		color: var(--fg);
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		padding: 0.5rem 0.75rem;
 		resize: vertical;
 	}
@@ -688,7 +688,7 @@
 		flex-shrink: 0;
 	}
 	.danger-zone .hint {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 </style>

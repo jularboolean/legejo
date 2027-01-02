@@ -60,7 +60,7 @@
 		gap: 1rem;
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 2rem;
 	}
 	h1 {
@@ -70,29 +70,29 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 1.15rem;
+		font-size: var(--size-large);
 		text-align: center;
 	}
 	.intro {
 		margin: 0;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	label {
 		display: flex;
 		flex-direction: column;
 		gap: 0.3rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.done {
 		margin: 0;
 		color: var(--accent);
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	.back {
 		text-align: center;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 </style>

@@ -22,7 +22,7 @@ export const fi: Partial<Record<keyof typeof en, string>> = {
 	'design.auto': "Automaattinen",
 	'design.auto.about': "Vaalea tai tumma järjestelmän mukaan.",
 	'design.light': "Vaalea",
-	'design.light.about': "Viileitä harmaita valkoisella.",
+	'design.light.about': "Mustetta lämpimällä pergamentilla.",
 	'design.dark': "Tumma",
 	'design.dark.about': "Iltaa varten.",
 	'design.zamenhof': "Zamenhof",

@@ -697,11 +697,11 @@
 		padding-top: 0;
 	}
 	h3 {
-		font-size: 1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.5rem;
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 0.6rem;
 	}
 	form {
@@ -714,15 +714,15 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.hint {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 	}
 	.saved {
 		color: var(--accent);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		margin: 0;
 	}
 	.avatar-section {
@@ -764,12 +764,12 @@
 		max-width: 34rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.5rem;
 	}
 	.intro {
 		color: var(--muted);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		margin: 0 0 1rem;
 	}
 	.token-row {
@@ -782,7 +782,7 @@
 		flex-direction: row;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 		color: var(--fg);
 	}
 	.choice input {
@@ -793,7 +793,7 @@
 		max-width: none;
 	}
 	.token-row input {
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		font-family: ui-monospace, 'SF Mono', monospace;
 		color: var(--muted);
 	}
@@ -815,11 +815,11 @@
 	}
 	.kobo-devices h4 {
 		margin: 0 0 0.3rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.kobo-devices ul {
 		margin: 0 0 0.4rem;
 		padding-left: 1.2rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 </style>

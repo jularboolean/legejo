@@ -39,11 +39,11 @@
 		max-width: 36rem;
 		padding: 0.9rem 1rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	h2 {
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.4rem;
 	}
 	p {

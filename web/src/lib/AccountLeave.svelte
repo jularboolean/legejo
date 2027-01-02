@@ -229,17 +229,17 @@
 		gap: 0.75rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0;
 	}
 	.intro,
 	.hint {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.hint {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	.row {
 		display: flex;
@@ -256,9 +256,9 @@
 	.button {
 		padding: 0.4rem 0.8rem;
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		color: var(--fg);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.button:hover {
 		text-decoration: none;
@@ -270,12 +270,12 @@
 		gap: 0.6rem;
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 0.9rem 1rem;
 	}
 	.export p {
 		margin: 0;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.progress {
 		height: 0.5rem;
@@ -309,14 +309,14 @@
 		gap: 0.35rem;
 	}
 	.size {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	label {
 		display: flex;
 		flex-direction: column;
 		gap: 0.3rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		max-width: 20rem;
 	}

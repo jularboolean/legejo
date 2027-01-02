@@ -45,12 +45,12 @@
 		max-width: 32rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.5rem;
 	}
 	.intro {
 		margin: 0 0 0.75rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.ok {
@@ -58,7 +58,7 @@
 		align-items: center;
 		gap: 0.35rem;
 		margin: 0 0 0.6rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 	}
 	.error {
@@ -70,10 +70,10 @@
 		gap: 0.4rem;
 		padding: 0.4rem 0.8rem;
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		color: var(--text);
 		text-decoration: none;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.link:hover {
 		border-color: var(--accent);

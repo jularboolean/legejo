@@ -302,18 +302,18 @@
 		margin-bottom: 2.5rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.75rem;
 		padding-bottom: 0.4rem;
 		border-bottom: 1px solid var(--border);
 	}
 	h3 {
 		margin: 1.1rem 0 0.5rem;
-		font-size: 1rem;
+		font-size: var(--size-body);
 	}
 	.hint {
 		margin: 0.4rem 0 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.packs {
@@ -321,7 +321,7 @@
 		margin: 0;
 		padding: 0;
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		background: var(--card);
 		overflow: hidden;
 	}
@@ -351,15 +351,15 @@
 		font-weight: 600;
 	}
 	.code {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	.english {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.note {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 	}
 	.packs + h3,
@@ -377,7 +377,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		padding: 0.3rem 0.7rem;
 		white-space: nowrap;
 	}
@@ -396,13 +396,13 @@
 		}
 	}
 	.who .error {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	.meta {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.2rem 0.9rem;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	.meta span {
@@ -416,7 +416,7 @@
 		padding: 0;
 		color: var(--accent);
 		font: inherit;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		cursor: pointer;
 	}
 	.linkish:hover {
@@ -454,7 +454,7 @@
 	}
 	.ok {
 		color: var(--accent);
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		margin: 0.5rem 0 0;
 	}
 	.error {

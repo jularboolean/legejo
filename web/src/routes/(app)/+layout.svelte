@@ -59,6 +59,15 @@
 	const TAB_PAGES = ['/', '/reading', '/search', '/notes', '/words', '/authors', '/audiobooks', '/public'];
 	const branded = $derived(TAB_PAGES.includes(page.url.pathname));
 
+	/** Whether a link in the menu leads to the page one is on. The series are a view of the library. */
+	function here(href: string): 'page' | undefined {
+		const { pathname, searchParams } = page.url;
+		const series = pathname === '/' && searchParams.get('view') === 'series';
+		if (href === '/?view=series') return series ? 'page' : undefined;
+		if (href === '/') return pathname === '/' && !series ? 'page' : undefined;
+		return pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined;
+	}
+
 	function toggleSheet(which: 'shelves' | 'more') {
 		sheet = sheet === which ? null : which;
 	}
@@ -248,52 +257,52 @@
 <svelte:window {onkeydown} />
 
 {#snippet search()}
-	<a class="nav-item" href="/search">
+	<a class="nav-item" href="/search" aria-current={here('/search')}>
 		<Search size={15} strokeWidth={1.75} />
 		{t('sidebar.search')}
 	</a>
 {/snippet}
 {#snippet librarian()}
 	{#if data.librarian}
-		<a class="nav-item" href="/librarian">
+		<a class="nav-item" href="/librarian" aria-current={here('/librarian')}>
 			<Sparkles size={15} strokeWidth={1.75} />
 			{t('librarian.heading')}
 		</a>
 	{/if}
 {/snippet}
 {#snippet library()}
-	<a class="nav-item" href="/">
+	<a class="nav-item" href="/" aria-current={here('/')}>
 		<LibraryBig size={15} strokeWidth={1.75} />
 		{t('sidebar.allBooks')}
 	</a>
-	<a class="nav-item" href="/reading">
+	<a class="nav-item" href="/reading" aria-current={here('/reading')}>
 		<BookOpenCheck size={15} strokeWidth={1.75} />
 		{t('sidebar.reading')}
 	</a>
 {/snippet}
 {#snippet mine()}
-	<a class="nav-item" href="/notes">
+	<a class="nav-item" href="/notes" aria-current={here('/notes')}>
 		<Highlighter size={15} strokeWidth={1.75} />
 		{t('sidebar.notes')}
 	</a>
 	{#if hasWords}
-		<a class="nav-item" href="/words">
+		<a class="nav-item" href="/words" aria-current={here('/words')}>
 			<GraduationCap size={15} strokeWidth={1.75} />
 			{t('sidebar.words')}
 		</a>
 	{/if}
 	{#if hasSaved || data.offline}
-		<a class="nav-item" href="/offline">
+		<a class="nav-item" href="/offline" aria-current={here('/offline')}>
 			<HardDriveDownload size={15} strokeWidth={1.75} />
 			{t('sidebar.offline')}
 		</a>
 	{/if}
-	<a class="nav-item" href="/authors">
+	<a class="nav-item" href="/authors" aria-current={here('/authors')}>
 		<Feather size={15} strokeWidth={1.75} />
 		{t('sidebar.authors')}
 	</a>
 	{#if hasSeries}
-		<a class="nav-item" href="/?view=series">
+		<a class="nav-item" href="/?view=series" aria-current={here('/?view=series')}>
 			<Layers size={15} strokeWidth={1.75} />
 			{t('sidebar.series')}
 		</a>
@@ -307,8 +316,7 @@
 		<ul class="shelf-list">
 			{#each data.shelves as shelf (shelf.id)}
 				<li>
-					<a class="shelf-link" href={`/shelves/${shelf.id}`}>
-						<BookMarked size={13} strokeWidth={1.75} class="shelf-icon" />
+					<a class="shelf-link" href={`/shelves/${shelf.id}`} aria-current={here(`/shelves/${shelf.id}`)}>
 						<span class="shelf-name">{shelf.name}</span>
 						{#if shelf.visibility === 'federated'}
 							<span class="vis" title={t('sidebar.visFederated')} aria-label={t('sidebar.visFederated')}>
@@ -331,7 +339,7 @@
 	{/if}
 {/snippet}
 {#snippet elsewhere()}
-	<a class="nav-item lower" href="/public">
+	<a class="nav-item lower" href="/public" aria-current={here('/public')}>
 		<Globe size={15} strokeWidth={1.75} />
 		{t('sidebar.public')}
 		{#if newBookCount() > 0}
@@ -341,13 +349,13 @@
 		{/if}
 	</a>
 	{#if data.fed.available && data.fed.enabled}
-		<a class="nav-item" href="/fediverse">
+		<a class="nav-item" href="/fediverse" aria-current={here('/fediverse')}>
 			<Earth size={15} strokeWidth={1.75} />
 			{t('sidebar.fediverse')}
 		</a>
 	{/if}
 	{#if data.catalogs}
-		<a class="nav-item" href="/catalogs">
+		<a class="nav-item" href="/catalogs" aria-current={here('/catalogs')}>
 			<BookDown size={15} strokeWidth={1.75} />
 			{t('sidebar.catalogs')}
 		</a>
@@ -355,7 +363,7 @@
 {/snippet}
 {#snippet audiobooks()}
 	{#if data.audiobooksEnabled}
-		<a class="nav-item" href="/audiobooks">
+		<a class="nav-item" href="/audiobooks" aria-current={here('/audiobooks')}>
 			<Headphones size={15} strokeWidth={1.75} />
 			{t('sidebar.audiobooks')}
 		</a>
@@ -389,7 +397,7 @@
 		<aside id="sidebar">
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
 			<a class="sidebrand" href="/" aria-label={t('app.name')} onclick={doctorOrHome}>
-				<Logo size={124} variant="pair" portrait={doctor && design() === 'zamenhof'} />
+				<Logo size={design() === 'zamenhof' ? 124 : 104} variant="pair" portrait={doctor && design() === 'zamenhof'} />
 				<span class="wordmark">{t('app.name')} <span class="version">{__APP_VERSION__}</span></span>
 			</a>
 
@@ -518,17 +526,17 @@
 		gap: 0.75rem;
 		max-width: calc(100vw - 2rem);
 		padding: 0.6rem 0.6rem 0.6rem 1rem;
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--fg);
 		color: var(--bg);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
 	}
 	.update button {
 		flex-shrink: 0;
 		background: var(--bg);
 		color: var(--fg);
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		padding: 0.35rem 0.7rem;
 	}
 
@@ -571,7 +579,7 @@
 		color: var(--fg);
 	}
 	.wordmark {
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		letter-spacing: 0.04em;
 		color: var(--muted);
 	}
@@ -596,16 +604,16 @@
 		align-items: center;
 		gap: 0.6rem;
 		color: var(--fg);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		padding: 0.2rem 0.4rem;
 		margin: -0.2rem -0.4rem;
 	}
 	.account-link:hover {
 		text-decoration: none;
-		background: var(--card);
+		background: var(--tint);
 	}
 	.name {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -617,7 +625,7 @@
 		padding: 0.3rem;
 		color: var(--muted);
 		display: flex;
-		border-radius: 6px;
+		border-radius: var(--radius);
 	}
 	.gear .dot {
 		position: absolute;
@@ -638,7 +646,7 @@
 		padding: 0.3rem;
 		color: var(--muted);
 		display: flex;
-		border-radius: 6px;
+		border-radius: var(--radius);
 	}
 	.logout:hover {
 		color: var(--danger);
@@ -662,21 +670,21 @@
 		align-items: center;
 		gap: 0.5rem;
 		color: var(--fg);
-		font-size: 0.9rem;
-		font-weight: 600;
+		font-size: var(--size-text);
+		font-weight: 500;
 		padding: 0.35rem 0.5rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		margin: 0 -0.5rem 0.5rem;
 	}
 	.nav-item.lower {
 		margin-top: 0.9rem;
 	}
 	.nav-item:hover {
-		background: var(--card);
+		background: var(--tint);
 		text-decoration: none;
 	}
 	h2 {
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.07em;
@@ -684,7 +692,7 @@
 		margin: 0 0 0.35rem;
 	}
 	.none {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		font-style: italic;
 		margin: 0;
@@ -702,17 +710,13 @@
 		gap: 0.45rem;
 		padding: 0.3rem 0.5rem;
 		margin: 0 -0.5rem;
-		border-radius: 6px;
-		font-size: 0.9rem;
+		border-radius: var(--radius);
+		font-size: var(--size-text);
 		color: var(--fg);
 	}
 	.shelf-link:hover {
-		background: var(--card);
+		background: var(--tint);
 		text-decoration: none;
-	}
-	.shelf-link :global(.shelf-icon) {
-		color: var(--gold);
-		flex-shrink: 0;
 	}
 	.shelf-name {
 		flex: 1;
@@ -728,21 +732,64 @@
 		opacity: 0.75;
 	}
 	.badge {
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		color: var(--muted);
-		background: var(--card);
-		border: 1px solid var(--border);
-		border-radius: 99px;
-		padding: 0.05rem 0.5rem;
+		font-variant-numeric: tabular-nums;
 		flex-shrink: 0;
 	}
 	/* Books not yet seen on followed shelves. */
 	.badge.new {
 		margin-left: auto;
 		color: var(--bg);
-		background: var(--accent);
-		border-color: var(--accent);
+		background: var(--mark);
+		border-radius: 99px;
+		padding: 0.05rem 0.5rem;
 	}
+	/* Where one is. */
+	:is(.nav-item, .shelf-link)[aria-current] {
+		background: var(--here);
+		font-weight: 600;
+	}
+	.nav-item[aria-current] :global(svg) {
+		color: var(--mark);
+	}
+
+	/* The sidebar is a surface of its own, from the edge of the window. */
+	@media (min-width: 48.01rem) {
+		.shell {
+			grid-template-columns: 16rem minmax(0, 1fr);
+			gap: 0;
+			max-width: none;
+			padding: 0;
+		}
+		aside {
+			top: 0;
+			height: 100vh;
+			height: 100dvh;
+			max-height: none;
+			padding: 1.5rem 1.25rem 1rem;
+			background: var(--side);
+			border-right: 1px solid var(--side-line);
+		}
+		main {
+			width: 100%;
+			max-width: 74rem;
+			margin: 0 auto;
+			padding: 2rem 2.5rem 3rem;
+		}
+		.sidebrand {
+			border-bottom: none;
+			padding-bottom: 0.25rem;
+		}
+		.nav-item {
+			margin-bottom: 0.15rem;
+		}
+		nav h2 {
+			margin-top: 1rem;
+			color: var(--rubric, var(--muted));
+		}
+	}
+
 	/* Mobile only: the tabs at the foot of the screen and the sheets they open. */
 	.tabbar {
 		display: none;
@@ -797,17 +844,17 @@
 			padding: 0.15rem 0;
 			background: none;
 			border: none;
-			border-radius: 10px;
+			border-radius: var(--radius);
 			color: var(--muted);
 			font: inherit;
-			font-size: 0.66rem;
+			font-size: var(--size-small);
 			font-weight: 500;
 			letter-spacing: 0.01em;
 			text-decoration: none;
 			-webkit-tap-highlight-color: transparent;
 		}
 		.tabbar > .on {
-			color: var(--accent);
+			color: var(--mark);
 		}
 		.tabbar .icon {
 			position: relative;
@@ -871,7 +918,7 @@
 			padding: 0.35rem;
 			background: none;
 			border: none;
-			border-radius: 6px;
+			border-radius: var(--radius);
 			color: var(--muted);
 		}
 		.sheet nav {
@@ -881,7 +928,7 @@
 		.sheet .shelf-link {
 			padding-top: 0.55rem;
 			padding-bottom: 0.55rem;
-			font-size: 1rem;
+			font-size: var(--size-body);
 		}
 		.sheet .user {
 			margin-top: 0;

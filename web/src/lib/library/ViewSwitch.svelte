@@ -49,26 +49,23 @@
 	.seg {
 		display: inline-flex;
 		flex-shrink: 0;
-		border: 1px solid var(--border);
-		border-radius: 6px;
-		overflow: hidden;
+		gap: 0.125rem;
 	}
 	.seg button {
 		background: none;
 		color: var(--muted);
 		border: none;
-		border-radius: 0;
-		padding: 0.36rem 0.5rem;
-	}
-	.seg button + button {
-		border-left: 1px solid var(--border);
+		min-width: var(--control);
+		height: var(--control);
+		padding: 0;
 	}
 	.seg button:hover {
 		color: var(--fg);
+		background: var(--tint);
 		filter: none;
 	}
 	.seg button[aria-pressed='true'] {
-		background: var(--accent);
-		color: var(--bg);
+		background: color-mix(in srgb, var(--accent) 13%, transparent);
+		color: var(--accent);
 	}
 </style>

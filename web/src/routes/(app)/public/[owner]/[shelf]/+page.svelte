@@ -267,10 +267,10 @@
 	}
 	h1 {
 		margin: 0;
-		font-size: 1.5rem;
+		font-size: var(--size-title);
 	}
 	.has-image h1 {
-		font-size: 1.8rem;
+		font-size: var(--size-title);
 		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 	}
 	.meta {
@@ -279,7 +279,7 @@
 		gap: 0.4rem;
 		margin: 0.35rem 0 0;
 		color: var(--muted);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.description {
 		margin: 0.25rem 0 1.75rem;
@@ -288,7 +288,7 @@
 		padding-left: 1rem;
 		border-left: 3px solid var(--gold);
 		color: var(--muted);
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 		line-height: 1.6;
 	}
 	.description :global(p) {
@@ -328,7 +328,7 @@
 	}
 	.hint {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.grid {
@@ -360,7 +360,7 @@
 		flex-direction: column;
 	}
 	.title {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 		color: var(--fg);
 		white-space: nowrap;
@@ -372,14 +372,14 @@
 		text-decoration: none;
 	}
 	.author {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.import {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		padding: 0.3rem 0.6rem;
 		justify-content: center;
 		white-space: nowrap;
@@ -392,13 +392,13 @@
 		margin: 0 0 1rem;
 	}
 	.follow > button:first-child {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.following {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 	}
 	.follow .link {
@@ -410,7 +410,7 @@
 		padding: 0;
 		color: var(--accent);
 		font: inherit;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		cursor: pointer;
 	}
 	.follow .link.quiet {
@@ -426,14 +426,14 @@
 	}
 	.feed input {
 		width: 100%;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 	}
 	.feed .hint {
 		margin-top: 0.3rem;
 	}
 	.new {
 		align-self: flex-start;
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		font-weight: 600;
 		color: var(--bg);
 		background: var(--accent);
@@ -446,7 +446,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.3rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 		padding: 0.3rem 0;
 		white-space: nowrap;

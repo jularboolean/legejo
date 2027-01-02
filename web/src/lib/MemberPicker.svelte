@@ -99,11 +99,11 @@
 		border-left: 2px solid var(--border);
 	}
 	.label {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.hint {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.members,
@@ -119,7 +119,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--fg);
 	}
 	.name {
@@ -137,7 +137,7 @@
 	}
 	.hits {
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		padding: 0.25rem;
 		background: var(--card);
 	}
@@ -150,7 +150,7 @@
 		border: none;
 		background: none;
 		color: var(--fg);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		text-align: left;
 	}
 	.hit:hover,

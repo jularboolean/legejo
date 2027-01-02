@@ -98,7 +98,7 @@
 		z-index: 3;
 		background: transparent;
 		border: 2px solid transparent;
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0;
 		cursor: pointer;
 	}
@@ -130,7 +130,7 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-		gap: 1.25rem;
+		gap: 1.75rem 1.5rem;
 	}
 	.card {
 		position: relative;
@@ -141,13 +141,13 @@
 	.read-progress {
 		position: absolute;
 		inset: auto 0 0 0;
-		height: 4px;
-		background: rgba(0, 0, 0, 0.35);
+		height: 5px;
+		background: rgba(0, 0, 0, 0.45);
 	}
 	.read-progress span {
 		display: block;
 		height: 100%;
-		background: var(--accent);
+		background: color-mix(in srgb, var(--mark) 82%, white);
 	}
 	.cover {
 		position: relative;
@@ -168,7 +168,7 @@
 		border-radius: 4px;
 		background: color-mix(in srgb, var(--fg) 78%, transparent);
 		color: var(--bg);
-		font-size: 0.66rem;
+		font-size: var(--size-small);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 	}
@@ -186,14 +186,14 @@
 		flex-direction: column;
 	}
 	.title {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.author {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;

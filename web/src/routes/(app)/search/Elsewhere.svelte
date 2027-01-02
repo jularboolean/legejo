@@ -232,7 +232,7 @@
 		text-decoration: underline;
 	}
 	.sub {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.act {
@@ -246,10 +246,10 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.error {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--danger);
 	}
 	@media (max-width: 520px) {

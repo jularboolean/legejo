@@ -391,9 +391,10 @@
 		pointer-events: none;
 	}
 	.text input {
-		padding: 0.38rem 0.7rem 0.38rem 2rem;
-		font-size: 0.88rem;
-		border-radius: 8px;
+		height: var(--control);
+		padding: 0 0.7rem 0 2rem;
+		font-size: var(--size-text);
+		border-radius: var(--radius);
 	}
 	.controls {
 		display: flex;
@@ -407,7 +408,9 @@
 		gap: 0.25rem;
 	}
 	.icon {
-		padding: 0.36rem;
+		width: var(--control);
+		padding: 0;
+		border-color: transparent;
 		color: var(--muted);
 	}
 	.n {
@@ -420,8 +423,13 @@
 		border-radius: 99px;
 		background: var(--accent);
 		color: var(--bg);
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		font-weight: 700;
+	}
+
+	.icon:hover {
+		background: var(--tint);
+		border-color: transparent;
 	}
 
 	/* Sort menu */
@@ -434,11 +442,11 @@
 		gap: 0.5rem;
 		background: none;
 		color: var(--fg);
-		font-size: 0.86rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 		letter-spacing: 0;
 		padding: 0.4rem 0.6rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		text-align: left;
 	}
 	.item:hover {
@@ -465,7 +473,7 @@
 	h3 {
 		margin: 0 0 0.4rem;
 		font-family: inherit;
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.07em;
@@ -481,7 +489,7 @@
 		color: var(--fg);
 		border: 1px solid var(--border);
 		border-radius: 99px;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 		letter-spacing: 0;
 		padding: 0.2rem 0.65rem;
@@ -499,7 +507,7 @@
 		color: var(--bg);
 	}
 	.num {
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		font-variant-numeric: tabular-nums;
 		opacity: 0.6;
 	}
@@ -517,7 +525,7 @@
 		color: var(--accent);
 		border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
 		border-radius: 99px;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 		letter-spacing: 0;
 		padding: 0.15rem 0.5rem 0.15rem 0.7rem;
@@ -530,7 +538,7 @@
 	.clear {
 		background: none;
 		color: var(--muted);
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 		letter-spacing: 0;
 		padding: 0.15rem 0.4rem;
@@ -597,7 +605,7 @@
 		margin-left: 0.3rem;
 	}
 	.author-search {
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		padding: 0.3rem 0.55rem;
 		margin-bottom: 0.4rem;
 	}
@@ -624,11 +632,11 @@
 		border: none;
 		color: var(--fg);
 		font: inherit;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		font-weight: 400;
 		text-align: left;
 		padding: 0.25rem 0.35rem;
-		border-radius: 5px;
+		border-radius: var(--radius);
 	}
 	.author-option:hover {
 		background: var(--bg);
@@ -650,13 +658,13 @@
 	}
 	.none {
 		margin: 0.3rem 0.35rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		font-style: italic;
 	}
 	.all-authors {
 		display: inline-block;
 		margin-top: 0.4rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 </style>

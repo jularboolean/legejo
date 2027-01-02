@@ -11,7 +11,7 @@ const KEY = 'legejo.design';
 
 /** The colour of the page behind everything, for the browser's own chrome. */
 export const PAGE_COLOR: Record<Exclude<Design, 'auto'>, string> = {
-	light: '#f3f5f5',
+	light: '#fbf9f4',
 	dark: '#15181a',
 	zamenhof: '#efe7d5'
 };

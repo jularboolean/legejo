@@ -406,12 +406,12 @@
 	}
 	h2 {
 		margin: 1.4rem 0 0.2rem;
-		font-size: 1rem;
+		font-size: var(--size-body);
 	}
 	h2 small {
 		margin-left: 0.4rem;
 		font-weight: 400;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.intro {
@@ -420,19 +420,19 @@
 		max-width: 38rem;
 	}
 	.small {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		margin: 0 0 0.8rem;
 	}
 	.note,
 	.caption {
 		margin: 0 0 0.6rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		max-width: 38rem;
 	}
 	.count {
 		color: var(--muted);
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -445,22 +445,22 @@
 	.tiles div {
 		padding: 0.7rem 0.85rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	.tiles dt {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.tiles dd {
 		margin: 0.1rem 0 0.3rem;
-		font-size: 1.45rem;
+		font-size: var(--size-title);
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
 	.tiles p {
 		margin: 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 
@@ -501,7 +501,7 @@
 	}
 	.bar .share,
 	.bar .label {
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
@@ -530,7 +530,7 @@
 	}
 	.trend {
 		margin: 0;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 
 	.phrases {
@@ -660,7 +660,7 @@
 		opacity: 0.35;
 	}
 	.examples {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		min-width: 0;
 	}
@@ -690,7 +690,7 @@
 		max-width: 22rem;
 		padding: 0.45rem 0.6rem;
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--card);
 		color: var(--fg);
 		font: inherit;
@@ -698,7 +698,7 @@
 	.search button {
 		padding: 0.45rem 0.9rem;
 		border: 0;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--accent);
 		color: var(--bg);
 		font: inherit;
@@ -706,7 +706,7 @@
 	}
 	.search label,
 	.status label {
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.status {
@@ -721,7 +721,7 @@
 	}
 	.status select {
 		font: inherit;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.forms {
 		display: inline-flex;
@@ -731,7 +731,7 @@
 		vertical-align: baseline;
 	}
 	.forms span {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		padding: 0 0.5rem;
 		border: 1px solid var(--border);
 		border-radius: 99px;
@@ -741,7 +741,7 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.kwic li {
 		display: grid;
@@ -769,7 +769,7 @@
 	}
 	.kwic .at {
 		text-align: right;
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}

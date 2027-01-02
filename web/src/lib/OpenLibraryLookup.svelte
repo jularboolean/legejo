@@ -166,11 +166,11 @@
 <style>
 	fieldset {
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0.75rem 1rem 1rem;
 	}
 	legend {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		padding: 0 0.3rem;
 	}
@@ -181,7 +181,7 @@
 		flex-wrap: wrap;
 	}
 	.hint {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	ul {
@@ -226,10 +226,10 @@
 	}
 	.c-title {
 		font-weight: 600;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.c-meta {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		font-weight: 400;
 	}
@@ -238,16 +238,16 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 	}
 	.msg {
 		margin: 0.6rem 0 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 	}
 	.credit {
 		margin: 0.6rem 0 0;
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	@media (max-width: 30rem) {

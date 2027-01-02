@@ -226,13 +226,13 @@
 		max-width: 44rem;
 	}
 	.trash h2 {
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.3rem;
 	}
 	.trash-intro {
 		margin: 0 0 0.9rem;
 		color: var(--muted);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.trash ul {
 		list-style: none;
@@ -248,7 +248,7 @@
 	}
 	.trash-meta {
 		margin: 0.3rem 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.heading {
@@ -259,14 +259,14 @@
 		margin-bottom: 1.1rem;
 	}
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0;
 	}
 	.count {
 		color: var(--muted);
 		font-family: 'Inter Variable', system-ui, sans-serif;
 		font-weight: 400;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 		margin-left: 0.3rem;
 	}
 	.export {
@@ -275,7 +275,7 @@
 		gap: 0.35rem;
 		padding: 0.4rem;
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		color: var(--fg);
 		text-decoration: none;
 	}
@@ -297,7 +297,7 @@
 		gap: 0.5rem;
 		padding: 0 0.7rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 		color: var(--muted);
 	}
@@ -314,7 +314,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.45rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.book {
@@ -333,7 +333,7 @@
 		from {
 			background: color-mix(in srgb, var(--accent) 12%, transparent);
 			box-shadow: 0 0 0 0.6rem color-mix(in srgb, var(--accent) 12%, transparent);
-			border-radius: 8px;
+			border-radius: var(--radius);
 		}
 	}
 	.book-head {
@@ -367,7 +367,7 @@
 		font-weight: 600;
 	}
 	.author {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	ol {
@@ -381,7 +381,7 @@
 	.note {
 		padding: 0.8rem 0.95rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	/* The book's words: in a book face, behind a bar in the highlight's
@@ -394,19 +394,19 @@
 	blockquote {
 		margin: 0;
 		font-family: Georgia, 'Iowan Old Style', serif;
-		font-size: 1.02rem;
+		font-size: var(--size-body);
 		line-height: 1.5;
 	}
 	.translation {
 		margin: 0.3rem 0 0;
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 		line-height: 1.45;
 		font-style: italic;
 		color: var(--muted);
 	}
 	.where {
 		margin-top: 0.25rem;
-		font-size: 0.76rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	/* One's own words: in the interface's face, on a tint of its colour,
@@ -417,10 +417,10 @@
 		gap: 0.5rem;
 		margin-top: 0.65rem;
 		padding: 0.5rem 0.7rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: color-mix(in srgb, var(--accent) 9%, transparent);
 		color: var(--fg);
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 	}
 	.own :global(svg) {
 		flex-shrink: 0;
@@ -443,10 +443,10 @@
 		width: 100%;
 		margin-top: 0.5rem;
 		font: inherit;
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 		padding: 0.5rem;
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--bg);
 		color: var(--fg);
 	}
@@ -456,7 +456,7 @@
 		align-items: center;
 		gap: 0.4rem 1rem;
 		margin-top: 0.5rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 	}
 	.actions a,
 	.link {
@@ -482,7 +482,7 @@
 		margin-left: auto;
 	}
 	.tag {
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		padding: 0.05rem 0.4rem;
 		border-radius: 99px;
 		border: 1px solid var(--border);

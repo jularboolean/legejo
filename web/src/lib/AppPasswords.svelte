@@ -138,17 +138,17 @@
 	}
 	h4 {
 		margin: 0;
-		font-size: 0.92rem;
+		font-size: var(--size-text);
 	}
 	.hint {
 		margin: 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.fresh {
 		background: var(--card);
 		border: 1px solid var(--accent);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0.7rem 0.85rem;
 		display: flex;
 		flex-direction: column;
@@ -156,7 +156,7 @@
 	}
 	.fresh p {
 		margin: 0;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.row,
 	form {
@@ -179,7 +179,7 @@
 		margin: 0;
 		padding: 0;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	li {
@@ -187,7 +187,7 @@
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0.45rem 0.4rem 0.45rem 0.8rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	li + li {
 		border-top: 1px solid var(--border);
@@ -200,7 +200,7 @@
 		white-space: nowrap;
 	}
 	.meta {
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		white-space: nowrap;
 	}

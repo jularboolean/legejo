@@ -158,16 +158,16 @@
 	}
 	h1 {
 		margin: 0;
-		font-size: 1.5rem;
+		font-size: var(--size-title);
 	}
 	.has-image h1 {
-		font-size: 1.8rem;
+		font-size: var(--size-title);
 		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 	}
 	.meta {
 		margin: 0.25rem 0 0;
 		color: var(--muted);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.public {
 		color: inherit;
@@ -175,7 +175,7 @@
 	.handle {
 		margin-left: 0.35rem;
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		overflow-wrap: anywhere;
 	}
 	.tools {
@@ -188,7 +188,7 @@
 		display: inline-flex;
 		align-items: center;
 		padding: 0.35rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		color: var(--muted);
 	}
 	.edit-btn:hover {
@@ -218,7 +218,7 @@
 		padding-left: 1rem;
 		border-left: 3px solid var(--gold);
 		color: var(--muted);
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 		line-height: 1.6;
 	}
 	.description :global(p) {

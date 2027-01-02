@@ -22,7 +22,7 @@ export const ko: Partial<Record<keyof typeof en, string>> = {
 	'design.auto': "자동",
 	'design.auto.about': "라이트 또는 다크 — 시스템 설정에 따릅니다.",
 	'design.light': "라이트",
-	'design.light.about': "흰 바탕에 차가운 회색.",
+	'design.light.about': "따뜻한 양피지 위의 잉크.",
 	'design.dark': "다크",
 	'design.dark.about': "저녁에 어울립니다.",
 	'design.zamenhof': "Zamenhof",

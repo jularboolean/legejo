@@ -529,31 +529,31 @@
 		margin-bottom: 2.5rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.75rem;
 		padding-bottom: 0.4rem;
 		border-bottom: 1px solid var(--border);
 	}
 	h3 {
-		font-size: 1rem;
+		font-size: var(--size-body);
 		margin: 1.75rem 0 0.5rem;
 	}
 	.clear {
 		margin-bottom: 0.5rem;
 	}
 	h4 {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		margin: 1.1rem 0 0.4rem;
 		color: var(--muted);
 	}
 	.hint {
 		margin: 0.4rem 0 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.warn {
 		margin: 0 0 0.75rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--danger);
 		border-left: 3px solid var(--danger);
 		padding-left: 0.75rem;
@@ -561,7 +561,7 @@
 	code,
 	.mono {
 		font-family: ui-monospace, 'SF Mono', monospace;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		overflow-wrap: anywhere;
 	}
 	.settings {
@@ -575,7 +575,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	label .hint {
@@ -597,20 +597,20 @@
 	}
 	.ok {
 		color: var(--accent);
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 	}
 	.suggested {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.4rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.preview {
 		margin-top: 0.75rem;
 		padding: 0.75rem 1rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	dl {
@@ -618,7 +618,7 @@
 		grid-template-columns: max-content minmax(0, 1fr);
 		gap: 0.25rem 1rem;
 		margin: 0 0 0.75rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	dt {
 		color: var(--muted);
@@ -633,14 +633,14 @@
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	table.small {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	th {
 		text-align: left;
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.07em;
@@ -667,11 +667,11 @@
 	.note {
 		display: block;
 		color: var(--muted);
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 	}
 	.badge {
 		display: inline-block;
-		font-size: 0.72rem;
+		font-size: var(--size-small);
 		color: var(--accent);
 		border: 1px solid var(--accent);
 		border-radius: 99px;
@@ -700,7 +700,7 @@
 		margin: 0 0 1.5rem;
 		padding: 0;
 		border: 1px solid var(--accent);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	.requests li {
@@ -721,7 +721,7 @@
 		min-width: 0;
 	}
 	.request-line {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		overflow-wrap: anywhere;
 	}
 	.request-actions {

@@ -67,8 +67,14 @@
 		gap: 0.25rem;
 	}
 	.icon {
-		padding: 0.36rem;
+		width: var(--control);
+		padding: 0;
+		border-color: transparent;
 		color: var(--muted);
+	}
+	.icon:hover {
+		background: var(--tint);
+		border-color: transparent;
 	}
 	.menu {
 		display: flex;
@@ -79,11 +85,11 @@
 		gap: 0.5rem;
 		background: none;
 		color: var(--fg);
-		font-size: 0.86rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 		letter-spacing: 0;
 		padding: 0.4rem 0.6rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		text-align: left;
 	}
 	.item:hover {

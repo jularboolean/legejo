@@ -99,7 +99,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0;
 	}
 	h1 :global(svg) {
@@ -107,7 +107,7 @@
 	}
 	.count {
 		color: var(--muted);
-		font-size: 1rem;
+		font-size: var(--size-body);
 	}
 	.empty {
 		color: var(--muted);
@@ -123,7 +123,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.tally .bar {
@@ -156,13 +156,13 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--accent);
 	}
 	.gaps {
 		flex-basis: 100%;
 		margin: 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.grid {
@@ -194,7 +194,7 @@
 		position: absolute;
 		top: 0.4rem;
 		left: 0.4rem;
-		font-size: 0.75rem;
+		font-size: var(--size-small);
 		font-weight: 700;
 		color: var(--bg);
 		background: var(--gold);
@@ -210,21 +210,21 @@
 	.read-progress span {
 		display: block;
 		height: 100%;
-		background: var(--accent);
+		background: var(--mark);
 	}
 	.meta {
 		display: flex;
 		flex-direction: column;
 	}
 	.title {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.author {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;

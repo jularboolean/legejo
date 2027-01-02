@@ -144,7 +144,7 @@
 		align-items: center;
 		justify-content: center;
 		text-align: center;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		padding: 0.4rem;
 	}
@@ -159,7 +159,7 @@
 	}
 	h2 {
 		margin: 0 1.5rem 0.25rem 0;
-		font-size: 1.3rem;
+		font-size: var(--size-large);
 		line-height: 1.25;
 	}
 	.author {
@@ -171,7 +171,7 @@
 		grid-template-columns: auto 1fr;
 		gap: 0.2rem 0.75rem;
 		margin: 0 0 1rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	dt {
 		color: var(--muted);
@@ -187,7 +187,7 @@
 		gap: 0.6rem;
 	}
 	.elsewhere {
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.description {
 		margin-top: 1.25rem;

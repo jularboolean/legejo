@@ -22,7 +22,7 @@ export const zhCN: Partial<Record<keyof typeof en, string>> = {
 	'design.auto': "自动",
 	'design.auto.about': "跟随系统设置，自动使用浅色或深色。",
 	'design.light': "浅色",
-	'design.light.about': "白底搭配冷灰色调。",
+	'design.light.about': "暖色羊皮纸上的墨迹。",
 	'design.dark': "深色",
 	'design.dark.about': "适合夜间使用。",
 	'design.zamenhof': "Zamenhof",

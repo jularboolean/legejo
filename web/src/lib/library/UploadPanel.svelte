@@ -112,10 +112,10 @@
 	.panel {
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0.7rem 0.9rem;
 		margin-bottom: 1rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	header {
 		display: flex;
@@ -180,13 +180,13 @@
 	}
 	.status {
 		color: var(--muted);
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-variant-numeric: tabular-nums;
 	}
 	.detail {
 		grid-column: 2 / -1;
 		color: var(--muted);
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	li.error .detail {
 		color: var(--danger);

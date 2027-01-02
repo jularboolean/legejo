@@ -34,7 +34,7 @@
 		gap: 1.25rem;
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 2rem;
 		text-align: center;
 	}

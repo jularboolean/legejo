@@ -135,7 +135,7 @@
 		border-radius: 999px;
 		background: color-mix(in srgb, var(--fg) 78%, transparent);
 		color: var(--bg);
-		font-size: 0.7rem;
+		font-size: var(--size-small);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 	}
@@ -148,21 +148,21 @@
 	.read-progress span {
 		display: block;
 		height: 100%;
-		background: var(--accent);
+		background: var(--mark);
 	}
 	.meta {
 		display: flex;
 		flex-direction: column;
 	}
 	.title {
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		font-weight: 600;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.author {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;
@@ -171,17 +171,17 @@
 	.summary {
 		margin: 0 0 1rem;
 		color: var(--muted);
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 	}
 	.loose {
 		margin: 2rem 0 1rem;
-		font-size: 1rem;
+		font-size: var(--size-body);
 		font-weight: 600;
 	}
 	.loose .n {
 		color: var(--muted);
 		font-weight: 400;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		margin-left: 0.3rem;
 	}
 </style>

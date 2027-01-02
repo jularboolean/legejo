@@ -409,32 +409,32 @@
 
 <style>
 	h1 {
-		font-size: 1.4rem;
+		font-size: var(--size-title);
 		margin: 0 0 1.5rem;
 	}
 	h2 {
-		font-size: 1.1rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.6rem;
 	}
 	h3 {
-		font-size: 1rem;
+		font-size: var(--size-body);
 		margin: 1.2rem 0 0;
 	}
 	.muted {
 		color: var(--muted);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.small {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	.hint {
 		margin: 0.35rem 0 0;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.intro {
 		margin: 0 0 1.25rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.layout {
@@ -448,7 +448,7 @@
 	}
 	.add-form label {
 		display: block;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		margin-bottom: 0.3rem;
 	}
@@ -479,7 +479,7 @@
 		align-items: center;
 		gap: 0.25rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	.catalog-list li.active {
@@ -506,16 +506,16 @@
 	}
 	.catalog-name {
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	.catalog-host {
 		font-family: ui-monospace, 'SF Mono', monospace;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 		overflow-wrap: anywhere;
 	}
 	.catalog-about {
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.suggested-head {
@@ -526,7 +526,7 @@
 		border: none;
 		color: var(--muted);
 		padding: 0.5rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		margin: 0.2rem;
 	}
 	.remove:hover {
@@ -559,10 +559,10 @@
 	}
 	.feed-head h2 {
 		margin: 0;
-		font-size: 1.3rem;
+		font-size: var(--size-large);
 	}
 	.start {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		white-space: nowrap;
 	}
 	.search-form {
@@ -632,11 +632,11 @@
 	}
 	.title {
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: var(--size-body);
 	}
 	.author,
 	.about {
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.facts {
@@ -644,12 +644,12 @@
 		flex-wrap: wrap;
 		gap: 0.2rem 0.75rem;
 		margin-top: 0.2rem;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		color: var(--muted);
 	}
 	.summary {
 		margin: 0.45rem 0 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		max-width: 42rem;
 		display: -webkit-box;
 		-webkit-line-clamp: 4;
@@ -671,14 +671,14 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		white-space: nowrap;
 	}
 	.pager {
 		display: flex;
 		justify-content: space-between;
 		margin-top: 1rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	@media (max-width: 60rem) {
 		.layout {

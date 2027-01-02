@@ -65,7 +65,7 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.07em;
@@ -80,7 +80,7 @@
 		border: none;
 		padding: 0;
 		color: var(--accent);
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 		font-weight: 500;
 	}
 	.all:hover {
@@ -138,10 +138,10 @@
 	.bar span {
 		display: block;
 		height: 100%;
-		background: var(--accent);
+		background: var(--mark);
 	}
 	.title {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		line-height: 1.25;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;

@@ -374,7 +374,7 @@
 		align-items: center;
 		justify-content: center;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		overflow: hidden;
 		background: var(--card);
 		color: var(--gold);
@@ -389,14 +389,14 @@
 		min-width: 0;
 	}
 	h1 {
-		font-size: 1.5rem;
+		font-size: var(--size-title);
 		margin: 0 0 0.3rem;
 	}
 	h2 {
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
-		font-size: 1.05rem;
+		font-size: var(--size-body);
 		margin: 0 0 0.5rem;
 	}
 	.by {
@@ -406,7 +406,7 @@
 	.facts {
 		margin: 0.15rem 0 0;
 		color: var(--muted);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.chips {
 		display: flex;
@@ -418,7 +418,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		padding: 0.15rem 0.6rem;
 		border-radius: 99px;
 		border: 1px solid var(--border);
@@ -445,7 +445,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 	}
 	form {
 		display: flex;
@@ -457,15 +457,15 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.hint {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 	}
 	fieldset {
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 0.75rem 1rem 1rem;
 		margin: 0;
 		display: flex;
@@ -473,7 +473,7 @@
 		gap: 0.7rem;
 	}
 	legend {
-		font-size: 0.88rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 		padding: 0 0.3rem;
 	}
@@ -502,7 +502,7 @@
 		align-items: center;
 		gap: 0.35rem;
 		margin: 0.5rem 0 0;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--gold);
 	}
 	textarea {
@@ -510,7 +510,7 @@
 		background: var(--card);
 		color: var(--fg);
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		padding: 0.5rem 0.75rem;
 		resize: vertical;
 	}
@@ -531,12 +531,12 @@
 		padding: 0.9rem 1rem 1rem;
 		border: 1px solid var(--border);
 		border-left: 3px solid var(--gold, var(--accent));
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	.feed p {
 		margin: 0 0 0.6rem;
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	.feed-row {
 		display: flex;
@@ -547,7 +547,7 @@
 		flex: 1;
 		min-width: 14rem;
 		font-family: ui-monospace, 'SF Mono', monospace;
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 	}
 	.apps {
 		display: flex;
@@ -555,17 +555,17 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin-top: 0.6rem;
-		font-size: 0.85rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	.button {
 		display: inline-flex;
 		align-items: center;
 		padding: 0.35rem 0.8rem;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--accent);
 		color: var(--bg);
-		font-size: 0.82rem;
+		font-size: var(--size-text);
 	}
 	.button:hover {
 		text-decoration: none;
@@ -598,7 +598,7 @@
 		margin: 0;
 		padding: 0;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	li {
@@ -608,7 +608,7 @@
 		gap: 0.4rem;
 		padding: 0.35rem 0.75rem 0.35rem 0.4rem;
 		border-top: 1px solid var(--border);
-		font-size: 0.9rem;
+		font-size: var(--size-text);
 	}
 	li:first-child {
 		border-top: none;
@@ -627,7 +627,7 @@
 	.n,
 	.time {
 		color: var(--muted);
-		font-size: 0.8rem;
+		font-size: var(--size-text);
 		font-variant-numeric: tabular-nums;
 	}
 	.n {

@@ -138,7 +138,7 @@
 		align-items: baseline;
 		gap: 0.1rem 0.4rem;
 		margin: 0 0.6rem 0 0.2rem;
-		font-size: 0.84rem;
+		font-size: var(--size-text);
 		color: var(--muted);
 	}
 	/* With animations on, it comes in slowly, so that it is noticed rather
@@ -156,7 +156,7 @@
 	}
 	/* A line once hidden says so in a whisper, with the way back. */
 	.quiet {
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		opacity: 0.75;
 	}
 	.undo {
@@ -177,7 +177,7 @@
 		border: none;
 		color: var(--muted);
 		font: inherit;
-		font-size: 0.78rem;
+		font-size: var(--size-small);
 		font-weight: 400;
 		letter-spacing: 0;
 		text-decoration: underline;
